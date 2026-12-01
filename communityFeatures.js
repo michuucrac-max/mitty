@@ -126,19 +126,21 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     tools: [["embed","/embed"],["autoreact","/autoreact"],["placeholders","/placeholders"],["dashboard","/dashboard"]],
     commands: [
       ["profile","/profile"],["interactions","/interactions"],["voice","/voice"],["interact","/interact"],
-      ["leaderboard","/leaderboard"],["imageurl","/imageurl"],["community","/community"],["thoughts","/community thoughts"],
-      ["security","/security"],["bump","/bump"],["verification","/verification"],["security-config","/security-config"],
-      ["tagrole","/tagrole"],["rankup","/rankup"],["alliance","/alliance"],["interactionrole","/interactionrole"],
-      ["ban","/ban"],["unban","/unban"],["giveaway","/giveaway"],["embed","/embed"],
-      ["autoreact","/autoreact"],["placeholders","/placeholders"],["economy","/economy"],["balance","/balance"],
-      ["inventory","/inventory"],["work","/work"],["mine","/mine"],["fish","/fish"],["gather","/gather"],
-      ["shop","/shop"],["buy","/buy"],["sell","/sell"],["crime","/crime"],["daily","/daily"],
+      ["leaderboard","/leaderboard"],["imageurl","/imageurl"],["community","/community"],["security","/security"],
+      ["bump","/bump"],["verification","/verification"],["security-config","/security-config"],["tagrole","/tagrole"],
+      ["rankup","/rankup"],["alliance","/alliance"],["interactionrole","/interactionrole"],["ban","/ban"],
+      ["unban","/unban"],["giveaway","/giveaway"],["embed","/embed"],["autoreact","/autoreact"],
+      ["placeholders","/placeholders"],["economy","/economy"],["balance","/balance"],["inventory","/inventory"]
+    ],
+    commands2: [
+      ["work","/work"],["mine","/mine"],["fish","/fish"],["gather","/gather"],["shop","/shop"],
+      ["buy","/buy"],["sell","/sell"],["crime","/crime"],["daily","/daily"],
       ["economy-top","/economy-top"],["market","/market"]
     ]
   };
   const categorySelect = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder().setCustomId("molly_dash_category").setPlaceholder("1 · Elige una categoría")
-      .addOptions([{label:"General",value:"general",emoji:"📚"},{label:"XP y rangos",value:"xp",emoji:"🏆"},{label:"Comunidad",value:"community",emoji:"🌷"},{label:"Seguridad y moderación",value:"security",emoji:"🛡️"},{label:"Herramientas",value:"tools",emoji:"🧩"},{label:"Comandos Slash",value:"commands",emoji:"⚙️"}])
+      .addOptions([{label:"General",value:"general",emoji:"📚"},{label:"XP y rangos",value:"xp",emoji:"🏆"},{label:"Comunidad",value:"community",emoji:"🌷"},{label:"Seguridad y moderación",value:"security",emoji:"🛡️"},{label:"Herramientas",value:"tools",emoji:"🧩"},{label:"Comandos Slash · 1",value:"commands",emoji:"⚙️"},{label:"Comandos Slash · 2",value:"commands2",emoji:"🧰"}])
   );
   const commandSelect = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder().setCustomId("molly_dash_commands:"+category).setPlaceholder("2 · Elige un comando")
@@ -149,7 +151,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     new ButtonBuilder().setCustomId("molly_dash_toggle:bump").setLabel(`Bump: ${config.bump.enabled ? "ON" : "OFF"}`).setStyle(config.bump.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
     new ButtonBuilder().setCustomId("molly_dash_toggle:verification").setLabel(`Verificación: ${config.verification?.[guildId]?.enabled ? "ON" : "OFF"}`).setStyle(config.verification?.[guildId]?.enabled ? ButtonStyle.Success : ButtonStyle.Danger)
   );
-  if (category === "commands") {
+  if (category === "commands" || category === "commands2") {
     const commandName = target || "profile";
     const enabled = config.commandSettings?.[guildId]?.[commandName] !== false;
     const toggle = new ActionRowBuilder().addComponents(
@@ -1108,8 +1110,8 @@ export async function handleDashboardInteraction(interaction) {
   }
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_category") {
     const category=interaction.values[0];
-    const labels={general:"Comandos generales",xp:"Experiencia y rangos",community:"Funciones de comunidad",security:"Seguridad y moderación",tools:"Herramientas",commands:"Configuración de comandos Slash"};
-    const description = category === "commands"
+    const labels={general:"Comandos generales",xp:"Experiencia y rangos",community:"Funciones de comunidad",security:"Seguridad y moderación",tools:"Herramientas",commands:"Configuración de comandos Slash · 1",commands2:"Configuración de comandos Slash · 2"};
+    const description = category === "commands" || category === "commands2"
       ? "Elegí un comando para activar o desactivar su uso en este servidor. Los cambios no afectan a los demás servidores."
       : "Selecciona una función para configurarla desde este panel. Los comandos Slash siguen disponibles como alternativa.";
     await interaction.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🐾 Molly • "+labels[category]).setDescription(description)],components:dashboardRows(interaction.guild.id,category)});
