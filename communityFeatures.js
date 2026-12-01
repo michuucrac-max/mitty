@@ -702,7 +702,7 @@ export async function handleDashboardInteraction(interaction) {
     if(action==="allianceAdd"||action==="allianceRemove"){
       config.alliances ||= {};const list=config.alliances[guildId] ||= [],name=val("name").slice(0,80);
       if(action==="allianceRemove"){const before=list.length;config.alliances[guildId]=list.filter(x=>x.name.toLowerCase()!==name.toLowerCase());saveConfig();await interaction.reply({content:before===config.alliances[guildId].length?"No encontré esa alianza.":"Alianza eliminada.",ephemeral:true});return true;}
-      const invite=val("invite");try{const url=new URL(invite);if(url.protocol!=="https:"||list.some(x=>x.name.toLowerCase()===name.toLowerCase()))throw new Error();list.push({name,invite:url.toString(),description:val("description").slice(0,500)});saveConfig();await interaction.reply({content:"Alianza añadida: "+name,ephemeral:true});}catch{await interaction.reply({content:"Usa un nombre único y un enlace HTTPS válido.",ephemeral:true});}return true;
+      const invite=val("invite"), roleInput=val("role").trim();try{const url=new URL(invite);if(url.protocol!=="https:"||list.some(x=>x.name.toLowerCase()===name.toLowerCase()))throw new Error();let roleId=null;if(roleInput){const role=await interaction.guild.roles.fetch(roleInput).catch(()=>null),bot=interaction.guild.members.me;if(!role||role.managed||role.id===guildId||!bot||role.position>=bot.roles.highest.position)throw new Error();roleId=role.id;}list.push({name,invite:url.toString(),description:val("description").slice(0,500),roleId});saveConfig();await interaction.reply({content:"Alianza añadida: "+name,ephemeral:true});}catch{await interaction.reply({content:"Usá un nombre único, un enlace HTTPS válido y, si agregaste un rol, comprobá su ID y jerarquía.",ephemeral:true});}return true;
     }
     if(action==="interactionList"){
       const rules=config.interactionRoles?.[guildId]||[];
@@ -1151,7 +1151,7 @@ export async function handleDashboardInteraction(interaction) {
       rewards:["rewardAdd","Añadir recompensa",[{id:"level",label:"Nivel requerido",max:5},{id:"role",label:"ID del rol",max:20}]],
       rewardremove:["rewardRemove","Eliminar recompensa",[{id:"level",label:"Nivel a eliminar",max:5}]],
       recover:["recover","Recuperar niveles",[{id:"channel",label:"ID del canal antiguo",max:20}]],
-      allianceadd:["allianceAdd","Añadir alianza",[{id:"name",label:"Nombre",max:80},{id:"invite",label:"Enlace HTTPS",max:300},{id:"description",label:"Descripción",max:500,paragraph:true}]],
+      allianceadd:["allianceAdd","Añadir alianza",[{id:"name",label:"Nombre",max:80},{id:"invite",label:"Enlace HTTPS",max:300},{id:"description",label:"Descripción",max:500,paragraph:true},{id:"role",label:"ID del rol a mencionar (opcional)",max:20,required:false}]],
       allianceannounce:["allianceAnnounce","Publicar alianza",[{id:"name",label:"Nombre exacto de alianza",max:80},{id:"channel",label:"ID del canal",max:20}]],
       allianceremove:["allianceRemove","Eliminar alianza",[{id:"name",label:"Nombre exacto",max:80}]],
       interactionadd:["interactionAdd","Añadir interaction role",[{id:"channel",label:"ID del canal",max:20},{id:"message",label:"ID del mensaje",max:20},{id:"emoji",label:"Emoji",max:50},{id:"role",label:"ID del rol",max:20}]],
@@ -1171,7 +1171,7 @@ export async function handleDashboardInteraction(interaction) {
     if(form){
       const modal=new ModalBuilder().setCustomId("molly_dash_action:"+form[0]).setTitle(form[1]);
       for(const field of form[2]){
-        const input=new TextInputBuilder().setCustomId(field.id).setLabel(field.label).setStyle(field.paragraph?TextInputStyle.Paragraph:TextInputStyle.Short).setRequired(true).setMaxLength(field.max);
+        const input=new TextInputBuilder().setCustomId(field.id).setLabel(field.label).setStyle(field.paragraph?TextInputStyle.Paragraph:TextInputStyle.Short).setRequired(field.required !== false).setMaxLength(field.max);
         modal.addComponents(new ActionRowBuilder().addComponents(input));
       }
       await interaction.showModal(modal);return true;
