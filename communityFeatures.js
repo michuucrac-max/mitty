@@ -194,7 +194,7 @@ async function handleVerificationMessage(message) {
   if (!challenge || challenge.guildId !== message.guild.id || challenge.channelId !== message.channel.id) return;
 
   const submitted = message.content.trim();
-  if (!/^\\d{6}$/.test(submitted)) return;
+  if (!/^\d{6}$/.test(submitted)) return;
 
   await message.delete().catch(() => {});
   if (Date.now() > challenge.expiresAt) {
