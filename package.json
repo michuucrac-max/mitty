@@ -1,7 +1,7 @@
 {
   "name": "molly",
-  "version": "0.18.0",
-  "description": "Molly — Bot de comunidad con tickets personalizables, seguridad y economía interactiva",
+  "version": "0.19.0",
+  "description": "Molly — Dashboard unificado para comunidad, seguridad, tickets y economía interactiva",
   "main": "index.js",
   "type": "module",
   "scripts": {
