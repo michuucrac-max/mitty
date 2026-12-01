@@ -29,7 +29,7 @@ function read(file,fallback){try{return {...fallback,...JSON.parse(fs.readFileSy
 let state=read(STATE_PATH,defaults),config=read(CONFIG_PATH,defaultConfig),items=read(ITEMS_PATH,defaultItems);
 function save(){const tmp=STATE_PATH+".tmp";fs.writeFileSync(tmp,JSON.stringify(state,null,2));fs.renameSync(tmp,STATE_PATH);}
 function guild(g){state.guilds[g]||={users:{},marketChannelId:null,market:null,lastMarketCheck:0};return state.guilds[g];}
-function user(g,u){const d=guild(g);d.users[u]||={coins:350,inventory:{rusty_pickaxe:[{amount:1,condition:"normal"}],willow_rod:[{amount:1,condition:"normal"}],canvas_bag:[{amount:1,condition:"normal"}]},cooldowns:{},dailyAt:0,stats:{jobs:0,mined:0,fished:0,crimes:0,sold:0}};return d.users[u];}
+function user(g,u){const d=guild(g);d.users[u]||={coins:350,inventory:{rusty_pickaxe:[{amount:1,condition:"normal"}],willow_rod:[{amount:1,condition:"normal"}],canvas_bag:[{amount:1,condition:"normal"}]},cooldowns:{},dailyAt:0,stats:{jobs:0,mined:0,fished:0,crimes:0,sold:0}};const x=d.users[u];x.coins=Number.isFinite(Number(x.coins))?Number(x.coins):350;x.inventory||={};x.cooldowns||={};x.dailyAt=Number(x.dailyAt)||0;x.stats||={jobs:0,mined:0,fished:0,crimes:0,sold:0};return x;}
 const fmt=n=>Number(n).toLocaleString("es-CO");
 const conditionName=c=>c==="blessed"?" ✨ Bendito":c==="cursed"?" ☠️ Maldito":"";
 const price=(n,c)=>Math.round(n*(c==="blessed"?1.35:c==="cursed"?0.65:1));
@@ -48,6 +48,7 @@ function sessionEmbed(s){return embed(s.title,s.description+"\n\n**Memoriza la s
 function reward(u,id){const c=rollCondition();add(u,id,c);return items[id].emoji+" **"+items[id].name+conditionName(c)+"**";}
 
 export const economySlashCommands=[
+ new SlashCommandBuilder().setName("economy").setDescription("Ver la guía de la economía de Molly"),
  new SlashCommandBuilder().setName("balance").setDescription("Consultar tu saldo"),
  new SlashCommandBuilder().setName("inventory").setDescription("Consultar tu inventario"),
  new SlashCommandBuilder().setName("work").setDescription("Iniciar un trabajo interactivo").addStringOption(o=>o.setName("puesto").setDescription("Elige tu trabajo").setRequired(false).addChoices({name:"Herrero",value:"blacksmith"},{name:"Panadero",value:"baker"},{name:"Jardinero",value:"gardener"},{name:"Mensajero",value:"courier"})),
@@ -65,10 +66,11 @@ export const economySlashCommands=[
 
 export async function handleEconomySlash(i){
  if(!i.isChatInputCommand())return false;
- const n=i.commandName;if(!["balance","inventory","work","mine","fish","gather","shop","buy","sell","crime","daily","economy-top","market"].includes(n))return false;
+ const n=i.commandName;if(!["economy","balance","inventory","work","mine","fish","gather","shop","buy","sell","crime","daily","economy-top","market"].includes(n))return false;
  if(!i.guild){await i.reply({content:"La economía solo funciona en servidores.",ephemeral:true});return true;}
  const g=i.guild.id,uid=i.user.id,u=user(g,uid);
- if(n==="balance")await i.reply({embeds:[embed("🪙 Tu saldo","Tienes **"+fmt(u.coins)+" monedas**.")]});
+ if(n==="economy")await i.reply({embeds:[embed("📖 Economía de Molly","**Comandos:** /balance · /inventory · /work · /mine · /fish · /gather · /shop · /buy · /sell · /crime · /daily · /market · /economy-top\n\n**Trabajos:** Herrero, panadero, jardinero y mensajero.\n**Herramientas:** pico para minar, caña para pescar y bolsa para recolectar.\n**Condiciones:** objetos normales, benditos y malditos.")],ephemeral:true});
+ else if(n==="balance")await i.reply({embeds:[embed("🪙 Tu saldo","Tienes **"+fmt(u.coins)+" monedas**.")]});
  else if(n==="inventory")await i.reply({embeds:[embed("🎒 Tu inventario",inventoryText(u))]});
  else if(n==="shop"){const opts=Object.entries(items).filter(([,v])=>v.price>0).map(([id,v])=>({label:v.name,value:id,description:fmt(v.price)+" monedas · "+v.description}));const menu=new StringSelectMenuBuilder().setCustomId("econ:"+uid+":buy:select").setPlaceholder("Selecciona un objeto").addOptions(opts);await i.reply({embeds:[embed("🏪 Tienda de Molly",opts.map(o=>"• **"+o.label+"** — "+o.description.split(" · ")[0]).join("\n"))],components:[new ActionRowBuilder().addComponents(menu)]});}
  else if(n==="buy"){const id=i.options.getString("objeto"),it=items[id];if(!it||!it.price||u.coins<it.price)await i.reply({content:"No puedes comprarlo o no tienes suficientes monedas.",ephemeral:true});else{u.coins-=it.price;add(u,id);await i.reply({embeds:[embed("🛍️ Compra realizada","Compraste **"+it.name+"** por "+fmt(it.price)+" monedas.")]});}}
@@ -95,7 +97,7 @@ export async function handleEconomySlash(i){
 }
 
 export async function handleEconomyPrefix(message,command,args=[]){
- const aliases=["balance","bal","inventory","inv","work","mine","minar","fish","pescar","gather","recolectar","shop","tienda","buy","comprar","sell","vender","crime","crimen","econ-daily","market","mercado","economy-top","topmoney"];
+ const aliases=["balance","bal","inventory","inv","work","mine","minar","fish","pescar","gather","recolectar","shop","tienda","buy","comprar","sell","vender","crime","crimen","econ-daily","economy","economia","market","mercado","economy-top","topmoney"];
  if(!aliases.includes(command))return false;
  if(!message.guild){await message.reply("La economía solo funciona en servidores.");return true;}
  const g=message.guild.id,uid=message.author.id,u=user(g,uid);
