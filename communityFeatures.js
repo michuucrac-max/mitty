@@ -971,7 +971,7 @@ export async function handleDashboardInteraction(interaction) {
       if(trapAction) settings.trapAction=trapAction;
       if(deleteDays!==null) settings.banDeleteDays=deleteDays;
       saveConfig();
-      if (settings.trapChannelId && (settings.trapChannelId !== previousTrapId || (settings.trapAction || "ban") !== previousAction)) {
+      if (settings.trapChannelId && (trap || trapAction || settings.trapChannelId !== previousTrapId || (settings.trapAction || "ban") !== previousAction)) {
         await publishHoneypotNotice(interaction.guild, settings);
       }
       await interaction.reply({content:"🛡️ Configuración guardada. Honeypot: "+(settings.trapAction||"ban")+" · historial al banear: "+(settings.banDeleteDays||0)+" días · usuarios baneados: "+(Number(getGuildState(interaction.guild.id).honeypotBans)||0)+" · anti-spam: "+(settings.antiSpamEnabled===false?"desactivado":"activado")+".",ephemeral:true});
