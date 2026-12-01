@@ -519,6 +519,9 @@ export function registerInteraction(
     saveProfiles();}
 
 // XP por servidor: evita que los niveles se mezclen entre comunidades.
+let rankupCallback = null;
+export function setRankupCallback(callback) { rankupCallback = typeof callback === "function" ? callback : null; }
+
 const xpCooldowns = new Map();
 const XP_COOLDOWN_MS = 60_000;
 export function xpNeeded(level) { return 100; }
@@ -1388,6 +1391,7 @@ export async function handleCommand(
         const result = claimDailyReward(message.guild.id, message.author.id);
         if (!result.claimed) { await message.reply("⏳ Ya reclamaste tu recompensa. Podrás volver a hacerlo <t:" + Math.ceil((Date.now() + result.remaining) / 1000) + ":R>."); return; }
         await message.reply("🎁 Recompensa diaria: **+" + result.gained + " XP**. Tu nivel actual es **" + result.level + "**.");
+        if (result.leveledUp && rankupCallback && message.member) await rankupCallback(message.guild, message.member, result);
         return;
     }
     if (normalized === "rank" || normalized === "nivel" || normalized === "xp") {
