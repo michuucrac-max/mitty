@@ -599,6 +599,15 @@ export function claimDailyReward(guildId, userId) {
     return { claimed: true, ...result };
 }
 
+export function setGuildLevel(guildId, userId, level) {
+    const profile = ensureProfile(userId);
+    const stats = profile.guildStats[guildId] ||= { xp: 0, level: 0, messages: 0 };
+    stats.level = Math.max(0, Math.min(10000, Math.floor(Number(level) || 0)));
+    stats.xp = 0;
+    saveProfiles();
+    return stats.level;
+}
+
 export function getGuildLeaderboard(guildId, limit = 10) {
     return Object.entries(profiles.users || {}).map(([userId, profile]) => ({ userId, ...(profile.guildStats?.[guildId] || {}) }))
         .filter(item => Number(item.level) > 0 || Number(item.xp) > 0)
