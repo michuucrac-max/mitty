@@ -240,11 +240,12 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     if (category === "security") {
       if (target === "antiSpam") return [categorySelect, commandSelect, targetRow, channelRow, editRow];
       if (target === "verification_channel" || target === "verification_role") {
-        const toggleRow = new ActionRowBuilder().addComponents(
-          new ButtonBuilder().setCustomId("molly_dash_toggle:verification").setLabel(`CAPTCHA: ${config.verification?.[guildId]?.enabled ? "ON" : "OFF"}`).setStyle(config.verification?.[guildId]?.enabled ? ButtonStyle.Success : ButtonStyle.Danger)
+        const actionRow = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setCustomId("molly_dash_toggle:verification").setLabel(`CAPTCHA: ${config.verification?.[guildId]?.enabled ? "ON" : "OFF"}`).setStyle(config.verification?.[guildId]?.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
+          new ButtonBuilder().setCustomId("molly_dash_publish_verification").setLabel("Publicar panel").setStyle(ButtonStyle.Primary)
         );
-        const roleRow = new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_role:verification").setPlaceholder("5 · Elegí el rol").setDisabled(target!=="verification_role"));
-        return [categorySelect, commandSelect, targetRow, channelRow, target==="verification_role"?roleRow:toggleRow];
+        const roleRow = new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_role:verification").setPlaceholder("5 · Elegí el rol"));
+        return [categorySelect, commandSelect, targetRow, target==="verification_role"?roleRow:channelRow, actionRow];
       }
       if (target === "verification_temp_role" || target === "verification_final_role") {
         const roleRow = new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_role:"+(target==="verification_temp_role"?"verification_temp":"verification_final")).setPlaceholder("5 · Elegí el rol"));
