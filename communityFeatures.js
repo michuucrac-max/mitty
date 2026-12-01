@@ -781,6 +781,42 @@ async function finishGiveaway(guild,messageId){
 
 export async function handleDashboardInteraction(interaction) {
 
+  if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_autoreact_action") {
+    if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitas Gestionar servidor.",ephemeral:true}); return true; }
+    const action=interaction.values[0], rules=config.autoReactions?.[interaction.guild.id]||[];
+    if(action==="add"){
+      const modal=new ModalBuilder().setCustomId("molly_dash_autoreact_add").setTitle("Añadir autorreacción");
+      modal.addComponents(
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("keyword").setLabel("Palabra o frase").setStyle(TextInputStyle.Short).setMaxLength(80).setRequired(true)),
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("emoji").setLabel("Emoji de reacción").setStyle(TextInputStyle.Short).setMaxLength(100).setRequired(true))
+      );
+      await interaction.showModal(modal); return true;
+    }
+    if(action==="remove"){
+      const options=rules.slice(0,25).map((rule,index)=>({label:String(rule.keyword).slice(0,100),value:String(index),description:String(rule.emoji||"Emoji configurado").slice(0,100)}));
+      if(!options.length){await interaction.reply({content:"No hay autorreacciones para eliminar.",ephemeral:true});return true;}
+      await interaction.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🧩 Molly • Eliminar autorreacción").setDescription("Selecciona la regla que quieres quitar.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_autoreact_remove").setPlaceholder("Selecciona una palabra").addOptions(options))]});
+      return true;
+    }
+    const description=rules.length?rules.map(rule=>"• **"+rule.keyword+"** → "+rule.emoji).join("\n"):"No hay autorreacciones configuradas.";
+    await interaction.reply({content:description,ephemeral:true}); return true;
+  }
+  if (interaction.isModalSubmit() && interaction.customId === "molly_dash_autoreact_add") {
+    if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitas Gestionar servidor.",ephemeral:true}); return true; }
+    const keyword=interaction.fields.getTextInputValue("keyword").trim().toLowerCase(), emoji=interaction.fields.getTextInputValue("emoji").trim();
+    const rules=config.autoReactions[interaction.guild.id] ||= [];
+    if(!keyword||!emoji||rules.some(rule=>rule.keyword===keyword)){await interaction.reply({content:"La palabra ya existe o los datos no son válidos.",ephemeral:true});return true;}
+    rules.push({keyword,emoji});saveConfig();
+    await interaction.reply({content:"✅ Autorreacción añadida: **"+keyword+"** → "+emoji,ephemeral:true});return true;
+  }
+  if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_autoreact_remove") {
+    if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitas Gestionar servidor.",ephemeral:true}); return true; }
+    const rules=config.autoReactions[interaction.guild.id]||[], index=Number(interaction.values[0]);
+    if(!Number.isInteger(index)||!rules[index]){await interaction.reply({content:"Esa regla ya no existe.",ephemeral:true});return true;}
+    const [removed]=rules.splice(index,1);saveConfig();
+    await interaction.update({content:"🗑️ Autorreacción eliminada: **"+removed.keyword+"**.",embeds:[],components:[]});return true;
+  }
+
   if (interaction.isChatInputCommand() && interaction.commandName === "security") {
     if (!interaction.guild) {
       await interaction.reply({ content: "Este comando solo funciona dentro de un servidor.", ephemeral: true });
@@ -1467,6 +1503,12 @@ export async function handleDashboardInteraction(interaction) {
         embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("⚙️ Molly • /" + command).setDescription(label)],
         components:dashboardRows(interaction.guild.id,category,command)
       });
+      return true;
+    }
+    if (command === "autoreact") {
+      const menu=new StringSelectMenuBuilder().setCustomId("molly_dash_autoreact_action").setPlaceholder("Elige una acción de autorreacciones")
+        .addOptions([{label:"Añadir autorreacción",value:"add",description:"Asociar una palabra con un emoji"},{label:"Eliminar autorreacción",value:"remove",description:"Quitar una regla guardada"},{label:"Ver autorreacciones",value:"list",description:"Consultar las reglas del servidor"}]);
+      await interaction.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🧩 Molly • Autorreacciones").setDescription("Administra las reacciones automáticas desde el dashboard.")],components:[new ActionRowBuilder().addComponents(menu)]});
       return true;
     }
     if (command === "interactionadd" || command === "giveawaystart") {
