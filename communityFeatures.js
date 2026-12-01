@@ -37,6 +37,7 @@ config.serverTagRoles ||= {};
 config.guildEvents ||= {};
 config.security ||= {};
 const verificationChallenges = new Map();
+const spamWindows = new Map();
 let state = readJson(STATE_PATH, DEFAULT_STATE);
 let revivalInterval;
 
@@ -122,7 +123,7 @@ export async function registerDashboard(client) {
   if (!guildIds.length || !process.env.TOKEN) return;
   try {
     const rest = new REST({ version: "10" }).setToken(process.env.TOKEN);
-    const commands = [{"name":"help","description":"Mostrar la ayuda y los comandos de Molly"},{"name":"dashboard","description":"Abrir el panel de administración de Molly","default_member_permissions":"32"},{"name":"embed","description":"Crear un embed personalizado con todas sus opciones","default_member_permissions":"8192","options":[{"type":1,"name":"create","description":"Abrir el creador visual de embeds"},{"type":1,"name":"edit","description":"Editar un embed publicado por Molly","options":[{"type":3,"name":"mensaje","description":"ID del mensaje que contiene el embed","required":true},{"type":3,"name":"titulo","description":"Nuevo título","required":false},{"type":3,"name":"descripcion","description":"Nueva descripción","required":false}]},{"type":1,"name":"delete","description":"Eliminar un embed publicado por Molly","options":[{"type":3,"name":"mensaje","description":"ID del mensaje que contiene el embed","required":true}]}]},{"name":"autoreact","description":"Administrar autorreacciones automáticas","default_member_permissions":"32","options":[{"type":1,"name":"add","description":"Añadir una autorreacción","options":[{"type":3,"name":"palabra","description":"Texto que debe aparecer en el mensaje","required":true},{"type":3,"name":"emoji","description":"Emoji que Molly debe reaccionar","required":true}]},{"type":1,"name":"remove","description":"Eliminar una autorreacción","options":[{"type":3,"name":"palabra","description":"Texto que quieres eliminar","required":true}]},{"type":1,"name":"list","description":"Ver las autorreacciones configuradas"}]},{"name":"verification","description":"Configurar la verificación por código","default_member_permissions":"32","options":[{"type":1,"name":"setup","description":"Configurar el canal y el rol de verificación","options":[{"type":7,"name":"canal","description":"Canal público donde se verificará a los miembros","required":true,"channel_types":[0]},{"type":8,"name":"rol","description":"Rol que recibirá quien complete la verificación","required":true}]},{"type":1,"name":"disable","description":"Desactivar la verificación"},{"type":1,"name":"status","description":"Consultar la configuración de verificación"}]},{"name":"security","description":"Consultar el estado de seguridad del servidor","default_member_permissions":"32"},{"name":"bump","description":"Consultar el estado del recordatorio de bump"},{"name":"profile","description":"Consultar un perfil","options":[{"type":6,"name":"usuario","description":"Usuario que quieres consultar","required":false}]},{"name":"interactions","description":"Consultar estadísticas de interacciones","options":[{"type":6,"name":"usuario","description":"Usuario que quieres consultar","required":false}]},{"name":"voice","description":"Conectar Molly a un canal de voz","options":[{"type":1,"name":"join","description":"Unirse a tu canal de voz"},{"type":1,"name":"leave","description":"Salir del canal de voz"}]},{"name":"invite","description":"Obtener el enlace para invitar a Molly","options":[{"type":3,"name":"permisos","description":"Permisos que quieres conceder","required":false,"choices":[{"name":"Recomendados","value":"basic"},{"name":"Administrador","value":"admin"}]}]},{"name":"leaderboard","description":"Ver la clasificación de experiencia del servidor"},{"name":"ping","description":"Comprobar la latencia de Molly"},{"name":"interact","description":"Usar una interacción con otro miembro","options":[{"type":3,"name":"accion","description":"Tipo de interacción","required":true,"choices":[{"name":"hug","value":"hug"},{"name":"pat","value":"pat"},{"name":"boop","value":"boop"},{"name":"cuddle","value":"cuddle"},{"name":"poke","value":"poke"},{"name":"meow","value":"meow"},{"name":"wave","value":"wave"},{"name":"highfive","value":"highfive"},{"name":"dance","value":"dance"},{"name":"happy","value":"happy"},{"name":"bonk","value":"bonk"},{"name":"snuggle","value":"snuggle"},{"name":"blep","value":"blep"},{"name":"spin","value":"spin"},{"name":"sleep","value":"sleep"},{"name":"nom","value":"nom"}]},{"type":6,"name":"usuario","description":"Usuario objetivo","required":true}]},{"name":"placeholders","description":"Mostrar todos los placeholders disponibles"},{"name":"imageurl","description":"Obtener el enlace directo de una imagen","options":[{"type":11,"name":"archivo","description":"Imagen adjunta","required":false}]}];
+    const commands = [{"name":"help","description":"Mostrar la ayuda y los comandos de Molly"},{"name":"dashboard","description":"Abrir el panel de administración de Molly","default_member_permissions":"32"},{"name":"embed","description":"Crear un embed personalizado con todas sus opciones","default_member_permissions":"8192","options":[{"type":1,"name":"create","description":"Abrir el creador visual de embeds"},{"type":1,"name":"edit","description":"Editar un embed publicado por Molly","options":[{"type":3,"name":"mensaje","description":"ID del mensaje que contiene el embed","required":true},{"type":3,"name":"titulo","description":"Nuevo título","required":false},{"type":3,"name":"descripcion","description":"Nueva descripción","required":false}]},{"type":1,"name":"delete","description":"Eliminar un embed publicado por Molly","options":[{"type":3,"name":"mensaje","description":"ID del mensaje que contiene el embed","required":true}]}]},{"name":"autoreact","description":"Administrar autorreacciones automáticas","default_member_permissions":"32","options":[{"type":1,"name":"add","description":"Añadir una autorreacción","options":[{"type":3,"name":"palabra","description":"Texto que debe aparecer en el mensaje","required":true},{"type":3,"name":"emoji","description":"Emoji que Molly debe reaccionar","required":true}]},{"type":1,"name":"remove","description":"Eliminar una autorreacción","options":[{"type":3,"name":"palabra","description":"Texto que quieres eliminar","required":true}]},{"type":1,"name":"list","description":"Ver las autorreacciones configuradas"}]},{"name":"verification","description":"Configurar la verificación por código","default_member_permissions":"32","options":[{"type":1,"name":"setup","description":"Configurar el canal y el rol de verificación","options":[{"type":7,"name":"canal","description":"Canal público donde se verificará a los miembros","required":true,"channel_types":[0]},{"type":8,"name":"rol","description":"Rol que recibirá quien complete la verificación","required":true},{"type":8,"name":"rol_temporal","description":"Rol inicial temporal tras verificar","required":false},{"type":8,"name":"rol_final","description":"Rol que recibirá al terminar el tiempo","required":false},{"type":4,"name":"tiempo_minutos","description":"Duración del rol temporal en minutos","required":false,"min_value":1,"max_value":43200}]},{"type":1,"name":"disable","description":"Desactivar la verificación"},{"type":1,"name":"status","description":"Consultar la configuración de verificación"}]},{"name":"security","description":"Consultar el estado de seguridad del servidor","default_member_permissions":"32"},{"name":"bump","description":"Consultar el estado del recordatorio de bump"},{"name":"profile","description":"Consultar un perfil","options":[{"type":6,"name":"usuario","description":"Usuario que quieres consultar","required":false}]},{"name":"interactions","description":"Consultar estadísticas de interacciones","options":[{"type":6,"name":"usuario","description":"Usuario que quieres consultar","required":false}]},{"name":"voice","description":"Conectar Molly a un canal de voz","options":[{"type":1,"name":"join","description":"Unirse a tu canal de voz"},{"type":1,"name":"leave","description":"Salir del canal de voz"}]},{"name":"invite","description":"Obtener el enlace para invitar a Molly","options":[{"type":3,"name":"permisos","description":"Permisos que quieres conceder","required":false,"choices":[{"name":"Recomendados","value":"basic"},{"name":"Administrador","value":"admin"}]}]},{"name":"leaderboard","description":"Ver la clasificación de experiencia del servidor"},{"name":"ping","description":"Comprobar la latencia de Molly"},{"name":"interact","description":"Usar una interacción con otro miembro","options":[{"type":3,"name":"accion","description":"Tipo de interacción","required":true,"choices":[{"name":"hug","value":"hug"},{"name":"pat","value":"pat"},{"name":"boop","value":"boop"},{"name":"cuddle","value":"cuddle"},{"name":"poke","value":"poke"},{"name":"meow","value":"meow"},{"name":"wave","value":"wave"},{"name":"highfive","value":"highfive"},{"name":"dance","value":"dance"},{"name":"happy","value":"happy"},{"name":"bonk","value":"bonk"},{"name":"snuggle","value":"snuggle"},{"name":"blep","value":"blep"},{"name":"spin","value":"spin"},{"name":"sleep","value":"sleep"},{"name":"nom","value":"nom"}]},{"type":6,"name":"usuario","description":"Usuario objetivo","required":true}]},{"name":"placeholders","description":"Mostrar todos los placeholders disponibles"},{"name":"imageurl","description":"Obtener el enlace directo de una imagen","options":[{"type":11,"name":"archivo","description":"Imagen adjunta","required":false}]},{"name":"community","description":"Configurar bienvenida, despedida, boosts y logs","default_member_permissions":"32","options":[{"type":1,"name":"set","description":"Configurar canales y mensajes","options":[{"type":7,"name":"bienvenida","description":"Canal de bienvenida","required":false,"channel_types":[0]},{"type":7,"name":"despedida","description":"Canal de despedida","required":false,"channel_types":[0]},{"type":7,"name":"boost","description":"Canal de boosts","required":false,"channel_types":[0]},{"type":7,"name":"logs","description":"Canal de registros","required":false,"channel_types":[0]},{"type":3,"name":"mensaje_bienvenida","description":"Mensaje de bienvenida","required":false},{"type":3,"name":"mensaje_despedida","description":"Mensaje de despedida","required":false},{"type":3,"name":"mensaje_boost","description":"Mensaje de boost","required":false}]},{"type":1,"name":"status","description":"Ver la configuración de comunidad"}]},{"name":"security-config","description":"Configurar anti-spam y canal trampa","default_member_permissions":"32","options":[{"type":1,"name":"set","description":"Configurar seguridad","options":[{"type":7,"name":"canal_trampa","description":"Canal que no debe usarse","required":false,"channel_types":[0]},{"type":5,"name":"anti_spam","description":"Activar o desactivar anti-spam","required":false},{"type":4,"name":"max_mensajes","description":"Mensajes por ventana de 6 segundos","required":false,"min_value":3,"max_value":20},{"type":4,"name":"timeout_minutos","description":"Duración del timeout","required":false,"min_value":1,"max_value":1440}]},{"type":1,"name":"status","description":"Ver la configuración de seguridad"}]},{"name":"tagrole","description":"Configurar el rol automático por etiqueta de servidor","default_member_permissions":"32","options":[{"type":1,"name":"set","description":"Elegir el rol","options":[{"type":8,"name":"rol","description":"Rol que se asignará","required":true}]},{"type":1,"name":"disable","description":"Desactivar el rol automático"}]}];
     // Quitar registros globales antiguos; los comandos activos se publican en el servidor.
     await rest.put(Routes.applicationCommands(client.user.id), { body: [] });
     // Publicar la misma lista de comandos en cada servidor autorizado.
@@ -364,6 +365,19 @@ async function handleVerificationMessage(message) {
     const role = await message.guild.roles.fetch(settings.roleId);
     if (!role) throw new Error("El rol configurado ya no existe.");
     await member.roles.add(role, "Verificación CAPTCHA completada");
+    if (settings.temporaryRoleId) {
+      await member.roles.add(settings.temporaryRoleId, "Rol temporal tras verificar");
+      const guildState = getGuildState(message.guild.id);
+      guildState.roleTransitions ||= {};
+      guildState.roleTransitions[member.id] = {
+        dueAt: Date.now() + Math.max(1, Number(settings.temporaryMinutes) || 60) * 60_000,
+        removeRoleId: settings.temporaryRoleId,
+        addRoleId: settings.finalRoleId || null
+      };
+      saveState();
+    } else if (settings.finalRoleId) {
+      await member.roles.add(settings.finalRoleId, "Rol posterior a la verificación");
+    }
     await message.channel.send({ content: `✅ <@${message.author.id}>, ¡verificación completada! Ya tienes el rol ${role}.`, allowedMentions: { users: [message.author.id], roles: [role.id] } });
   } catch (error) {
     console.error("[MOLLY] Error asignando el rol de verificación:", error);
@@ -389,7 +403,12 @@ export async function handleVerificationInteraction(interaction) {
         await interaction.reply({ content: "Ese rol no se puede asignar mediante la verificación.", ephemeral: true });
         return true;
       }
-      config.verification[interaction.guild.id] = { enabled: true, channelId: channel.id, roleId: role.id, expiresSeconds: 300, maxAttempts: 5 };
+      config.verification[interaction.guild.id] = {
+        enabled: true, channelId: channel.id, roleId: role.id, expiresSeconds: 300, maxAttempts: 5,
+        temporaryRoleId: interaction.options.getRole("rol_temporal")?.id || null,
+        finalRoleId: interaction.options.getRole("rol_final")?.id || null,
+        temporaryMinutes: interaction.options.getInteger("tiempo_minutos") || 60
+      };
       saveConfig();
       const panel = new EmbedBuilder()
         .setColor(0xE8A8D8)
@@ -494,6 +513,62 @@ export async function handleAutoReactInteraction(interaction) {
 }
 
 export async function handleDashboardInteraction(interaction) {
+
+  if (interaction.isChatInputCommand() && interaction.commandName === "community") {
+    if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true}); return true; }
+    const settings = guildSettings("guildEvents", interaction.guild.id);
+    if (interaction.options.getSubcommand() === "set") {
+      for (const [option,key] of [["bienvenida","welcomeChannelId"],["despedida","goodbyeChannelId"],["boost","boostChannelId"],["logs","logChannelId"]]) {
+        const channel = interaction.options.getChannel(option);
+        if (channel) settings[key] = channel.id;
+      }
+      for (const [option,key] of [["mensaje_bienvenida","welcomeMessage"],["mensaje_despedida","goodbyeMessage"],["mensaje_boost","boostMessage"]]) {
+        const value = interaction.options.getString(option);
+        if (value !== null) settings[key] = value.slice(0,1800);
+      }
+      saveConfig();
+      await interaction.reply({content:"✅ Guardado. Placeholders: {server}, {member}, {username}, {userId}, {memberCount}, {channel}, {date}, {time}.",ephemeral:true});
+    } else {
+      await interaction.reply({content:"Bienvenida: "+(settings.welcomeChannelId?"<#"+settings.welcomeChannelId+">":"sin configurar")+"\nDespedida: "+(settings.goodbyeChannelId?"<#"+settings.goodbyeChannelId+">":"sin configurar")+"\nBoost: "+(settings.boostChannelId?"<#"+settings.boostChannelId+">":"sin configurar")+"\nLogs: "+(settings.logChannelId?"<#"+settings.logChannelId+">":"sin configurar"),ephemeral:true});
+    }
+    return true;
+  }
+  if (interaction.isChatInputCommand() && interaction.commandName === "security-config") {
+    if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true}); return true; }
+    const settings = guildSettings("security", interaction.guild.id);
+    if (interaction.options.getSubcommand() === "set") {
+      const trap=interaction.options.getChannel("canal_trampa");
+      const anti=interaction.options.getBoolean("anti_spam");
+      const max=interaction.options.getInteger("max_mensajes");
+      const timeout=interaction.options.getInteger("timeout_minutos");
+      if(trap) settings.trapChannelId=trap.id;
+      if(anti!==null) settings.antiSpamEnabled=anti;
+      if(max!==null) settings.maxMessages=max;
+      if(timeout!==null) settings.timeoutMinutes=timeout;
+      saveConfig();
+      await interaction.reply({content:"🛡️ Configuración de seguridad guardada. Anti-spam: "+(settings.antiSpamEnabled===false?"desactivado":"activado")+".",ephemeral:true});
+    } else {
+      await interaction.reply({content:"Canal trampa: "+(settings.trapChannelId?"<#"+settings.trapChannelId+">":"sin configurar")+"\nAnti-spam: "+(settings.antiSpamEnabled===false?"desactivado":"activado")+"\nLímite: "+(settings.maxMessages||6)+" mensajes cada 6 segundos.",ephemeral:true});
+    }
+    return true;
+  }
+  if (interaction.isChatInputCommand() && interaction.commandName === "tagrole") {
+    if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true}); return true; }
+    if(interaction.options.getSubcommand()==="disable") {
+      delete config.serverTagRoles[interaction.guild.id]; saveConfig();
+      await interaction.reply({content:"Rol automático de etiqueta desactivado.",ephemeral:true});
+    } else {
+      const role=interaction.options.getRole("rol",true);
+      const botMember=interaction.guild.members.me;
+      if(role.managed || role.id===interaction.guild.id || !botMember || role.position>=botMember.roles.highest.position) {
+        await interaction.reply({content:"Ese rol no se puede asignar. Colocá el rol de Molly por encima.",ephemeral:true}); return true;
+      }
+      config.serverTagRoles[interaction.guild.id]=role.id; saveConfig();
+      await interaction.reply({content:"✅ Se asignará "+role+" al activar la etiqueta del servidor y se retirará al quitarla.",ephemeral:true});
+    }
+    return true;
+  }
+
   if (interaction.isChatInputCommand() && interaction.commandName === "dashboard") {
     if (!isAdmin(interaction.member)) {
       await interaction.reply({ content: "No tienes permiso para usar este panel.", ephemeral: true });
