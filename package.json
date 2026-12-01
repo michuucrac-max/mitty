@@ -1,7 +1,7 @@
 {
-"name": "mitty",
+"name": "molly",
 "version": "0.8.0",
-"description": "mitty — Bot kawaii con IA, AutoMod, imágenes y comandos (sin música)",
+"description": "molly — Bot kawaii con IA, AutoMod, imágenes y comandos (sin música)",
 "main": "index.js",
 "type": "module",
 "scripts": {
