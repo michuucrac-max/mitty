@@ -29,7 +29,8 @@ import {
     setRankupCallback,
     clearAfkStatus,
     getAfkStatus,
-    handleEmbedModalSubmit
+    handleEmbedModalSubmit,
+    recordExternalInteraction
 } from "./logic.js";
 
 import { handleEconomyPrefix, handleEconomySlash, handleEconomyComponent, startEconomyEvents } from "./economyFeatures.js";
@@ -342,6 +343,12 @@ client.once(
 client.on(
     Events.MessageCreate,
     async message => {
+
+        // Registrar interacciones publicadas por otros bots antes de ignorar sus mensajes.
+        if (message.author.bot) {
+            try { recordExternalInteraction(message); }
+            catch (error) { console.error("[MOLLY] Error registrando interacción externa:", error); }
+        }
 
         // Funciones de comunidad: actividad y confirmaciones de bump.
         try {
