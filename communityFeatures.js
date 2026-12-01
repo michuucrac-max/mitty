@@ -495,3 +495,9 @@ export async function checkBumpReminder(client, guildId, guildState = getGuildSt
 }
 
 export function getCommunityConfig() { return structuredClone(config); }
+
+
+export function getWebPage(guildId) {
+  const page = config.webPages?.[String(guildId)];
+  return page ? { ...page } : null;
+}
