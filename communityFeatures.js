@@ -5,6 +5,9 @@ import {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
+  ChannelSelectMenuBuilder,
+  RoleSelectMenuBuilder,
+  ChannelType,
   EmbedBuilder,
   PermissionFlagsBits,
   REST,
@@ -76,20 +79,20 @@ function applyPlaceholders(template, guild, channel, extra = {}) {
 function isAdmin(member) {
   return Boolean(member?.permissions?.has(PermissionFlagsBits.ManageGuild));
 }
-function dashboardEmbed(section = "general") {
+function dashboardEmbed(section = "general", guildId = null) {
   const common = { color: 0xE8A8D8, footer: { text: "Molly • Panel de administración" } };
   const pages = {
     general: ["General", "Configuración principal de Molly. Selecciona una sección para administrar sus funciones."],
     revival: ["Chat Revival", `Estado: **${config.chatRevival.enabled ? "Activado" : "Desactivado"}**\nInactividad: **${config.chatRevival.inactiveMinutes} minutos**\nRol: <@&${config.chatRevival.roleId}>\nCanal: se toma del último mensaje del servidor.`],
     bump: ["Bump", `Estado: **${config.bump.enabled ? "Activado" : "Desactivado"}**\nRecordatorio: **${config.bump.reminderMinutes} minutos** después de un bump confirmado.\nBot verificado: <@${config.bump.botId}>`],
     interactions: ["Interactions", "Las interacciones existentes siguen gestionándose desde interactions.json. No se modifican sus estadísticas ni perfiles."],
-    security: ["Security", "El panel está limitado a miembros con el permiso **Gestionar servidor**. Las respuestas del panel son privadas."],
+    security: ["Security", (() => { const v = config.verification?.[guildId]; return "El panel está limitado a miembros con el permiso **Gestionar servidor**.\n\n**Verificación CAPTCHA**\nEstado: **" + (v?.enabled ? "Activada" : "Desactivada") + "**\nCanal: " + (v?.channelId ? "<#" + v.channelId + ">" : "Sin configurar") + "\nRol: " + (v?.roleId ? "<@&" + v.roleId + ">" : "Sin configurar") + "\n\nSelecciona un canal y un rol abajo. El código se publica únicamente en el canal configurado; el mensaje privado solo confirma que se generó."; })()],
     appearance: ["Appearance", "Tema: rosa pastel y lavanda. Los cambios de apariencia no alteran los mensajes ni los perfiles."]
   };
   const [title, description] = pages[section] || pages.general;
   return new EmbedBuilder().setTitle(`🐾 Molly • ${title}`).setDescription(description).setColor(common.color).setFooter(common.footer);
 }
-function dashboardRows() {
+function dashboardRows(guildId = null) {
   const pages = [["general","General"],["revival","Chat Revival"],["bump","Bump"],["interactions","Interactions"],["security","Security"],["appearance","Appearance"]];
   const navRows = [
     new ActionRowBuilder().addComponents(...pages.slice(0, 5).map(([key,label]) => new ButtonBuilder().setCustomId(`molly_dash_page:${key}`).setLabel(label).setStyle(ButtonStyle.Secondary))),
@@ -97,9 +100,16 @@ function dashboardRows() {
   ];
   const toggles = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("molly_dash_toggle:revival").setLabel(`Chat Revival: ${config.chatRevival.enabled ? "ON" : "OFF"}`).setStyle(config.chatRevival.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
-    new ButtonBuilder().setCustomId("molly_dash_toggle:bump").setLabel(`Bump: ${config.bump.enabled ? "ON" : "OFF"}`).setStyle(config.bump.enabled ? ButtonStyle.Success : ButtonStyle.Danger)
+    new ButtonBuilder().setCustomId("molly_dash_toggle:bump").setLabel(`Bump: ${config.bump.enabled ? "ON" : "OFF"}`).setStyle(config.bump.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId("molly_dash_toggle:verification").setLabel(`Verificación: ${config.verification?.[guildId]?.enabled ? "ON" : "OFF"}`).setStyle(config.verification?.[guildId]?.enabled ? ButtonStyle.Success : ButtonStyle.Danger)
   );
-  return [...navRows, toggles];
+  const channelSelect = new ActionRowBuilder().addComponents(
+    new ChannelSelectMenuBuilder().setCustomId("molly_dash_verification_channel").setPlaceholder("Elegir canal público de verificación").setChannelTypes(ChannelType.GuildText)
+  );
+  const roleSelect = new ActionRowBuilder().addComponents(
+    new RoleSelectMenuBuilder().setCustomId("molly_dash_verification_role").setPlaceholder("Elegir rol que se asignará")
+  );
+  return [...navRows, toggles, channelSelect, roleSelect];
 }
 
 export async function registerDashboard(client) {
@@ -355,17 +365,43 @@ export async function handleDashboardInteraction(interaction) {
       await interaction.reply({ content: "No tienes permiso para usar este panel.", ephemeral: true });
       return true;
     }
-    await interaction.reply({ embeds: [dashboardEmbed()], components: dashboardRows(), ephemeral: true });
+    await interaction.reply({ embeds: [dashboardEmbed("general", interaction.guild.id)], components: dashboardRows(interaction.guild.id), ephemeral: true });
     return true;
   }
-  if (!interaction.isButton() || !interaction.customId.startsWith("mitty_dash_") && !interaction.customId.startsWith("molly_dash_")) return false;
+  if (!(interaction.isButton() || interaction.isChannelSelectMenu() || interaction.isRoleSelectMenu()) || !interaction.customId.startsWith("mitty_dash_") && !interaction.customId.startsWith("molly_dash_")) return false;
   if (!isAdmin(interaction.member)) {
     await interaction.reply({ content: "No tienes permiso para modificar este panel.", ephemeral: true });
     return true;
   }
+  if (interaction.isChannelSelectMenu() && interaction.customId === "molly_dash_verification_channel") {
+    const channelId = interaction.values[0];
+    const channel = await interaction.guild.channels.fetch(channelId);
+    if (!channel || channel.type !== ChannelType.GuildText) {
+      await interaction.reply({ content: "Selecciona un canal de texto público del servidor.", ephemeral: true });
+      return true;
+    }
+    config.verification[interaction.guild.id] ||= { enabled: false, expiresSeconds: 300, maxAttempts: 5 };
+    config.verification[interaction.guild.id].channelId = channelId;
+    saveConfig();
+    await interaction.update({ embeds: [dashboardEmbed("security", interaction.guild.id)], components: dashboardRows(interaction.guild.id) });
+    return true;
+  }
+  if (interaction.isRoleSelectMenu() && interaction.customId === "molly_dash_verification_role") {
+    const roleId = interaction.values[0];
+    const role = await interaction.guild.roles.fetch(roleId);
+    if (!role || role.managed || role.id === interaction.guild.id) {
+      await interaction.reply({ content: "Ese rol no se puede asignar mediante la verificación.", ephemeral: true });
+      return true;
+    }
+    config.verification[interaction.guild.id] ||= { enabled: false, expiresSeconds: 300, maxAttempts: 5 };
+    config.verification[interaction.guild.id].roleId = roleId;
+    saveConfig();
+    await interaction.update({ embeds: [dashboardEmbed("security", interaction.guild.id)], components: dashboardRows(interaction.guild.id) });
+    return true;
+  }
   if (interaction.customId.startsWith("molly_dash_page:")) {
     const page = interaction.customId.split(":")[1];
-    await interaction.update({ embeds: [dashboardEmbed(page)], components: dashboardRows() });
+    await interaction.update({ embeds: [dashboardEmbed(page, interaction.guild.id)], components: dashboardRows(interaction.guild.id) });
     return true;
   }
   if (interaction.customId.startsWith("molly_dash_toggle:")) {
@@ -373,7 +409,16 @@ export async function handleDashboardInteraction(interaction) {
     if (feature === "revival") config.chatRevival.enabled = !config.chatRevival.enabled;
     if (feature === "bump") config.bump.enabled = !config.bump.enabled;
     saveConfig();
-    await interaction.update({ embeds: [dashboardEmbed(feature)], components: dashboardRows() });
+    if (feature === "verification") {
+      const settings = config.verification?.[interaction.guild.id];
+      if (!settings?.channelId || !settings?.roleId) {
+        await interaction.reply({ content: "Primero selecciona un canal y un rol en la sección Security.", ephemeral: true });
+        return true;
+      }
+      settings.enabled = !settings.enabled;
+      saveConfig();
+    }
+    await interaction.update({ embeds: [dashboardEmbed(feature, interaction.guild.id)], components: dashboardRows(interaction.guild.id) });
     return true;
   }
   return false;
