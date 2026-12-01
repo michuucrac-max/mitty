@@ -1056,7 +1056,11 @@ function profileRows(ownerId, targetId, page = 0) {
     if (ownerId === targetId) actions.addComponents(
         new ButtonBuilder().setCustomId("molly_social_edit").setLabel("Editar mi perfil").setStyle(ButtonStyle.Primary)
     );
-    return actions.components.length ? [select, nav, actions] : [select, nav];
+    const connections = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("molly_social_list:followers:"+targetId).setLabel("Seguidores").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("molly_social_list:following:"+targetId).setLabel("Siguiendo").setStyle(ButtonStyle.Secondary)
+    );
+    return actions.components.length ? [select, nav, actions, connections] : [select, nav, connections];
 }
 async function profile(message, target) {
     const user = target || message.author;
