@@ -78,9 +78,9 @@ function socialEditModal(userId) {
     ["banner", "URL HTTPS de banner", TextInputStyle.Short, p.bannerUrl || "", false, 500]
   ];
   for (const [id, label, style, value, required, max] of fields) {
-    modal.addComponents(new ActionRowBuilder().addComponents(
-      new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setValue(String(value).slice(0, max)).setRequired(required).setMaxLength(max)
-    ));
+    const input = new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(required).setMaxLength(max);
+    if (String(value)) input.setValue(String(value).slice(0, max));
+    modal.addComponents(new ActionRowBuilder().addComponents(input));
   }
   return modal;
 }
