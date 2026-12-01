@@ -160,7 +160,9 @@ function createDefaultProfile() {
             commands: 0,
 
             summaries: 0
-        }
+        },
+
+        guildStats: {}
     };
 }
 
@@ -217,7 +219,7 @@ function ensureProfile(userId) {
     profile.stats.commands ??= 0;
 
     profile.stats.summaries ??= 0;
-
+    profile.guildStats ??= {};
 
     return profile;
 }
@@ -435,11 +437,39 @@ export function registerInteraction(
     targetProfile.gifs.received++;
 
 
+    saveProfiles();}
+
+// XP por servidor: evita que los niveles se mezclen entre comunidades.
+const xpCooldowns = new Map();
+const XP_COOLDOWN_MS = 60_000;
+export function xpNeeded(level) { return 100 + Math.max(0, Number(level) || 0) * 35; }
+
+export function grantMessageXp(message) {
+    if (!message.guild || message.author.bot || !message.content?.trim()) return null;
+    const key = message.guild.id + ":" + message.author.id;
+    const now = Date.now();
+    if (now - (xpCooldowns.get(key) || 0) < XP_COOLDOWN_MS) return null;
+    xpCooldowns.set(key, now);
+    const profile = ensureProfile(message.author.id);
+    const stats = profile.guildStats[message.guild.id] ||= { xp: 0, level: 0, messages: 0 };
+    const oldLevel = Number(stats.level) || 0;
+    const gained = 12 + Math.floor(Math.random() * 11);
+    stats.xp = (Number(stats.xp) || 0) + gained;
+    stats.messages = (Number(stats.messages) || 0) + 1;
+    while (stats.xp >= xpNeeded(stats.level)) {
+        stats.xp -= xpNeeded(stats.level);
+        stats.level = (Number(stats.level) || 0) + 1;
+    }
+    profile.stats.messages = (Number(profile.stats.messages) || 0) + 1;
     saveProfiles();
+    return { gained, level: stats.level, leveledUp: stats.level > oldLevel, xp: stats.xp, next: xpNeeded(stats.level) };
 }
 
-// =========================================================
-// 🐾 MOLLY • MOTOR UNIVERSAL
+export function getGuildLeaderboard(guildId, limit = 10) {
+    return Object.entries(profiles.users || {}).map(([userId, profile]) => ({ userId, ...(profile.guildStats?.[guildId] || {}) }))
+        .filter(item => Number(item.level) > 0 || Number(item.xp) > 0)
+        .sort((a, b) => (Number(b.level) - Number(a.level)) || (Number(b.xp) - Number(a.xp))).slice(0, limit);
+
 // PARTE 2/3
 // =========================================================
 
@@ -1374,6 +1404,13 @@ export async function handleSlashCommand(interaction) {
         await interaction.reply({ content: "🐾 ¡Invita a Molly a tu servidor!\\n" + inviteUrl, ephemeral: true });
         return true;
     }
+    if (command === "leaderboard") {
+        if (!interaction.guild) { await interaction.reply({ content: "Este comando solo funciona en servidores.", ephemeral: true }); return true; }
+        const rows = getGuildLeaderboard(interaction.guild.id, 10);
+        const description = rows.length ? rows.map((item, index) => "**" + (index + 1) + ".** <@" + item.userId + "> — Nivel **" + item.level + "** · " + item.xp + " XP").join("\n") : "Todavía no hay experiencia registrada en este servidor.";
+        await interaction.reply({ embeds: [new EmbedBuilder().setTitle("🏆 Molly • Clasificación XP").setDescription(description).setColor(0xE8A8D8)], ephemeral: true });
+        return true;
+    }
     if (command === "ping") {
         await interaction.reply({ content: `🏓 Pong: ${Math.round(interaction.client.ws.ping)} ms`, ephemeral: true });
         return true;
@@ -1398,6 +1435,8 @@ export async function handleSlashCommand(interaction) {
         const embed = command === "profile"
             ? new EmbedBuilder().setTitle(`🐾 Perfil de ${target.username}`).setThumbnail(target.displayAvatarURL({ size: 512 })).addFields(
                 { name: "⭐ Stars", value: String(data.stars), inline: true },
+                { name: "⭐ Nivel", value: String(data.guildStats?.[interaction.guildId]?.level ?? 0), inline: true },
+                { name: "✨ XP", value: String(data.guildStats?.[interaction.guildId]?.xp ?? 0), inline: true },
                 { name: "💭 Estado", value: data.social.status, inline: true },
                 { name: "📤 Interacciones dadas", value: String(total(data.interactions.given)), inline: true },
                 { name: "📥 Interacciones recibidas", value: String(total(data.interactions.received)), inline: true },
