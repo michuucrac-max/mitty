@@ -87,7 +87,7 @@ function makeEmbedModal(userId, field) {
             new TextInputBuilder().setCustomId("value")
                 .setLabel(({title:"Título",description:"Descripción",color:"Color hexadecimal",image:"URL de imagen HTTPS"}[field] || "Contenido"))
                 .setStyle(field === "description" ? TextInputStyle.Paragraph : TextInputStyle.Short)
-                .setRequired(field === "title" || field === "description")
+                .setRequired(true)
                 .setMaxLength(field === "description" ? 4000 : 500)
         ));
     }
@@ -1576,6 +1576,10 @@ export async function handleSlashCommand(interaction) {
         }
         const title = interaction.options.getString("titulo");
         const description = interaction.options.getString("descripcion");
+        if (title === null && description === null) {
+            await interaction.reply({ content: "Indicá un título o una descripción nueva para editar el embed.", ephemeral: true });
+            return true;
+        }
         const edited = EmbedBuilder.from(targetMessage.embeds[0]);
         if (title !== null) edited.setTitle(title.slice(0, 256));
         if (description !== null) edited.setDescription(description.slice(0, 4096));
