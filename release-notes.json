@@ -10,5 +10,9 @@
   "0.16.0": {
     "title": "Tickets, Honeypot con contador e interacciones externas",
     "description": "• Se añadió el sistema de tickets con panel por categorías, canales privados, cierre y registros.\n• El Honeypot publica un aviso en el canal protegido y mantiene actualizado el contador de usuarios baneados.\n• Molly registra y guarda interacciones detectadas en mensajes de otros bots; se retiraron /interact y /interactions.\n• Se actualizó la ayuda y la documentación."
+  },
+  "0.17.0": {
+    "title": "Sincronización de comandos y tickets reforzados",
+    "description": "• Se retiran de forma explícita /interact y /interactions de los comandos globales y de cada servidor.\n• Se conserva el registro automático de interacciones publicadas por otros bots y sus estadísticas en /profile.\n• Se refuerza /tickets setup: panel por categorías, canales privados, un ticket abierto por usuario, cierre con permisos, conservación del canal y registros de apertura/cierre.\n• La sincronización de comandos ahora verifica qué comandos quedaron publicados y registra errores por servidor."
   }
 }
