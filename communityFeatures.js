@@ -692,7 +692,7 @@ export async function handleDashboardInteraction(interaction) {
       ["Ver canal", perms?.has(PermissionFlagsBits.ViewChannel)],
       ["Enviar aviso", perms?.has(PermissionFlagsBits.SendMessages)],
       ["Borrar mensajes", perms?.has(PermissionFlagsBits.ManageMessages)],
-      ["Aplicar timeout", bot?.moderatable]
+      ["Permiso Moderar miembros", bot?.permissions?.has(PermissionFlagsBits.ModerateMembers)]
     ];
     const embed = new EmbedBuilder().setColor(0xE8A8D8).setTitle("🛡️ Molly · Estado de seguridad")
       .setDescription("**Canal trampa:** " + (trap ? "<#" + trap.id + ">" : "Sin configurar") +
