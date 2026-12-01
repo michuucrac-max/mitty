@@ -234,12 +234,12 @@ Conservá `updates-state.json` para no duplicar borradores ni perder suscripcion
 
 ## Honeypot y estado de seguridad
 
-- Configurá el canal con `/security-config set`.
+- Configurá Honeypot y anti-spam desde `/dashboard → Seguridad y moderación`: canal protegido, acción (ban o solo borrar), días de historial, límite y timeout anti-spam. `/security-config set` sigue disponible como alternativa.
 - Al activar el Honeypot, Molly publica un aviso fijo dentro del canal protegido: no se debe escribir allí y los mensajes provocan un baneo automático (si la acción configurada es `ban`).
 - El aviso incluye un contador de usuarios baneados que se actualiza cada vez que Molly aplica un baneo correctamente. La persona atrapada no recibe una advertencia antes del baneo.
 - La acción se puede configurar como `ban` o `delete` (solo eliminar). También se puede elegir cuántos días de historial se eliminan al banear, entre 0 y 7.
 - Los miembros con permisos de moderación (`Gestionar mensajes` o `Administrador`) están exentos.
-- `/security` informa la acción seleccionada y comprueba los permisos de lectura del canal, borrado de mensajes y baneo.
+- El mismo panel permite configurar CAPTCHA: canal, rol principal, rol temporal, rol final, duración del rol temporal, vigencia del código e intentos permitidos. También permite activar el sistema y publicar su panel.\n- `/verification setup` y `/security-config set` siguen disponibles como alternativas.\n- `/security` informa la acción seleccionada y comprueba los permisos de lectura del canal, borrado de mensajes y baneo.
 
 Para el baneo automático, Molly necesita **Banear miembros**. Para borrar el mensaje necesita **Ver canal**, **Leer historial** y **Gestionar mensajes**.
 
