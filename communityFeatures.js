@@ -111,12 +111,23 @@ function dashboardEmbed(section = "general", guildId = null) {
   const [title, description] = pages[section] || pages.general;
   return new EmbedBuilder().setTitle(`🐾 Molly • ${title}`).setDescription(description).setColor(common.color).setFooter(common.footer);
 }
-function dashboardRows(guildId = null) {
-  const pages = [["general","General"],["revival","Chat Revival"],["bump","Bump"],["interactions","Interactions"],["security","Security"],["appearance","Appearance"]];
-  const navRows = [
-    new ActionRowBuilder().addComponents(...pages.slice(0, 5).map(([key,label]) => new ButtonBuilder().setCustomId(`molly_dash_page:${key}`).setLabel(label).setStyle(ButtonStyle.Secondary))),
-    new ActionRowBuilder().addComponents(...pages.slice(5).map(([key,label]) => new ButtonBuilder().setCustomId(`molly_dash_page:${key}`).setLabel(label).setStyle(ButtonStyle.Secondary)))
-  ];
+function dashboardRows(guildId = null, category = "general") {
+  const groups = {
+    general: [["help","/help"],["profile","/profile"],["interactions","/interactions"],["ping","/ping"],["invite","/invite"]],
+    xp: [["rankup","/rankup"],["rewards","/rankup reward-add"],["multiplier","/rankup multiplier"],["recover","/rankup recover"],["leaderboard","/leaderboard"],["daily","m;daily"],["rank","m;rank"],["afk","m;afk"],["tip","m;tip"]],
+    community: [["community","/community"],["alliance","/alliance"],["interactionrole","/interactionrole"],["giveaway","/giveaway"]],
+    security: [["verification","/verification"],["security-config","/security-config"],["tagrole","/tagrole"],["ban","/ban"],["unban","/unban"]],
+    tools: [["embed","/embed"],["autoreact","/autoreact"],["placeholders","/placeholders"],["dashboard","/dashboard"]]
+  };
+  const categorySelect = new ActionRowBuilder().addComponents(
+    new StringSelectMenuBuilder().setCustomId("molly_dash_category").setPlaceholder("1 · Elige una categoría")
+      .addOptions([{label:"General",value:"general",emoji:"📚"},{label:"XP y rangos",value:"xp",emoji:"🏆"},{label:"Comunidad",value:"community",emoji:"🌷"},{label:"Seguridad y moderación",value:"security",emoji:"🛡️"},{label:"Herramientas",value:"tools",emoji:"🧩"}])
+  );
+  const commandOptions = (groups[category] || groups.general).map(([value,label]) => ({label, value, description:"Ver qué hace este comando"}));
+  const commandSelect = new ActionRowBuilder().addComponents(
+    new StringSelectMenuBuilder().setCustomId("molly_dash_commands:"+category).setPlaceholder("2 · Elige un comando")
+      .addOptions(commandOptions)
+  );
   const toggles = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("molly_dash_toggle:revival").setLabel(`Chat Revival: ${config.chatRevival.enabled ? "ON" : "OFF"}`).setStyle(config.chatRevival.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
     new ButtonBuilder().setCustomId("molly_dash_toggle:bump").setLabel(`Bump: ${config.bump.enabled ? "ON" : "OFF"}`).setStyle(config.bump.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
@@ -129,7 +140,7 @@ function dashboardRows(guildId = null) {
   const roleSelect = new ActionRowBuilder().addComponents(
     new RoleSelectMenuBuilder().setCustomId("molly_dash_verification_role").setPlaceholder("Elegir rol que se asignará")
   );
-  return [...navRows, toggles, channelSelect, roleSelect];
+  return [categorySelect, commandSelect, toggles, channelSelect, roleSelect];
 }
 
 export async function registerDashboard(client) {
@@ -808,6 +819,25 @@ export async function handleDashboardInteraction(interaction) {
     );
     await channel.send({ embeds: [panel], components: [row] });
     await interaction.reply({ content: `✅ Panel de verificación publicado en <#${channel.id}>.`, ephemeral: true });
+    return true;
+  }
+  if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_category") {
+    const category=interaction.values[0];
+    const labels={general:"Comandos generales",xp:"Experiencia y rangos",community:"Funciones de comunidad",security:"Seguridad y moderación",tools:"Herramientas"};
+    await interaction.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🐾 Molly • "+labels[category]).setDescription("Selecciona un comando en el segundo menú para ver qué hace y cómo utilizarlo. También puedes escribir los comandos directamente en el servidor.")],components:dashboardRows(interaction.guild.id,category)});
+    return true;
+  }
+  if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_dash_commands:")) {
+    const command=interaction.values[0], category=interaction.customId.split(":")[1];
+    const descriptions={
+      help:"Muestra la ayuda de Molly.",profile:"Consulta tu perfil o el de otro usuario.",interactions:"Muestra estadísticas de interacciones.",ping:"Comprueba la latencia.",invite:"Obtiene el enlace de invitación.",
+      rankup:"Configura anuncios, recompensas de rol, multiplicadores temporales y recuperación de niveles.",rewards:"Añade un rol de recompensa al alcanzar un nivel.",multiplier:"Activa XP x1 a x10 durante un tiempo.",recover:"Importa niveles desde mensajes del bot anterior.",leaderboard:"Muestra el top de XP.",daily:"m;daily — reclama XP diaria.",rank:"m;rank — consulta el nivel.",afk:"m;afk [motivo] — activa AFK; m;back lo desactiva.",tip:"m;tip — muestra un consejo con comandos útiles.",
+      community:"Configura bienvenida, despedida, boosts y logs.",alliance:"Administra alianzas.",interactionrole:"Asigna roles mediante reacciones a un mensaje indicado por ID.",giveaway:"Crea sorteos con botones y elige ganadores al finalizar.",
+      verification:"Configura CAPTCHA.", "security-config":"Configura anti-spam y canal trampa.",tagrole:"Configura rol por etiqueta.",ban:"Banea un miembro.",unban:"Retira un baneo.",
+      embed:"Crea y edita embeds.",autoreact:"Configura autorreacciones.",placeholders:"Lista los placeholders.",dashboard:"Abre este panel."
+    };
+    const text=descriptions[command]||"Comando de Molly.";
+    await interaction.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🐾 Molly • "+command).setDescription(text+"\\n\\nPuedes ejecutar el comando directamente en Discord.")],components:dashboardRows(interaction.guild.id,category)});
     return true;
   }
   if (interaction.customId.startsWith("molly_dash_page:")) {
