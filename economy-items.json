@@ -1,0 +1,122 @@
+{
+  "rusty_pickaxe": {
+    "name": "Pico gastado",
+    "emoji": "⛏️",
+    "price": 180,
+    "sell": 45,
+    "rarity": "Común",
+    "description": "Necesario para minar."
+  },
+  "willow_rod": {
+    "name": "Caña de sauce",
+    "emoji": "🎣",
+    "price": 220,
+    "sell": 55,
+    "rarity": "Común",
+    "description": "Necesaria para pescar."
+  },
+  "canvas_bag": {
+    "name": "Bolsa de explorador",
+    "emoji": "🎒",
+    "price": 140,
+    "sell": 35,
+    "rarity": "Común",
+    "description": "Necesaria para recolectar."
+  },
+  "lucky_charm": {
+    "name": "Amuleto de la suerte",
+    "emoji": "🍀",
+    "price": 650,
+    "sell": 180,
+    "rarity": "Raro",
+    "description": "Un talismán curioso."
+  },
+  "moonstone": {
+    "name": "Piedra lunar",
+    "emoji": "🌙",
+    "price": 0,
+    "sell": 420,
+    "rarity": "Raro",
+    "description": "Una piedra luminosa."
+  },
+  "copper_ore": {
+    "name": "Mineral de cobre",
+    "emoji": "🟠",
+    "price": 0,
+    "sell": 65,
+    "rarity": "Común",
+    "description": "Mineral recién extraído."
+  },
+  "silver_ore": {
+    "name": "Mineral de plata",
+    "emoji": "🥈",
+    "price": 0,
+    "sell": 155,
+    "rarity": "Poco común",
+    "description": "Una veta de plata."
+  },
+  "river_fish": {
+    "name": "Pez de río",
+    "emoji": "🐟",
+    "price": 0,
+    "sell": 75,
+    "rarity": "Común",
+    "description": "Una captura fresca."
+  },
+  "golden_koi": {
+    "name": "Koi dorado",
+    "emoji": "🐠",
+    "price": 0,
+    "sell": 360,
+    "rarity": "Épico",
+    "description": "Una captura extraordinaria."
+  },
+  "forest_herb": {
+    "name": "Hierba luminosa",
+    "emoji": "🌿",
+    "price": 0,
+    "sell": 90,
+    "rarity": "Poco común",
+    "description": "Crece en rincones apartados."
+  },
+  "iron_ingot": {
+    "name": "Lingote de hierro",
+    "emoji": "🔩",
+    "price": 0,
+    "sell": 125,
+    "rarity": "Poco común",
+    "description": "Un lingote trabajado."
+  },
+  "sealed_letter": {
+    "name": "Carta sellada",
+    "emoji": "✉️",
+    "price": 0,
+    "sell": 210,
+    "rarity": "Raro",
+    "description": "Una carta misteriosa."
+  },
+  "starlight_relic": {
+    "name": "Reliquia estelar",
+    "emoji": "✨",
+    "price": 0,
+    "sell": 900,
+    "rarity": "Legendario",
+    "description": "Recompensa única de Molly."
+  },
+  "cracked_crown": {
+    "name": "Corona agrietada",
+    "emoji": "👑",
+    "price": 0,
+    "sell": 1250,
+    "rarity": "Legendario",
+    "description": "Un hallazgo extraordinario."
+  },
+  "mystery_crate": {
+    "name": "Caja del bazar",
+    "emoji": "📦",
+    "price": 480,
+    "sell": 120,
+    "rarity": "Especial",
+    "description": "Una caja de contenido inesperado."
+  }
+}
