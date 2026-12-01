@@ -344,7 +344,8 @@ client.on(
 
         // Funciones de comunidad: actividad y confirmaciones de bump.
         try {
-            await handleCommunityMessage(message);
+            const communityMessageHandled = await handleCommunityMessage(message);
+            if (communityMessageHandled) return;
             await handleBumpMessage(message);
         } catch (error) {
             console.error("[MOLLY] Error en funciones de comunidad:", error);
