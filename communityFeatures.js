@@ -1570,7 +1570,8 @@ export async function handleDashboardInteraction(interaction) {
       config.verification[interaction.guild.id].roleId = roleId;
     }
     saveConfig();
-    const nextTarget=target==="verification"?"verification_role":target==="verification_temp"?"verification_temp_role":target==="verification_final"?"verification_final_role":"tagrole_role";\n    await interaction.update({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security",nextTarget)});
+    const nextTarget=target==="verification"?"verification_role":target==="verification_temp"?"verification_temp_role":target==="verification_final"?"verification_final_role":"tagrole_role";
+    await interaction.update({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security",nextTarget)});
     return true;
   }
   if (interaction.isButton() && interaction.customId === "molly_dash_publish_verification") {
