@@ -469,6 +469,7 @@ export function getGuildLeaderboard(guildId, limit = 10) {
     return Object.entries(profiles.users || {}).map(([userId, profile]) => ({ userId, ...(profile.guildStats?.[guildId] || {}) }))
         .filter(item => Number(item.level) > 0 || Number(item.xp) > 0)
         .sort((a, b) => (Number(b.level) - Number(a.level)) || (Number(b.xp) - Number(a.xp))).slice(0, limit);
+}
 
 // PARTE 2/3
 // =========================================================
