@@ -202,3 +202,33 @@ Este proyecto se distribuye bajo la licencia MIT. Consultá el archivo de licenc
 - En `/dashboard → Comunidad`, selecciona el tipo de evento y luego **Usar embed guardado** para elegir una plantilla para bienvenida, despedida o boosts. La plantilla reemplaza el embed manual de ese evento y admite los placeholders compatibles.
 - Los perfiles `/profile` y `m;profile` ahora tienen categorías desplegables: Resumen, Interacciones, Multimedia y Actividad, con navegación Anterior/Siguiente.
 - La biblioteca de embeds usa almacenamiento local. El hosting debe conservar `saved-embeds.json` entre reinicios para mantener las plantillas.
+
+
+## Perfiles sociales y personalización por servidor
+
+- `/profile` muestra cinco categorías: resumen, interacciones, multimedia, actividad y economía.
+- `/profile-customize` permite editar la biografía, el estado, el color, el avatar y el banner del perfil público de Molly. Los cambios se guardan por usuario.
+- En los perfiles públicos se muestran los seguidores y las cuentas seguidas. El botón **Seguir / Dejar de seguir** permite gestionar la relación desde el perfil.
+- `/molly-customize` permite a miembros con **Gestionar servidor** o **Gestionar apodos** cambiar el apodo, avatar y banner de Molly únicamente en el servidor actual. Discord puede rechazar una imagen si el formato, tamaño o las condiciones de la cuenta no son compatibles.
+
+Los datos sociales se guardan en `social-profiles.json`. Conservá este archivo en el almacenamiento persistente del hosting.
+
+## Novedades y borradores automáticos
+
+- Cuando Molly inicia con una versión nueva de `package.json`, crea automáticamente un borrador en `updates-state.json`.
+- El texto público de cada versión se prepara en `release-notes.json`; el comando de publicación no pide redactar un mensaje.
+- `/updates subscribe` y `/updates unsubscribe` permiten activar o desactivar los avisos por mensaje privado.
+- `/updates publish` publica el borrador pendiente y está restringido a los IDs autorizados en el código.
+
+**Privacidad y anti-spam:** los avisos privados se envían únicamente a quienes se suscribieron. No se hacen envíos masivos no solicitados a todos los miembros de todos los servidores. Los borradores no incluyen tokens, datos de configuración privada ni información sensible.
+
+Conservá `updates-state.json` para no duplicar borradores ni perder suscripciones. Cada lanzamiento debe incrementar la versión y añadir su resumen público a `release-notes.json`.
+
+## Honeypot y estado de seguridad
+
+- Configurá el canal con `/security-config set`.
+- Cuando un miembro sin permisos de moderación escriba allí, Molly intenta borrar el mensaje, muestra un aviso temporal y registra el incidente en el canal de logs si está configurado.
+- El sistema conserva el timeout de 10 minutos que ya aplicaba el canal trampa.
+- `/security` informa el estado del Honeypot, anti-spam y los permisos del bot en el canal protegido.
+
+Para que funcione completamente, Molly necesita ver el canal, enviar mensajes y administrar mensajes. El timeout requiere además el permiso **Moderar miembros** y que el rol del bot esté por encima del miembro afectado.
