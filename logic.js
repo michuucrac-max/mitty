@@ -1546,7 +1546,7 @@ export async function handleSlashCommand(interaction) {
         const data = ensureProfile(target.id);
         const total = values => Object.values(values || {}).reduce((sum, value) => sum + Number(value || 0), 0);
         if (command === "profile") {
-            await interaction.reply({ embeds: [profilePageEmbed(target, data, interaction.guildId || "", 0)], components: profileRows(user.id, target.id, 0), ephemeral: true });
+            await interaction.reply({ embeds: [profilePageEmbed(target, data, interaction.guildId || "", 0)], components: profileRows(user.id, target.id, 0) });
         } else {
             const embed = new EmbedBuilder().setTitle("📊 Interacciones • " + target.username).setThumbnail(target.displayAvatarURL({ size: 256 })).addFields(
                 { name: "📤 Ha dado", value: Object.entries(data.interactions.given || {}).filter(([,n]) => n > 0).map(([name,n]) => "🐾 **"+n+"** de **"+name+"**").join("\n") || "Ninguna todavía.", inline: true },
@@ -1554,7 +1554,7 @@ export async function handleSlashCommand(interaction) {
                 { name: "Total dadas", value: String(total(data.interactions.given)), inline: true },
                 { name: "Total recibidas", value: String(total(data.interactions.received)), inline: true }
             ).setColor(0xE8A8D8);
-            await interaction.reply({ embeds: [embed], ephemeral: true });
+            await interaction.reply({ embeds: [embed] });
         }
         return true;
     }
