@@ -29,7 +29,8 @@ import {
     startCommunityFeatures,
     handleCommunityMessage,
     handleBumpMessage,
-    handleDashboardInteraction
+    handleDashboardInteraction,
+    handleAutoReactInteraction
 } from "./communityFeatures.js";
 
 
@@ -378,6 +379,8 @@ client.on(
     async interaction => {
 
         try {
+            const autoReactHandled = await handleAutoReactInteraction(interaction);
+            if (autoReactHandled) return;
             const handled = await handleDashboardInteraction(interaction);
             if (handled) return;
         } catch (error) {
