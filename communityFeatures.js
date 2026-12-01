@@ -88,7 +88,7 @@ function dashboardEmbed(section = "general", guildId = null) {
     revival: ["Chat Revival", `Estado: **${config.chatRevival.enabled ? "Activado" : "Desactivado"}**\nInactividad: **${config.chatRevival.inactiveMinutes} minutos**\nRol: <@&${config.chatRevival.roleId}>\nCanal: se toma del último mensaje del servidor.`],
     bump: ["Bump", `Estado: **${config.bump.enabled ? "Activado" : "Desactivado"}**\nRecordatorio: **${config.bump.reminderMinutes} minutos** después de un bump confirmado.\nBot verificado: <@${config.bump.botId}>`],
     interactions: ["Interactions", "Las interacciones existentes siguen gestionándose desde interactions.json. No se modifican sus estadísticas ni perfiles."],
-    security: ["Security", (() => { const v = config.verification?.[guildId]; return "El panel está limitado a miembros con el permiso **Gestionar servidor**.\n\n**Verificación CAPTCHA**\nEstado: **" + (v?.enabled ? "Activada" : "Desactivada") + "**\nCanal: " + (v?.channelId ? "<#" + v.channelId + ">" : "Sin configurar") + "\nRol: " + (v?.roleId ? "<@&" + v.roleId + ">" : "Sin configurar") + "\n\nSelecciona un canal y un rol abajo. El código se publica únicamente en el canal configurado; el mensaje privado solo confirma que se generó."; })()],
+    security: ["Security", (() => { const v = config.verification?.[guildId]; return "El panel está limitado a miembros con el permiso **Gestionar servidor**.\n\n**Verificación CAPTCHA**\nEstado: **" + (v?.enabled ? "Activada" : "Desactivada") + "**\nCanal: " + (v?.channelId ? "<#" + v.channelId + ">" : "Sin configurar") + "\nRol: " + (v?.roleId ? "<@&" + v.roleId + ">" : "Sin configurar") + "\n\nSelecciona un canal y un rol abajo. El código se envía por mensaje privado y se introduce en el canal configurado; el mensaje del usuario se borra al recibirlo."; })()],
     appearance: ["Appearance", "Tema: rosa pastel y lavanda. Los cambios de apariencia no alteran los mensajes ni los perfiles."]
   };
   const [title, description] = pages[section] || pages.general;
@@ -197,6 +197,14 @@ export async function handleBumpMessage(message) {
   return true;
 }
 
+async function deleteVerificationPrompt(client, challenge) {
+  if (!challenge?.dmChannelId || !challenge?.dmMessageId) return;
+  try {
+    const dm = await client.channels.fetch(challenge.dmChannelId);
+    await dm?.messages?.delete(challenge.dmMessageId);
+  } catch {}
+}
+
 function makeVerificationCode() {
   return String(randomInt(100000, 1000000));
 }
@@ -204,7 +212,8 @@ function makeVerificationCode() {
 async function handleVerificationMessage(message) {
   const settings = config.verification?.[message.guild.id];
   if (!settings?.enabled || message.channel.id !== settings.channelId) return;
-  const challenge = verificationChallenges.get(message.author.id);
+  const challengeKey = message.guild.id + ":" + message.author.id;
+  const challenge = verificationChallenges.get(challengeKey);
   if (!challenge || challenge.guildId !== message.guild.id || challenge.channelId !== message.channel.id) return;
 
   const submitted = message.content.trim();
@@ -212,10 +221,8 @@ async function handleVerificationMessage(message) {
 
   await message.delete().catch(() => {});
   if (Date.now() > challenge.expiresAt) {
-    verificationChallenges.delete(message.author.id);
-    if (challenge.promptMessageId) {
-      await message.channel.messages.delete(challenge.promptMessageId).catch(() => {});
-    }
+    verificationChallenges.delete(challengeKey);
+    await deleteVerificationPrompt(message.client, challenge);
     await message.channel.send({ content: `⌛ <@${message.author.id}>, tu código de verificación caducó. Pulsa **Verificarme** para generar otro.`, allowedMentions: { users: [message.author.id] } }).catch(() => {});
     return;
   }
@@ -224,7 +231,7 @@ async function handleVerificationMessage(message) {
     challenge.attemptsLeft -= 1;
     if (challenge.attemptsLeft <= 0) {
       verificationChallenges.delete(message.author.id);
-      if (challenge.promptMessageId) await message.channel.messages.delete(challenge.promptMessageId).catch(() => {});
+      await deleteVerificationPrompt(message.client, challenge);
       await message.channel.send({ content: `❌ <@${message.author.id}>, agotaste los intentos. Pulsa **Verificarme** para comenzar de nuevo.`, allowedMentions: { users: [message.author.id] } }).catch(() => {});
     } else {
       await message.channel.send({ content: `❌ Código incorrecto. A <@${message.author.id}> le quedan ${challenge.attemptsLeft} intentos.`, allowedMentions: { users: [message.author.id] } }).catch(() => {});
@@ -269,7 +276,7 @@ export async function handleVerificationInteraction(interaction) {
       const panel = new EmbedBuilder()
         .setColor(0xE8A8D8)
         .setTitle("🔐 Verificación de Molly")
-        .setDescription("Pulsa el botón para iniciar tu verificación. Recibirás un código de un solo uso que deberás escribir en este canal. El código solo sirve para la persona que lo solicitó y caduca en 5 minutos.");
+        .setDescription("Pulsa el botón para recibir por privado un código de un solo uso. Escribilo en este canal dentro de 5 minutos; tu mensaje se borrará automáticamente.");
       const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("molly_verify_start").setLabel("Verificarme").setStyle(ButtonStyle.Success).setEmoji("🔒")
       );
@@ -305,27 +312,33 @@ export async function handleVerificationInteraction(interaction) {
     await interaction.reply({ content: "Ya tienes el rol de verificado.", ephemeral: true });
     return true;
   }
-  const existing = verificationChallenges.get(interaction.user.id);
-  if (existing && existing.guildId === guild.id && Date.now() < existing.expiresAt) {
-    await interaction.reply({ content: "Ya tienes una verificación pendiente. Escribe el código que Molly publicó en este canal.", ephemeral: true });
+  const challengeKey = guild.id + ":" + interaction.user.id;
+  const existing = verificationChallenges.get(challengeKey);
+  if (existing && Date.now() < existing.expiresAt) {
+    await interaction.reply({ content: "Ya tenés una verificación pendiente. Revisá tus mensajes privados y escribí el código en este canal.", ephemeral: true });
     return true;
   }
   const code = makeVerificationCode();
   const expiresAt = Date.now() + 5 * 60_000;
-  const prompt = await interaction.channel.send({
-    content: `🔐 <@${interaction.user.id}>, tu código de verificación de un solo uso es: **${code}**\nEscríbelo en este canal dentro de 5 minutos. Tienes 5 intentos.`,
-    allowedMentions: { users: [interaction.user.id] }
-  });
-  verificationChallenges.set(interaction.user.id, {
+  let dm;
+  let dmPrompt;
+  try {
+    dm = await interaction.user.createDM();
+    dmPrompt = await dm.send("🔐 Tu código de verificación de Molly es: **" + code + "**\nEs de un solo uso, sirve durante 5 minutos y debés escribirlo en el canal <#" + interaction.channelId + "> del servidor **" + guild.name + "**. Tenés 5 intentos.");
+  } catch {
+    await interaction.reply({ content: "No pude mandarte un mensaje privado. Activá los mensajes directos para este servidor y volvé a tocar **Verificarme**.", ephemeral: true });
+    return true;
+  }
+  verificationChallenges.set(challengeKey, {
     code, guildId: guild.id, channelId: interaction.channelId,
-    promptMessageId: prompt.id, expiresAt, attemptsLeft: 5
+    dmChannelId: dm.id, dmMessageId: dmPrompt.id, expiresAt, attemptsLeft: 5
   });
-  await interaction.reply({ content: "El código no se envía por privado. Revisa el mensaje público que Molly acaba de publicar en este canal y escribe aquí sus seis dígitos.", ephemeral: true });
+  await interaction.reply({ content: "📩 Te mandé el código por mensaje privado. Escribí sus seis dígitos en este canal dentro de 5 minutos.", ephemeral: true });
   setTimeout(async () => {
-    const current = verificationChallenges.get(interaction.user.id);
-    if (current?.promptMessageId === prompt.id && Date.now() >= current.expiresAt) {
-      verificationChallenges.delete(interaction.user.id);
-      await interaction.channel.messages.delete(prompt.id).catch(() => {});
+    const current = verificationChallenges.get(challengeKey);
+    if (current?.dmMessageId === dmPrompt.id && Date.now() >= current.expiresAt) {
+      verificationChallenges.delete(challengeKey);
+      await deleteVerificationPrompt(interaction.client, current);
     }
   }, 5 * 60_000 + 1000).unref?.();
   return true;
@@ -448,7 +461,7 @@ export async function handleDashboardInteraction(interaction) {
     const panel = new EmbedBuilder()
       .setColor(0xE8A8D8)
       .setTitle("🔐 Verificación de Molly")
-      .setDescription("Pulsa el botón para iniciar tu verificación. Molly publicará un código de un solo uso en este canal. Escríbelo aquí dentro de 5 minutos. El código solo sirve para la persona que lo solicitó.");
+      .setDescription("Pulsa el botón para recibir por privado un código de un solo uso. Escribilo en este canal dentro de 5 minutos; tu mensaje se borrará automáticamente.");
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_verify_start").setLabel("Verificarme").setStyle(ButtonStyle.Success).setEmoji("🔒")
     );
