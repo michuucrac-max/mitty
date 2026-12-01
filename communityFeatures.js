@@ -910,7 +910,7 @@ export async function handleDashboardInteraction(interaction) {
   }
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_channel_target") {
     const target = interaction.values[0];
-    const category = ["welcome","goodbye","boost","logs"].includes(target) ? "community" : ["rankup","thoughts"].includes(target) ? "xp" : "security";
+    const category = ["welcome","goodbye","boost","logs"].includes(target) ? "community" : ["rankup","thoughts","multiplier"].includes(target) ? "xp" : "security";
     await interaction.update({embeds:[dashboardEmbed(category,interaction.guild.id)],components:dashboardRows(interaction.guild.id,category,target)});
     return true;
   }
