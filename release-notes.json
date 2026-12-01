@@ -18,5 +18,9 @@
   "0.18.0": {
     "title": "Tickets personalizables",
     "description": "• El panel incluye Alianzas, Afiliaciones, Reportes, Otro, Pedir rol y Reclamar recompensa; sus nombres y descripciones pueden editarse.\n• Antes de abrir un ticket, el usuario completa un formulario explicando su situación. Esa información aparece en el embed inicial y en los registros.\n• Se pueden elegir cuatro formatos para nombrar los canales y configurar la categoría de Discord donde se crean.\n• Se admiten hasta cinco roles de atención, mencionados al abrir el ticket y con acceso privado al canal.\n• Los embeds del panel y del ticket pueden reutilizar los guardados en la biblioteca de Molly."
+  },
+  "0.19.0": {
+    "title": "Dashboard unificado y documentación renovada",
+    "description": "• Se incorpora la configuración de tickets al dashboard: canales, categoría, roles de soporte, formato de nombre, embeds guardados y tipos de solicitud.\\n• Los cambios de tipos de ticket se reflejan al volver a publicar o actualizar el panel.\\n• Los embeds de tickets admiten variables para servidor, miembro y datos del ticket.\\n• Se renueva /help con secciones y descripciones de comandos más claras.\\n• /placeholders documenta las variables generales, de comunidad, XP, alianzas y tickets."
   }
 }
