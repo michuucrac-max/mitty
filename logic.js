@@ -456,22 +456,22 @@ async function getGif(search, interactionName = "") {
     }
 
     const actions = {
-        hug:      { terms: /\\b(hug|hugging|embrace)\\b/i, avoid: /\\b(kiss|slap|punch|kick)\\b/i, queries: ["anime hug", "anime hugging", "anime embrace"] },
-        pat:      { terms: /\\b(headpat|head pat|patting|pats|pat)\\b/i, avoid: /\\b(slap|punch|kick|hit)\\b/i, queries: ["anime headpat", "anime patting head", "anime pat"] },
-        boop:     { terms: /\\b(boop|nose boop)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime boop", "anime nose boop"] },
-        cuddle:   { terms: /\\b(cuddle|cuddling|snuggle)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime cuddle", "anime cuddling"] },
-        poke:     { terms: /\\b(poke|poking)\\b/i, avoid: /\\b(kiss|slap|punch|kick)\\b/i, queries: ["anime poke", "anime poking"] },
-        meow:     { terms: /\\b(meow|meowing|cat)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime meow", "anime cat meowing"] },
-        wave:     { terms: /\\b(wave|waving|hello)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime waving", "anime wave hello"] },
-        highfive: { terms: /\\b(high.?five|highfive)\\b/i, avoid: /\\b(slap|punch|kick)\\b/i, queries: ["anime high five", "anime highfive"] },
-        dance:    { terms: /\\b(dance|dancing)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime dance", "anime dancing"] },
-        happy:    { terms: /\\b(happy|happiness|smile|excited)\\b/i, avoid: /\\b(sad|crying|angry)\\b/i, queries: ["anime happy", "anime smiling"] },
-        bonk:     { terms: /\\b(bonk|bonking)\\b/i, avoid: /\\b(kiss|hug|cuddle)\\b/i, queries: ["anime bonk", "anime bonking"] },
-        snuggle:  { terms: /\\b(snuggle|snuggling|cuddle)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime snuggle", "anime snuggling"] },
-        blep:     { terms: /\\b(blep|tongue out)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime blep", "anime tongue out"] },
-        spin:     { terms: /\\b(spin|spinning|twirl|twirling)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime spin", "anime twirl"] },
-        sleep:    { terms: /\\b(sleep|sleeping|nap|napping)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime sleeping", "anime nap"] },
-        nom:      { terms: /\\b(nom|eating|eat|snack)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime nom", "anime eating"] }
+        hug:      { terms: /\b(hug|hugging|embrace)\b/i, avoid: /\b(kiss|slap|punch|kick)\b/i, queries: ["anime hug", "anime hugging", "anime embrace"] },
+        pat:      { terms: /\b(headpat|head pat|patting|pats|pat)\b/i, avoid: /\b(slap|punch|kick|hit)\b/i, queries: ["anime headpat", "anime patting head", "anime pat"] },
+        boop:     { terms: /\b(boop|nose boop)\b/i, avoid: /\b(kiss|slap|punch)\b/i, queries: ["anime boop", "anime nose boop"] },
+        cuddle:   { terms: /\b(cuddle|cuddling|snuggle)\b/i, avoid: /\b(kiss|slap|punch)\b/i, queries: ["anime cuddle", "anime cuddling"] },
+        poke:     { terms: /\b(poke|poking)\b/i, avoid: /\b(kiss|slap|punch|kick)\b/i, queries: ["anime poke", "anime poking"] },
+        meow:     { terms: /\b(meow|meowing|cat)\b/i, avoid: /\b(kiss|slap|punch)\b/i, queries: ["anime meow", "anime cat meowing"] },
+        wave:     { terms: /\b(wave|waving|hello)\b/i, avoid: /\b(kiss|slap|punch)\b/i, queries: ["anime waving", "anime wave hello"] },
+        highfive: { terms: /\b(high.?five|highfive)\b/i, avoid: /\b(slap|punch|kick)\b/i, queries: ["anime high five", "anime highfive"] },
+        dance:    { terms: /\b(dance|dancing)\b/i, avoid: /\b(kiss|slap|punch)\b/i, queries: ["anime dance", "anime dancing"] },
+        happy:    { terms: /\b(happy|happiness|smile|excited)\b/i, avoid: /\b(sad|crying|angry)\b/i, queries: ["anime happy", "anime smiling"] },
+        bonk:     { terms: /\b(bonk|bonking)\b/i, avoid: /\b(kiss|hug|cuddle)\b/i, queries: ["anime bonk", "anime bonking"] },
+        snuggle:  { terms: /\b(snuggle|snuggling|cuddle)\b/i, avoid: /\b(kiss|slap|punch)\b/i, queries: ["anime snuggle", "anime snuggling"] },
+        blep:     { terms: /\b(blep|tongue out)\b/i, avoid: /\b(kiss|slap|punch)\b/i, queries: ["anime blep", "anime tongue out"] },
+        spin:     { terms: /\b(spin|spinning|twirl|twirling)\b/i, avoid: /\b(kiss|slap|punch)\b/i, queries: ["anime spin", "anime twirl"] },
+        sleep:    { terms: /\b(sleep|sleeping|nap|napping)\b/i, avoid: /\b(kiss|slap|punch)\b/i, queries: ["anime sleeping", "anime nap"] },
+        nom:      { terms: /\b(nom|eating|eat|snack)\b/i, avoid: /\b(kiss|slap|punch)\b/i, queries: ["anime nom", "anime eating"] }
     };
 
     const action = actions[String(interactionName).toLowerCase()];
@@ -515,16 +515,20 @@ async function getGif(search, interactionName = "") {
             const candidates = (data.data || []).map(item => {
                 const tags = Array.isArray(item.tags) ? item.tags.join(" ") : "";
                 const metadata = `${item.title || ""} ${item.slug || ""} ${tags}`.toLowerCase();
-                const matches = action ? action.terms.test(metadata) : true;
+                const matches = action ? action.terms.test(metadata) : false;
                 const excluded = action?.avoid?.test(metadata) || false;
                 const imageUrl = item.images?.original?.url
                     || item.images?.downsized_large?.url
                     || item.images?.downsized?.url;
-                return { imageUrl, score: matches && !excluded ? 1 : 0 };
-            }).filter(item => item.imageUrl && item.score > 0);
+                return { imageUrl, metadata, matches, excluded };
+            }).filter(item => item.imageUrl && !item.excluded);
 
-            if (candidates.length) {
-                return candidates[Math.floor(Math.random() * candidates.length)].imageUrl;
+            // Priorizar resultados etiquetados con la acción exacta. Si GIPHY no devuelve
+            // etiquetas útiles, usar los resultados seguros de la búsqueda específica.
+            const matched = candidates.filter(item => item.matches);
+            const safeCandidates = matched.length ? matched : candidates;
+            if (safeCandidates.length) {
+                return safeCandidates[Math.floor(Math.random() * safeCandidates.length)].imageUrl;
             }
         }
 
@@ -1458,7 +1462,7 @@ export async function handleSlashCommand(interaction) {
         if (timestamp) embed.setTimestamp();
 
         if (fieldsInput) {
-            const fields = fieldsInput.split(/\\r?\\n/).filter(Boolean).slice(0, 25).map(line => {
+            const fields = fieldsInput.split(/\r?\n/).filter(Boolean).slice(0, 25).map(line => {
                 const [name, ...rest] = line.split("|").map(part => part.trim());
                 const inline = /^(inline|true|sí|si)$/i.test(rest[1] || "");
                 const value = rest[0] || "";
