@@ -24,7 +24,7 @@ const CONFIG_PATH = path.resolve("./community-config.json");
 const STATE_PATH = path.resolve("./community-state.json");
 const DEFAULT_CONFIG = {
   guildId: "1570198645440127119",
-  guildIds: ["1570198645440127119", "1567006531738804224"],
+  guildIds: ["1570198645440127119", "156700653173880422"],
   chatRevival: { enabled: true, roleId: "1570462906192232591", inactiveMinutes: 90,
     message: "Mmmm, parece que este servidor está un poco tranquilo... ¡Necesitamos revivir el chat! {role}" },
   bump: { enabled: true, botId: "302050872383242240", reminderMinutes: 120,
