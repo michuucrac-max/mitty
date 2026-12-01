@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { randomInt } from "node:crypto";
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -184,7 +185,7 @@ export async function handleBumpMessage(message) {
 }
 
 function makeVerificationCode() {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(randomInt(100000, 1000000));
 }
 
 async function handleVerificationMessage(message) {
