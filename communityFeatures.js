@@ -119,8 +119,8 @@ function dashboardEmbed(section = "general", guildId = null) {
 function dashboardRows(guildId = null, category = "general", target = "welcome") {
   const groups = {
     general: [["help","/help"],["profile","/profile"],["interactions","/interactions"],["ping","/ping"],["invite","/invite"]],
-    xp: [["rankup","/rankup"],["rewards","Añadir recompensa"],["rewardremove","Eliminar recompensa"],["multiplier","/rankup multiplier"],["recover","Recuperar niveles"],["leaderboard","/leaderboard"],["daily","m;daily"],["rank","m;rank"],["afk","m;afk"],["tip","m;tip"]],
-    community: [["community","/community"],["allianceadd","Añadir alianza"],["allianceremove","Eliminar alianza"],["interactionadd","Añadir interaction role"],["interactionremove","Eliminar interaction role"],["giveawaystart","Crear sorteo"],["giveawayend","Finalizar sorteo"]],
+    xp: [["rankup","/rankup"],["rankupdisable","Desactivar rankup"],["rewards","Añadir recompensa"],["rewardremove","Eliminar recompensa"],["multiplier","/rankup multiplier"],["multiplierOff","Desactivar multiplicador"],["recover","Recuperar niveles"],["leaderboard","/leaderboard"],["daily","m;daily"],["rank","m;rank"],["afk","m;afk"],["tip","m;tip"]],
+    community: [["community","/community"],["allianceadd","Añadir alianza"],["allianceremove","Eliminar alianza"],["allianceannounce","Publicar alianza"],["alliancelist","Ver alianzas"],["interactionadd","Añadir interaction role"],["interactionremove","Eliminar interaction role"],["interactionlist","Ver interaction roles"],["giveawaystart","Crear sorteo"],["giveawayend","Finalizar sorteo"]],
     security: [["verification","/verification"],["security-config","/security-config"],["tagrole","/tagrole"],["ban","/ban"],["unban","/unban"]],
     tools: [["embed","/embed"],["autoreact","/autoreact"],["placeholders","/placeholders"],["dashboard","/dashboard"]]
   };
@@ -650,10 +650,27 @@ export async function handleDashboardInteraction(interaction) {
       config.rankupRecovery ||= {};config.rankupRecovery[guildId]={channelId:channel.id,lastImportedAt:Date.now()};saveConfig();
       await interaction.reply({content:"Recuperación terminada: "+imported+" perfiles actualizados desde hasta 100 mensajes.",ephemeral:true});return true;
     }
+    if(action==="rankupDisable"){delete config.rankup[guildId];saveConfig();await interaction.reply({content:"Anuncios de rankup desactivados; las recompensas de nivel se mantienen.",ephemeral:true});return true;}
+    if(action==="multiplierOff"){config.xpSettings ||= {};config.xpSettings[guildId]={multiplier:1,multiplierExpiresAt:0};saveConfig();await interaction.reply({content:"Multiplicador desactivado. XP vuelve a x1.",ephemeral:true});return true;}
+    if(action==="allianceAnnounce"){
+      const name=val("name").toLowerCase(),channel=await interaction.guild.channels.fetch(val("channel")).catch(()=>null),alliance=(config.alliances?.[guildId]||[]).find(x=>x.name.toLowerCase()===name);
+      if(!alliance||!channel?.send){await interaction.reply({content:"No encontré la alianza o el canal indicado.",ephemeral:true});return true;}
+      const desc=applyPlaceholders(alliance.description||"¡Conocé a nuestra comunidad aliada!",interaction.guild,channel,{alliance:alliance.name,allianceLink:alliance.invite});
+      const embed=new EmbedBuilder().setColor(0xE8A8D8).setTitle("🤝 "+alliance.name).setDescription(desc).addFields({name:"Invitación",value:alliance.invite});
+      await channel.send({embeds:[embed]});await interaction.reply({content:"Alianza publicada en "+channel+".",ephemeral:true});return true;
+    }
     if(action==="allianceAdd"||action==="allianceRemove"){
       config.alliances ||= {};const list=config.alliances[guildId] ||= [],name=val("name").slice(0,80);
       if(action==="allianceRemove"){const before=list.length;config.alliances[guildId]=list.filter(x=>x.name.toLowerCase()!==name.toLowerCase());saveConfig();await interaction.reply({content:before===config.alliances[guildId].length?"No encontré esa alianza.":"Alianza eliminada.",ephemeral:true});return true;}
       const invite=val("invite");try{const url=new URL(invite);if(url.protocol!=="https:"||list.some(x=>x.name.toLowerCase()===name.toLowerCase()))throw new Error();list.push({name,invite:url.toString(),description:val("description").slice(0,500)});saveConfig();await interaction.reply({content:"Alianza añadida: "+name,ephemeral:true});}catch{await interaction.reply({content:"Usa un nombre único y un enlace HTTPS válido.",ephemeral:true});}return true;
+    }
+    if(action==="interactionList"){
+      const rules=config.interactionRoles?.[guildId]||[];
+      await interaction.reply({content:rules.length?rules.map(x=>"<#"+x.channelId+"> · "+x.messageId+" · "+x.emoji+" → <@&"+x.roleId+">").join("\n"):"No hay interaction roles configurados.",ephemeral:true});return true;
+    }
+    if(action==="allianceList"){
+      const list=config.alliances?.[guildId]||[];
+      await interaction.reply({content:list.length?list.map(x=>"• "+x.name+" — "+x.invite).join("\n"):"Todavía no hay alianzas.",ephemeral:true});return true;
     }
     if(action==="interactionAdd"||action==="interactionRemove"){
       config.interactionRoles ||= {};const rules=config.interactionRoles[guildId] ||= [],messageId=val("message"),emoji=val("emoji");
@@ -1064,12 +1081,21 @@ export async function handleDashboardInteraction(interaction) {
       rewardremove:["rewardRemove","Eliminar recompensa",[{id:"level",label:"Nivel a eliminar",max:5}]],
       recover:["recover","Recuperar niveles",[{id:"channel",label:"ID del canal antiguo",max:20}]],
       allianceadd:["allianceAdd","Añadir alianza",[{id:"name",label:"Nombre",max:80},{id:"invite",label:"Enlace HTTPS",max:300},{id:"description",label:"Descripción",max:500,paragraph:true}]],
+      allianceannounce:["allianceAnnounce","Publicar alianza",[{id:"name",label:"Nombre exacto de alianza",max:80},{id:"channel",label:"ID del canal",max:20}]],
       allianceremove:["allianceRemove","Eliminar alianza",[{id:"name",label:"Nombre exacto",max:80}]],
       interactionadd:["interactionAdd","Añadir interaction role",[{id:"channel",label:"ID del canal",max:20},{id:"message",label:"ID del mensaje",max:20},{id:"emoji",label:"Emoji",max:50},{id:"role",label:"ID del rol",max:20}]],
       interactionremove:["interactionRemove","Eliminar interaction role",[{id:"message",label:"ID del mensaje",max:20},{id:"emoji",label:"Emoji",max:50}]],
       giveawaystart:["giveawayStart","Crear sorteo",[{id:"channel",label:"ID del canal",max:20},{id:"prize",label:"Premio",max:200},{id:"minutes",label:"Duración en minutos",max:6},{id:"winners",label:"Número de ganadores",max:2}]],
       giveawayend:["giveawayEnd","Finalizar sorteo",[{id:"message",label:"ID del mensaje del sorteo",max:20}]]
     };
+    const instantActions={rankupdisable:"rankupDisable",multiplierOff:"multiplierOff",alliancelist:"allianceList",interactionlist:"interactionList"};
+    if(instantActions[command]){
+      const action=instantActions[command],guildId=interaction.guild.id;
+      if(action==="rankupDisable"){delete config.rankup[guildId];saveConfig();await interaction.reply({content:"Anuncios de rankup desactivados. Las recompensas siguen activas.",ephemeral:true});return true;}
+      if(action==="multiplierOff"){config.xpSettings ||= {};config.xpSettings[guildId]={multiplier:1,multiplierExpiresAt:0};saveConfig();await interaction.reply({content:"Multiplicador desactivado; XP vuelve a x1.",ephemeral:true});return true;}
+      if(action==="allianceList"){const list=config.alliances?.[guildId]||[];await interaction.reply({content:list.length?list.map(x=>"• "+x.name+" — "+x.invite).join("\n"):"Todavía no hay alianzas.",ephemeral:true});return true;}
+      const rules=config.interactionRoles?.[guildId]||[];await interaction.reply({content:rules.length?rules.map(x=>"<#"+x.channelId+"> · "+x.messageId+" · "+x.emoji+" → <@&"+x.roleId+">").join("\n"):"No hay interaction roles configurados.",ephemeral:true});return true;
+    }
     const form=actionForms[command];
     if(form){
       const modal=new ModalBuilder().setCustomId("molly_dash_action:"+form[0]).setTitle(form[1]);
