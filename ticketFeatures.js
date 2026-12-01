@@ -87,10 +87,12 @@ function makeEmbed(saved, title, description) {
   if (saved?.image && /^https?:\/\//i.test(saved.image)) embed.setImage(saved.image);
   return embed;
 }
-function panelEmbed(guildId, cfg) {
+function panelEmbed(guildId, cfg, guild = null) {
   const saved = template(guildId, cfg.panelEmbedKey);
-  return makeEmbed(saved, "🎟️ Centro de tickets", "Selecciona el tipo de solicitud. Después tendrás que describir brevemente tu situación para crear el ticket.")
-    .setFooter({ text: saved ? "Molly • " + saved.name : "Molly • Sistema de tickets" });
+  const embed = makeEmbed(saved, "🎟️ Centro de tickets", "Selecciona el tipo de solicitud. Después tendrás que describir brevemente tu situación para crear el ticket.");
+  if (saved?.title) embed.setTitle(applyTicketPlaceholders(saved.title, guild).slice(0,256));
+  if (saved?.description) embed.setDescription(applyTicketPlaceholders(saved.description, guild).slice(0,4096));
+  return embed.setFooter({ text: saved ? "Molly • " + saved.name : "Molly • Sistema de tickets" });
 }
 function panelRow(cfg) {
   const options = Object.entries(cfg.types).filter(([, v]) => v?.enabled !== false).slice(0, 25).map(([key, v]) => ({
