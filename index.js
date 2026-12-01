@@ -517,7 +517,7 @@ client.on(
         }
 
         // El resto del sistema existente sigue manejando sus botones.
-        if (!interaction.isButton()) {
+        if (!(interaction.isButton() || interaction.isStringSelectMenu())) {
             return;
         }
 
