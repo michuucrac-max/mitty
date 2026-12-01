@@ -142,7 +142,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       ? [{label:"Canal de bienvenida",value:"welcome"},{label:"Canal de despedida",value:"goodbye"},{label:"Canal de boosts",value:"boost"},{label:"Canal de logs",value:"logs"}]
       : category === "xp"
         ? [{label:"Canal de rankup",value:"rankup"},{label:"Canal de consejos",value:"thoughts"},{label:"Multiplicador XP",value:"multiplier"}]
-        : [{label:"Canal trampa",value:"trap"},{label:"Canal CAPTCHA",value:"verification_channel"},{label:"Rol CAPTCHA",value:"verification_role"},{label:"Rol por etiqueta",value:"tagrole_role"},{label:"Ajustes anti-spam",value:"antiSpam"}];
+        : [{label:"Canal trampa",value:"trap"},{label:"Canal CAPTCHA",value:"verification_channel"},{label:"Rol CAPTCHA",value:"verification_role"},{label:"Rol por etiqueta",value:"tagrole_role"},{label:"Desactivar rol por etiqueta",value:"tagrole_disable"},{label:"Ajustes anti-spam",value:"antiSpam"}];
     const targetRow = new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder().setCustomId("molly_dash_channel_target").setPlaceholder("3 · Qué canal quieres configurar").addOptions(targets)
     );
@@ -164,7 +164,6 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       }
       if (target === "tagrole_role") {
         const roleRow = new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_role:tagrole").setPlaceholder("5 · Selecciona el rol"));
-        const disableRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_toggle:tagroleDisable").setLabel("Desactivar rol por etiqueta").setStyle(ButtonStyle.Danger));
         return [categorySelect, commandSelect, targetRow, channelRow, roleRow];
       }
       return [categorySelect, commandSelect, targetRow, channelRow, editRow];
@@ -1005,6 +1004,11 @@ export async function handleDashboardInteraction(interaction) {
   }
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_channel_target") {
     const target = interaction.values[0];
+    if (target === "tagrole_disable") {
+      delete config.serverTagRoles[interaction.guild.id]; saveConfig();
+      await interaction.update({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","tagrole_role")});
+      return true;
+    }
     const category = ["welcome","goodbye","boost","logs"].includes(target) ? "community" : ["rankup","thoughts","multiplier"].includes(target) ? "xp" : "security";
     await interaction.update({embeds:[dashboardEmbed(category,interaction.guild.id)],components:dashboardRows(interaction.guild.id,category,target)});
     return true;
