@@ -25,6 +25,7 @@ import {
     initializeProfiles,
     grantMessageXp,
     grantVoiceXp,
+    setRankupCallback,
     clearAfkStatus,
     getAfkStatus,
     handleEmbedModalSubmit
@@ -299,6 +300,7 @@ client.once(
         startStatusRotation(readyClient);
 
         await registerDashboard(readyClient);
+        setRankupCallback(sendRankupMessage);
         startCommunityFeatures(readyClient);
 
         if (profileSyncInterval) clearInterval(profileSyncInterval);
