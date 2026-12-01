@@ -96,7 +96,7 @@ function applyPlaceholders(template, guild, channel, extra = {}) {
     role: "", member: "", user: "", alliance: "", allianceLink: "",
     level: "", xp: "", nextLevel: "", username: "", userId: "", ...extra
   };
-  return String(template || "").replace(/\{(server|memberCount|channel|date|time|role|member|user|alliance|allianceLink|level|xp|nextLevel|username|userId)\}/gi, (match, key) => values[key] ?? match);
+  return String(template || "").replace(/\{(server|memberCount|channel|date|time|role|member|user|alliance|allianceLink|level|xp|nextLevel|username|userId)\}/gi, (match, key) => values[String(key).toLowerCase()] ?? match).replace(/@\(\s*rol\s*\)/gi, values.role || "");
 }
 
 function isAdmin(member) {
@@ -171,8 +171,12 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     const targetRow = new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder().setCustomId("molly_dash_channel_target").setPlaceholder("3 · Qué canal quieres configurar").addOptions(targets)
     );
+    const roleTarget = ["welcome_role","goodbye_role","boost_role"].includes(target);
     const channelRow = new ActionRowBuilder().addComponents(
-      new ChannelSelectMenuBuilder().setCustomId("molly_dash_channel:"+target).setPlaceholder("4 · Selecciona el canal").setChannelTypes(ChannelType.GuildText).setDisabled(!["welcome","goodbye","boost","logs","rankup","thoughts","trap","verification_channel"].includes(target))
+      new ChannelSelectMenuBuilder().setCustomId("molly_dash_channel:"+target).setPlaceholder("4 · Selecciona el canal").setChannelTypes(ChannelType.GuildText).setDisabled(roleTarget || !["welcome","goodbye","boost","logs","rankup","thoughts","trap","verification_channel"].includes(target))
+    );
+    const eventRoleRow = new ActionRowBuilder().addComponents(
+      new RoleSelectMenuBuilder().setCustomId("molly_dash_event_role:"+target).setPlaceholder("4 · Elegí el rol que se mencionará").setDisabled(!roleTarget)
     );
     const canEditMessage = ["welcome","goodbye","boost","rankup","thoughts","multiplier","antiSpam"].includes(target);
     const editRow = new ActionRowBuilder().addComponents(
@@ -191,7 +195,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
         const roleRow = new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_role:tagrole").setPlaceholder("5 · Selecciona el rol"));
         return [categorySelect, commandSelect, targetRow, channelRow, roleRow];
       }
-      return [categorySelect, commandSelect, targetRow, channelRow, editRow];
+    return roleTarget ? [categorySelect, commandSelect, targetRow, eventRoleRow, editRow] : [categorySelect, commandSelect, targetRow, channelRow, editRow];
     }
     return roleTarget ? [categorySelect, commandSelect, targetRow, eventRoleRow, editRow] : [categorySelect, commandSelect, targetRow, channelRow, editRow];
   }
@@ -234,7 +238,8 @@ async function sendConfiguredLog(guild, content) {
 }
 async function sendGuildEvent(channel, settings, prefix, fallback, guild, member, allowedUsers = []) {
   const title=settings[prefix+"EmbedTitle"]||"", description=settings[prefix+"EmbedDescription"]||"";
-  const roleId=settings[prefix+"RoleId"];\n  const extra={member:member?"<@"+member.id+">":"",username:member?.user?.username||"",userId:member?.id||"",role:roleId?"<@&"+roleId+">":""};
+  const roleId=settings[prefix+"RoleId"];
+  const extra={member:member?"<@"+member.id+">":"",username:member?.user?.username||"",userId:member?.id||"",role:roleId?"<@&"+roleId+">":""};
   if(title||description){
     const embed=new EmbedBuilder().setColor(0xE8A8D8);
     if(title)embed.setTitle(fillEventText(title,guild,channel,member,roleId).slice(0,256));
@@ -245,9 +250,10 @@ async function sendGuildEvent(channel, settings, prefix, fallback, guild, member
     await channel.send({content:fillEventText(template,guild,channel,member,roleId),allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}}).catch(()=>{});
   }
 }
-function fillEventText(template, guild, channel, member) {
+function fillEventText(template, guild, channel, member, roleId = null) {
   return applyPlaceholders(template, guild, channel, {
-    member: member ? "<@" + member.id + ">" : ""
+    member: member ? "<@" + member.id + ">" : "",
+    role: roleId ? "<@&" + roleId + ">" : ""
   }).replaceAll("{username}", member?.user?.username || "")
     .replaceAll("{userId}", member?.id || "");
 }
@@ -1035,7 +1041,7 @@ export async function handleDashboardInteraction(interaction) {
       await interaction.update({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","tagrole_role")});
       return true;
     }
-    const category = ["welcome","goodbye","boost","logs","welcome_role","goodbye_role","boost_role"].includes(target) ? "community" : ["rankup","thoughts","multiplier"].includes(target) ? "xp" : "security";
+    const category = ["welcome","goodbye","boost","logs","welcome_role","goodbye_role","boost_role","welcome_role","goodbye_role","boost_role"].includes(target) ? "community" : ["rankup","thoughts","multiplier"].includes(target) ? "xp" : "security";
     await interaction.update({embeds:[dashboardEmbed(category,interaction.guild.id)],components:dashboardRows(interaction.guild.id,category,target)});
     return true;
   }
@@ -1070,7 +1076,18 @@ export async function handleDashboardInteraction(interaction) {
     await interaction.update({embeds:[dashboardEmbed(category,interaction.guild.id)],components:dashboardRows(interaction.guild.id,category,target)});
     return true;
   }
-  if (interaction.isRoleSelectMenu() && interaction.customId.startsWith("molly_dash_event_role:")) {\n    const target=interaction.customId.split(":")[1], roleId=interaction.values[0];\n    const role=await interaction.guild.roles.fetch(roleId).catch(()=>null), bot=interaction.guild.members.me;\n    if(!role || role.managed || role.id===interaction.guild.id || !bot || role.position>=bot.roles.highest.position){await interaction.reply({content:"Ese rol no se puede mencionar o Molly no tiene jerarquía suficiente.",ephemeral:true});return true;}\n    const key={welcome_role:"welcomeRoleId",goodbye_role:"goodbyeRoleId",boost_role:"boostRoleId"}[target];\n    if(!key){await interaction.reply({content:"Selector de rol no válido.",ephemeral:true});return true;}\n    guildSettings("guildEvents",interaction.guild.id)[key]=roleId;saveConfig();\n    await interaction.update({embeds:[dashboardEmbed("community",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"community",target)});return true;\n  }\n  if (interaction.isRoleSelectMenu() && interaction.customId.startsWith("molly_dash_role:")) {
+  if (interaction.isRoleSelectMenu() && interaction.customId.startsWith("molly_dash_event_role:")) {
+    const target=interaction.customId.split(":")[1], roleId=interaction.values[0];
+    const role=await interaction.guild.roles.fetch(roleId).catch(()=>null), bot=interaction.guild.members.me;
+    if(!role || role.managed || role.id===interaction.guild.id || !bot || role.position>=bot.roles.highest.position){
+      await interaction.reply({content:"Ese rol no se puede mencionar o Molly no tiene jerarquía suficiente.",ephemeral:true});return true;
+    }
+    const key={welcome_role:"welcomeRoleId",goodbye_role:"goodbyeRoleId",boost_role:"boostRoleId"}[target];
+    if(!key){await interaction.reply({content:"Selector de rol no válido.",ephemeral:true});return true;}
+    guildSettings("guildEvents",interaction.guild.id)[key]=roleId;saveConfig();
+    await interaction.update({embeds:[dashboardEmbed("community",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"community",target)});
+    return true;
+  }
     const target = interaction.customId.split(":")[1], roleId = interaction.values[0];
     const role = await interaction.guild.roles.fetch(roleId).catch(()=>null), bot = interaction.guild.members.me;
     if (!role || role.managed || role.id === interaction.guild.id || !bot || role.position >= bot.roles.highest.position) {
