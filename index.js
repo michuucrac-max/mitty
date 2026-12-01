@@ -486,6 +486,8 @@ client.on(
 
         if (interaction.isChatInputCommand()) {
             try {
+                const economyHandled = await handleEconomySlash(interaction);
+                if (economyHandled) return;
                 const handledSlash = await handleSlashCommand(interaction);
                 if (handledSlash) return;
             } catch (error) {
@@ -497,6 +499,15 @@ client.on(
                 }
                 return;
             }
+        }
+
+        // Menús y botones interactivos de la economía.
+        try {
+            if (await handleEconomyComponent(interaction)) return;
+        } catch (error) {
+            console.error("[MOLLY] Error en componente de economía:", error);
+            if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "❌ No se pudo completar esta acción económica.", ephemeral: true }).catch(() => {});
+            return;
         }
 
         // El resto del sistema existente sigue manejando sus botones.
