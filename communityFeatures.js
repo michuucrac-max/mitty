@@ -237,12 +237,12 @@ async function sendGuildEvent(channel, settings, prefix, fallback, guild, member
   const roleId=settings[prefix+"RoleId"];\n  const extra={member:member?"<@"+member.id+">":"",username:member?.user?.username||"",userId:member?.id||"",role:roleId?"<@&"+roleId+">":""};
   if(title||description){
     const embed=new EmbedBuilder().setColor(0xE8A8D8);
-    if(title)embed.setTitle(fillEventText(title,guild,channel,member).slice(0,256));
-    if(description)embed.setDescription(fillEventText(description,guild,channel,member).slice(0,4096));
+    if(title)embed.setTitle(fillEventText(title,guild,channel,member,roleId).slice(0,256));
+    if(description)embed.setDescription(fillEventText(description,guild,channel,member,roleId).slice(0,4096));
     await channel.send({embeds:[embed],allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}}).catch(()=>{});
   }else{
     const template=settings[prefix+"Message"]||fallback;
-    await channel.send({content:fillEventText(template,guild,channel,member),allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}}).catch(()=>{});
+    await channel.send({content:fillEventText(template,guild,channel,member,roleId),allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}}).catch(()=>{});
   }
 }
 function fillEventText(template, guild, channel, member) {
@@ -1066,7 +1066,7 @@ export async function handleDashboardInteraction(interaction) {
       await interaction.reply({content:"Ese selector no corresponde a un canal.",ephemeral:true}); return true;
     }
     saveConfig();
-    const category = ["welcome","goodbye","boost","logs"].includes(target) ? "community" : ["rankup","thoughts","multiplier"].includes(target) ? "xp" : "security";
+    const category = ["welcome","goodbye","boost","logs","welcome_role","goodbye_role","boost_role"].includes(target) ? "community" : ["rankup","thoughts","multiplier"].includes(target) ? "xp" : "security";
     await interaction.update({embeds:[dashboardEmbed(category,interaction.guild.id)],components:dashboardRows(interaction.guild.id,category,target)});
     return true;
   }
