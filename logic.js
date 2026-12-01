@@ -36,7 +36,7 @@ function buildHelpEmbed(category = "general") {
         .map(([name, item]) => `${item.emoji || "🐾"} ` + `/interact ${name}`);
     const sections = {
         general: ["📚 Comandos generales", "/help — Ver esta ayuda\n/profile — Consultar un perfil\n/interactions — Ver estadísticas\n/ping — Ver latencia\n/invite — Invitar a Molly\n/leaderboard — Ranking de XP\n/voice join o /voice leave — Conectar o salir de voz"],
-        admin: ["🛠️ Administración", "/dashboard — Abrir el panel único de configuración\n/embed create — Crear un embed con vista previa\n/embed edit — Editar un embed de Molly\n/embed delete — Eliminar un embed de Molly\n/autoreact — Configurar autorreacciones\n/verification — Configurar verificación\n/security — Consultar seguridad\n/webpage — Editar la página web"],
+        admin: ["🛠️ Administración", "/dashboard — Abrir el panel único de configuración\n/embed create — Crear un embed con vista previa\n/embed edit — Editar un embed de Molly\n/embed delete — Eliminar un embed de Molly\n/autoreact — Configurar autorreacciones\n/verification — Configurar verificación\n/security — Consultar seguridad\n/community — Configurar mensajes y logs"],
         interactions: ["🐾 Interacciones", activeInteractions.join("\n") || "No hay interacciones activas."]
     };
     const [title, description] = sections[category] || sections.general;
