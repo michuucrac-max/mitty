@@ -650,7 +650,7 @@ export async function handleDashboardInteraction(interaction) {
       config.rankupRecovery ||= {};config.rankupRecovery[guildId]={channelId:channel.id,lastImportedAt:Date.now()};saveConfig();
       await interaction.reply({content:"Recuperación terminada: "+imported+" perfiles actualizados desde hasta 100 mensajes.",ephemeral:true});return true;
     }
-    if(action==="rankupDisable"){delete config.rankup[guildId];saveConfig();await interaction.reply({content:"Anuncios de rankup desactivados; las recompensas de nivel se mantienen.",ephemeral:true});return true;}
+    if(action==="rankupDisable"){config.rankup ||= {};delete config.rankup[guildId];saveConfig();await interaction.reply({content:"Anuncios de rankup desactivados; las recompensas de nivel se mantienen.",ephemeral:true});return true;}
     if(action==="multiplierOff"){config.xpSettings ||= {};config.xpSettings[guildId]={multiplier:1,multiplierExpiresAt:0};saveConfig();await interaction.reply({content:"Multiplicador desactivado. XP vuelve a x1.",ephemeral:true});return true;}
     if(action==="allianceAnnounce"){
       const name=val("name").toLowerCase(),channel=await interaction.guild.channels.fetch(val("channel")).catch(()=>null),alliance=(config.alliances?.[guildId]||[]).find(x=>x.name.toLowerCase()===name);
@@ -1091,7 +1091,7 @@ export async function handleDashboardInteraction(interaction) {
     const instantActions={rankupdisable:"rankupDisable",multiplierOff:"multiplierOff",alliancelist:"allianceList",interactionlist:"interactionList"};
     if(instantActions[command]){
       const action=instantActions[command],guildId=interaction.guild.id;
-      if(action==="rankupDisable"){delete config.rankup[guildId];saveConfig();await interaction.reply({content:"Anuncios de rankup desactivados. Las recompensas siguen activas.",ephemeral:true});return true;}
+      if(action==="rankupDisable"){config.rankup ||= {};delete config.rankup[guildId];saveConfig();await interaction.reply({content:"Anuncios de rankup desactivados. Las recompensas siguen activas.",ephemeral:true});return true;}
       if(action==="multiplierOff"){config.xpSettings ||= {};config.xpSettings[guildId]={multiplier:1,multiplierExpiresAt:0};saveConfig();await interaction.reply({content:"Multiplicador desactivado; XP vuelve a x1.",ephemeral:true});return true;}
       if(action==="allianceList"){const list=config.alliances?.[guildId]||[];await interaction.reply({content:list.length?list.map(x=>"• "+x.name+" — "+x.invite).join("\n"):"Todavía no hay alianzas.",ephemeral:true});return true;}
       const rules=config.interactionRoles?.[guildId]||[];await interaction.reply({content:rules.length?rules.map(x=>"<#"+x.channelId+"> · "+x.messageId+" · "+x.emoji+" → <@&"+x.roleId+">").join("\n"):"No hay interaction roles configurados.",ephemeral:true});return true;
