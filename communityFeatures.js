@@ -1154,7 +1154,8 @@ export async function handleDashboardInteraction(interaction) {
       settings.enabled = !settings.enabled;
     }
     saveConfig();
-    await interaction.update({ embeds: [dashboardEmbed(feature, interaction.guild.id)], components: dashboardRows(interaction.guild.id) });
+    const activeCategory = feature === "verification" ? "security" : "general";
+    await interaction.update({ embeds: [dashboardEmbed(feature, interaction.guild.id)], components: dashboardRows(interaction.guild.id, activeCategory, feature === "verification" ? "verification_channel" : "welcome") });
     return true;
   }
   return false;
