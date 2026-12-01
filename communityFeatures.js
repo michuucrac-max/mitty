@@ -111,7 +111,7 @@ function dashboardEmbed(section = "general", guildId = null) {
   const [title, description] = pages[section] || pages.general;
   return new EmbedBuilder().setTitle(`🐾 Molly • ${title}`).setDescription(description).setColor(common.color).setFooter(common.footer);
 }
-function dashboardRows(guildId = null, category = "general") {
+function dashboardRows(guildId = null, category = "general", target = "welcome") {
   const groups = {
     general: [["help","/help"],["profile","/profile"],["interactions","/interactions"],["ping","/ping"],["invite","/invite"]],
     xp: [["rankup","/rankup"],["rewards","/rankup reward-add"],["multiplier","/rankup multiplier"],["recover","/rankup recover"],["leaderboard","/leaderboard"],["daily","m;daily"],["rank","m;rank"],["afk","m;afk"],["tip","m;tip"]],
@@ -123,24 +123,36 @@ function dashboardRows(guildId = null, category = "general") {
     new StringSelectMenuBuilder().setCustomId("molly_dash_category").setPlaceholder("1 · Elige una categoría")
       .addOptions([{label:"General",value:"general",emoji:"📚"},{label:"XP y rangos",value:"xp",emoji:"🏆"},{label:"Comunidad",value:"community",emoji:"🌷"},{label:"Seguridad y moderación",value:"security",emoji:"🛡️"},{label:"Herramientas",value:"tools",emoji:"🧩"}])
   );
-  const commandOptions = (groups[category] || groups.general).map(([value,label]) => ({label, value, description:"Ver qué hace este comando"}));
   const commandSelect = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder().setCustomId("molly_dash_commands:"+category).setPlaceholder("2 · Elige un comando")
-      .addOptions(commandOptions)
+      .addOptions((groups[category] || groups.general).map(([value,label]) => ({label, value, description:"Ver qué hace este comando"})))
   );
   const toggles = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("molly_dash_toggle:revival").setLabel(`Chat Revival: ${config.chatRevival.enabled ? "ON" : "OFF"}`).setStyle(config.chatRevival.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
     new ButtonBuilder().setCustomId("molly_dash_toggle:bump").setLabel(`Bump: ${config.bump.enabled ? "ON" : "OFF"}`).setStyle(config.bump.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
-    new ButtonBuilder().setCustomId("molly_dash_toggle:verification").setLabel(`Verificación: ${config.verification?.[guildId]?.enabled ? "ON" : "OFF"}`).setStyle(config.verification?.[guildId]?.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
-    new ButtonBuilder().setCustomId("molly_dash_publish_verification").setLabel("Publicar panel").setStyle(ButtonStyle.Primary)
+    new ButtonBuilder().setCustomId("molly_dash_toggle:verification").setLabel(`Verificación: ${config.verification?.[guildId]?.enabled ? "ON" : "OFF"}`).setStyle(config.verification?.[guildId]?.enabled ? ButtonStyle.Success : ButtonStyle.Danger)
   );
-  const channelSelect = new ActionRowBuilder().addComponents(
-    new ChannelSelectMenuBuilder().setCustomId("molly_dash_verification_channel").setPlaceholder("Elegir canal público de verificación").setChannelTypes(ChannelType.GuildText)
-  );
-  const roleSelect = new ActionRowBuilder().addComponents(
-    new RoleSelectMenuBuilder().setCustomId("molly_dash_verification_role").setPlaceholder("Elegir rol que se asignará")
-  );
-  return category === "security" ? [categorySelect, commandSelect, toggles, channelSelect, roleSelect] : [categorySelect, commandSelect, toggles];
+  if (category === "community" || category === "xp" || category === "security") {
+    const targets = category === "community"
+      ? [{label:"Canal de bienvenida",value:"welcome"},{label:"Canal de despedida",value:"goodbye"},{label:"Canal de boosts",value:"boost"},{label:"Canal de logs",value:"logs"}]
+      : category === "xp"
+        ? [{label:"Canal de rankup",value:"rankup"},{label:"Canal de consejos",value:"thoughts"}]
+        : [{label:"Canal trampa",value:"trap"}];
+    const targetRow = new ActionRowBuilder().addComponents(
+      new StringSelectMenuBuilder().setCustomId("molly_dash_channel_target").setPlaceholder("3 · Qué canal quieres configurar").addOptions(targets)
+    );
+    const channelRow = new ActionRowBuilder().addComponents(
+      new ChannelSelectMenuBuilder().setCustomId("molly_dash_channel:"+target).setPlaceholder("4 · Selecciona el canal").setChannelTypes(ChannelType.GuildText)
+    );
+    if (category === "security") {
+      const roleRow = new ActionRowBuilder().addComponents(
+        new RoleSelectMenuBuilder().setCustomId("molly_dash_role:tagrole").setPlaceholder("5 · Selecciona el rol automático")
+      );
+      return [categorySelect, commandSelect, toggles, targetRow, channelRow, roleRow].slice(0,5);
+    }
+    return [categorySelect, commandSelect, targetRow, channelRow];
+  }
+  return [categorySelect, commandSelect, toggles];
 }
 
 export async function registerDashboard(client) {
@@ -805,30 +817,48 @@ export async function handleDashboardInteraction(interaction) {
     await interaction.reply({ content: "No tienes permiso para modificar este panel.", ephemeral: true });
     return true;
   }
-  if (interaction.isChannelSelectMenu() && interaction.customId === "molly_dash_verification_channel") {
-    const channelId = interaction.values[0];
-    const channel = await interaction.guild.channels.fetch(channelId);
-    if (!channel || channel.type !== ChannelType.GuildText) {
-      await interaction.reply({ content: "Selecciona un canal de texto público del servidor.", ephemeral: true });
-      return true;
-    }
-    config.verification[interaction.guild.id] ||= { enabled: false, expiresSeconds: 300, maxAttempts: 5 };
-    config.verification[interaction.guild.id].channelId = channelId;
-    saveConfig();
-    await interaction.update({ embeds: [dashboardEmbed("security", interaction.guild.id)], components: dashboardRows(interaction.guild.id) });
+  if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_channel_target") {
+    const target = interaction.values[0];
+    const category = ["welcome","goodbye","boost","logs"].includes(target) ? "community" : ["rankup","thoughts"].includes(target) ? "xp" : "security";
+    await interaction.update({embeds:[dashboardEmbed(category,interaction.guild.id)],components:dashboardRows(interaction.guild.id,category,target)});
     return true;
   }
-  if (interaction.isRoleSelectMenu() && interaction.customId === "molly_dash_verification_role") {
-    const roleId = interaction.values[0];
-    const role = await interaction.guild.roles.fetch(roleId);
-    if (!role || role.managed || role.id === interaction.guild.id) {
-      await interaction.reply({ content: "Ese rol no se puede asignar mediante la verificación.", ephemeral: true });
+  if (interaction.isChannelSelectMenu() && interaction.customId.startsWith("molly_dash_channel:")) {
+    const target = interaction.customId.split(":")[1], channelId = interaction.values[0];
+    const channel = await interaction.guild.channels.fetch(channelId).catch(()=>null);
+    if (!channel || channel.type !== ChannelType.GuildText) {
+      await interaction.reply({ content: "Selecciona un canal de texto del servidor.", ephemeral: true });
       return true;
     }
-    config.verification[interaction.guild.id] ||= { enabled: false, expiresSeconds: 300, maxAttempts: 5 };
-    config.verification[interaction.guild.id].roleId = roleId;
+    if (["welcome","goodbye","boost","logs"].includes(target)) {
+      const settings = guildSettings("guildEvents", interaction.guild.id);
+      const key = {welcome:"welcomeChannelId",goodbye:"goodbyeChannelId",boost:"boostChannelId",logs:"logChannelId"}[target];
+      settings[key] = channelId;
+    } else if (target === "rankup") {
+      config.rankup ||= {}; config.rankup[interaction.guild.id] ||= {};
+      config.rankup[interaction.guild.id].channelId = channelId;
+    } else if (target === "thoughts") {
+      config.thoughts ||= {}; config.thoughts[interaction.guild.id] ||= {intervalMinutes:180,enabled:true,lastSentAt:0};
+      config.thoughts[interaction.guild.id].channelId = channelId;
+    } else if (target === "trap") {
+      const settings = guildSettings("security", interaction.guild.id);
+      settings.trapChannelId = channelId;
+    }
     saveConfig();
-    await interaction.update({ embeds: [dashboardEmbed("security", interaction.guild.id)], components: dashboardRows(interaction.guild.id) });
+    const category = ["welcome","goodbye","boost","logs"].includes(target) ? "community" : ["rankup","thoughts"].includes(target) ? "xp" : "security";
+    await interaction.update({embeds:[dashboardEmbed(category,interaction.guild.id)],components:dashboardRows(interaction.guild.id,category,target)});
+    return true;
+  }
+  if (interaction.isRoleSelectMenu() && interaction.customId.startsWith("molly_dash_role:")) {
+    const target = interaction.customId.split(":")[1], roleId = interaction.values[0];
+    const role = await interaction.guild.roles.fetch(roleId).catch(()=>null), bot = interaction.guild.members.me;
+    if (!role || role.managed || role.id === interaction.guild.id || !bot || role.position >= bot.roles.highest.position) {
+      await interaction.reply({ content: "Ese rol no se puede asignar. Revisa la jerarquía de Molly.", ephemeral: true });
+      return true;
+    }
+    if (target === "tagrole") config.serverTagRoles[interaction.guild.id] = roleId;
+    saveConfig();
+    await interaction.update({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security")});
     return true;
   }
   if (interaction.isButton() && interaction.customId === "molly_dash_publish_verification") {
@@ -856,7 +886,7 @@ export async function handleDashboardInteraction(interaction) {
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_category") {
     const category=interaction.values[0];
     const labels={general:"Comandos generales",xp:"Experiencia y rangos",community:"Funciones de comunidad",security:"Seguridad y moderación",tools:"Herramientas"};
-    await interaction.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🐾 Molly • "+labels[category]).setDescription("Selecciona un comando en el segundo menú para ver qué hace y cómo utilizarlo. También puedes escribir los comandos directamente en el servidor.")],components:dashboardRows(interaction.guild.id,category)});
+    await interaction.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🐾 Molly • "+labels[category]).setDescription("Selecciona una función para configurarla desde este panel. Los comandos Slash siguen disponibles como alternativa.")],components:dashboardRows(interaction.guild.id,category)});
     return true;
   }
   if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_dash_commands:")) {
@@ -881,7 +911,6 @@ export async function handleDashboardInteraction(interaction) {
     const feature = interaction.customId.split(":")[1];
     if (feature === "revival") config.chatRevival.enabled = !config.chatRevival.enabled;
     if (feature === "bump") config.bump.enabled = !config.bump.enabled;
-    saveConfig();
     if (feature === "verification") {
       const settings = config.verification?.[interaction.guild.id];
       if (!settings?.channelId || !settings?.roleId) {
@@ -889,8 +918,8 @@ export async function handleDashboardInteraction(interaction) {
         return true;
       }
       settings.enabled = !settings.enabled;
-      saveConfig();
     }
+    saveConfig();
     await interaction.update({ embeds: [dashboardEmbed(feature, interaction.guild.id)], components: dashboardRows(interaction.guild.id) });
     return true;
   }
