@@ -129,6 +129,7 @@ export async function handleEconomyPrefix(message,command,args=[]){
  save();return true;
 }
 
+function economyDashboardCategoryRow(){return new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_category").setPlaceholder("1 · Cambiar sección del dashboard").addOptions([{label:"General",value:"general"},{label:"XP y rangos",value:"xp"},{label:"Comunidad",value:"community"},{label:"Seguridad y moderación",value:"security"},{label:"Herramientas",value:"tools"},{label:"Tickets",value:"tickets"},{label:"Economía",value:"economy",default:true},{label:"Comandos Slash · 1",value:"commands"},{label:"Comandos Slash · 2",value:"commands2"}]));}
 export async function handleEconomyDashboardInteraction(i){
  if(!i.customId?.startsWith("econ_dash_"))return false;
  if(!i.guild||!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)){
@@ -139,7 +140,7 @@ export async function handleEconomyDashboardInteraction(i){
   const target=i.values[0];
   const embed= new EmbedBuilder().setColor(0xE8A8D8).setTitle("🪙 Molly • Economía")
    .setDescription("**Mercado nocturno:** "+(config.market?.enabled?"Activado":"Desactivado")+"\n**Canal de anuncios:** "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Sin configurar")+"\n**Horario:** puede aparecer entre las 20:00 y las 05:00 (hora de Colombia).");
-  const rows=[];
+  const rows=[economyDashboardCategoryRow()];
   if(target==="market_channel")rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("econ_dash_channel").setPlaceholder("Selecciona el canal de anuncios").setChannelTypes(ChannelType.GuildText)));
   rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market?.enabled?"Desactivar mercado":"Activar mercado").setStyle(config.market?.enabled?ButtonStyle.Danger:ButtonStyle.Success)));
   await i.update({embeds:[embed],components:rows});return true;
@@ -148,7 +149,7 @@ export async function handleEconomyDashboardInteraction(i){
   const ch=await i.guild.channels.fetch(i.values[0]).catch(()=>null);
   if(!ch?.isTextBased()||ch.type!==ChannelType.GuildText){await i.reply({content:"Selecciona un canal de texto válido.",ephemeral:true});return true;}
   d.marketChannelId=ch.id;save();
-  await i.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🪙 Molly • Economía").setDescription("Canal del mercado nocturno: "+ch+"\nMercado: "+(config.market?.enabled?"Activado":"Desactivado"))],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market?.enabled?"Desactivar mercado":"Activar mercado").setStyle(config.market?.enabled?ButtonStyle.Danger:ButtonStyle.Success))]});return true;
+  await i.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🪙 Molly • Economía").setDescription("Canal del mercado nocturno: "+ch+"\nMercado: "+(config.market?.enabled?"Activado":"Desactivado"))],components:[economyDashboardCategoryRow(),new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market?.enabled?"Desactivar mercado":"Activar mercado").setStyle(config.market?.enabled?ButtonStyle.Danger:ButtonStyle.Success))]});return true;
  }
  if(i.isButton()&&i.customId==="econ_dash_toggle_market"){
   config.market ||= {...defaultConfig.market};config.market.enabled=!config.market.enabled;saveConfig();
