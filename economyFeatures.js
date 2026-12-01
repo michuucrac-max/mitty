@@ -43,14 +43,14 @@ function row(uid,action,opts){return new ActionRowBuilder().addComponents(opts.m
 function inventoryText(u){const a=stacks(u);return a.length?a.map(s=>items[s.id].emoji+" **"+items[s.id].name+"** ×"+s.amount+conditionName(s.condition)+" · "+fmt(price(items[s.id].sell,s.condition))+" monedas").join("\n").slice(0,3900):"Tu inventario está vacío.";}
 function cooldown(u,k){const ms=config.cooldowns[k]||600000;return Math.max(0,ms-(Date.now()-(u.cooldowns[k]||0)));}
 function setCooldown(u,k){u.cooldowns[k]=Date.now();}
-function start(g,uid,type,title,description,pool){const s={guildId:g,userId:uid,type,title,description,pool,step:0,createdAt:Date.now()};sessions.set(g+":"+uid,s);return s;}
-function sessionEmbed(s){return embed(s.title,s.description+"\n\n**Paso "+(s.step+1)+"/3**\nElige una opción para continuar.");}
+function start(g,uid,type,title,description,pool){const s={guildId:g,userId:uid,type,title,description,pool,step:0,score:0,sequence:Array.from({length:3},()=>Math.random()<.5?"a":"b"),createdAt:Date.now()};sessions.set(g+":"+uid,s);return s;}
+function sessionEmbed(s){return embed(s.title,s.description+"\n\n**Memoriza la secuencia:** "+s.sequence.map(x=>x.toUpperCase()).join(" → ")+"\n**Paso "+(s.step+1)+"/3** · Aciertos: "+s.score+"\nRepite la secuencia con los botones.");}
 function reward(u,id){const c=rollCondition();add(u,id,c);return items[id].emoji+" **"+items[id].name+conditionName(c)+"**";}
 
 export const economySlashCommands=[
  new SlashCommandBuilder().setName("balance").setDescription("Consultar tu saldo"),
  new SlashCommandBuilder().setName("inventory").setDescription("Consultar tu inventario"),
- new SlashCommandBuilder().setName("work").setDescription("Iniciar un trabajo interactivo"),
+ new SlashCommandBuilder().setName("work").setDescription("Iniciar un trabajo interactivo").addStringOption(o=>o.setName("puesto").setDescription("Elige tu trabajo").setRequired(false).addChoices({name:"Herrero",value:"blacksmith"},{name:"Panadero",value:"baker"},{name:"Jardinero",value:"gardener"},{name:"Mensajero",value:"courier"})),
  new SlashCommandBuilder().setName("mine").setDescription("Minar (requiere un pico)"),
  new SlashCommandBuilder().setName("fish").setDescription("Pescar (requiere una caña)"),
  new SlashCommandBuilder().setName("gather").setDescription("Recolectar recursos (requiere una bolsa)"),
@@ -80,7 +80,7 @@ export async function handleEconomySlash(i){
    const title=n==="work"?"🧰 Turno de trabajo":n==="mine"?"⛏️ Mina de cristal":n==="fish"?"🎣 Río de los sauces":"🌿 Bosque de los susurros";
    const desc=n==="work"?"Completa tres decisiones en el taller para conseguir un objeto.":n==="mine"?"Busca una veta estable entre las formaciones de cristal.":n==="fish"?"Observa la corriente y elige dónde lanzar la caña.":"Encuentra recursos en el bosque.";
    const pool=n==="work"?["iron_ingot","forest_herb","sealed_letter"]:n==="mine"?["copper_ore","silver_ore","moonstone"]:n==="fish"?["river_fish","golden_koi","moonstone"]:["forest_herb","sealed_letter","moonstone"];
-   const ss=start(g,uid,n,title,desc,pool);await i.reply({embeds:[sessionEmbed(ss)],components:[row(uid,"step",[["a","Opción A"],["b","Opción B"]])]});
+   const job=n==="work"?(i.options.getString("puesto")||"blacksmith"):null;const jobNames={blacksmith:"Herrero",baker:"Panadero",gardener:"Jardinero",courier:"Mensajero"};const jobPools={blacksmith:["iron_ingot","silver_ore"],baker:["honey_bread","sealed_letter"],gardener:["blue_flower","forest_herb"],courier:["sealed_letter","parcel"]};const ss=start(g,uid,n,n==="work"?"🧰 "+jobNames[job]:""+title,n==="work"?"Completa el turno de "+jobNames[job]+".":desc,n==="work"?(jobPools[job]||jobPools.blacksmith):pool);await i.reply({embeds:[sessionEmbed(ss)],components:[row(uid,"step",[["a","Opción A"],["b","Opción B"]])]});
   }
  }
  else if(n==="crime"){
@@ -115,8 +115,8 @@ export async function handleEconomyPrefix(message,command,args=[]){
   else{
    const crime=args[0]||"prank",names={prank:"🎭 Travesura",courier:"📦 Paquete misterioso",vault:"🧩 Acertijo de la bóveda",museum:"🏛️ Misterio del museo"};
    const title=type==="work"?"🧰 Turno de trabajo":type==="mine"?"⛏️ Mina de cristal":type==="fish"?"🎣 Río de los sauces":type==="gather"?"🌿 Bosque de los susurros":names[crime]||names.prank;
-   const pool=type==="work"?["iron_ingot","forest_herb","sealed_letter"]:type==="mine"?["copper_ore","silver_ore","moonstone"]:type==="fish"?["river_fish","golden_koi","moonstone"]:type==="gather"?["forest_herb","sealed_letter","moonstone"]:["sealed_letter","moonstone","starlight_relic"];
-   const ss=start(g,uid,type,title,"Completa tres decisiones interactivas para intentar conseguir un objeto.",pool);
+   const job=args[0]||"blacksmith",jobNames={blacksmith:"Herrero",baker:"Panadero",gardener:"Jardinero",courier:"Mensajero"},jobPools={blacksmith:["iron_ingot","silver_ore"],baker:["honey_bread","sealed_letter"],gardener:["blue_flower","forest_herb"],courier:["sealed_letter","parcel"]};const pool=type==="work"?(jobPools[job]||jobPools.blacksmith):type==="mine"?["copper_ore","silver_ore","moonstone"]:type==="fish"?["river_fish","golden_koi","moonstone"]:type==="gather"?["forest_herb","sealed_letter","moonstone"]:["sealed_letter","moonstone","starlight_relic"];
+   const ss=start(g,uid,type,type==="work"?"🧰 "+(jobNames[job]||"Herrero"):title,"Completa el turno interactivo. Repite la secuencia de memoria.",pool);
    await message.reply({embeds:[sessionEmbed(ss)],components:[row(uid,"step",[["a","Opción A"],["b","Opción B"]])]});
   }
  }
@@ -124,7 +124,7 @@ export async function handleEconomyPrefix(message,command,args=[]){
 }
 export async function handleEconomyComponent(i){
  if(!i.customId?.startsWith("econ:"))return false;
- const [,uid,action]=i.customId.split(":");
+ const [,uid,action,value]=i.customId.split(":");
  if(i.user.id!==uid){await i.reply({content:"Este menú pertenece a otra persona.",ephemeral:true});return true;}
  if(!i.guild){await i.reply({content:"Solo funciona en un servidor.",ephemeral:true});return true;}
  const u=user(i.guild.id,uid),g=guild(i.guild.id);
@@ -137,8 +137,8 @@ export async function handleEconomyComponent(i){
  }
  if(i.isButton()&&action==="step"){
   const s=sessions.get(i.guild.id+":"+uid);if(!s||Date.now()-s.createdAt>180000){sessions.delete(i.guild.id+":"+uid);await i.reply({content:"La actividad expiró. Inicia otra.",ephemeral:true});return true;}
-  s.step++;const ok=Math.random()<.75;if(s.step<3){await i.update({embeds:[sessionEmbed(s)],components:[row(uid,"step",[["a","Elegir A"],["b","Elegir B"]])]});return true;}
-  sessions.delete(i.guild.id+":"+uid);if(!ok&&Math.random()<.55){setCooldown(u,s.type);save();await i.update({embeds:[embed("🌧️ Actividad terminada","Esta vez no conseguiste un objeto. Puedes intentarlo cuando termine el descanso.")],components:[]});return true;}
+  if(value===s.sequence[s.step])s.score++;s.step++;if(s.step<3){await i.update({embeds:[sessionEmbed(s)],components:[row(uid,"step",[["a","Elegir A"],["b","Elegir B"]])]});return true;}
+  sessions.delete(i.guild.id+":"+uid);if(s.score<2){setCooldown(u,s.type);save();await i.update({embeds:[embed("🌧️ Actividad terminada","Esta vez no conseguiste un objeto. Puedes intentarlo cuando termine el descanso.")],components:[]});return true;}
   const id=s.pool[Math.floor(Math.random()*s.pool.length)];let desc="Conseguiste "+reward(u,id)+".";if(s.type==="work"){u.coins+=90;u.stats.jobs++;setCooldown(u,"work");desc+="\nTambién ganaste **90 monedas**.";}if(s.type==="mine"){u.stats.mined++;setCooldown(u,"mine");}if(s.type==="fish"){u.stats.fished++;setCooldown(u,"fish");}if(s.type==="gather"){setCooldown(u,"gather");}if(s.type==="crime"){u.stats.crimes++;setCooldown(u,"crime");if(Math.random()<.15){u.coins=Math.max(0,u.coins-30);desc+="\nLa aventura tuvo un pequeño coste de 30 monedas.";}}
   save();await i.update({embeds:[embed("🎉 Actividad completada",desc)],components:[]});return true;
  }
