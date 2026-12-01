@@ -101,7 +101,8 @@ function dashboardRows(guildId = null) {
   const toggles = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("molly_dash_toggle:revival").setLabel(`Chat Revival: ${config.chatRevival.enabled ? "ON" : "OFF"}`).setStyle(config.chatRevival.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
     new ButtonBuilder().setCustomId("molly_dash_toggle:bump").setLabel(`Bump: ${config.bump.enabled ? "ON" : "OFF"}`).setStyle(config.bump.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
-    new ButtonBuilder().setCustomId("molly_dash_toggle:verification").setLabel(`Verificación: ${config.verification?.[guildId]?.enabled ? "ON" : "OFF"}`).setStyle(config.verification?.[guildId]?.enabled ? ButtonStyle.Success : ButtonStyle.Danger)
+    new ButtonBuilder().setCustomId("molly_dash_toggle:verification").setLabel(`Verificación: ${config.verification?.[guildId]?.enabled ? "ON" : "OFF"}`).setStyle(config.verification?.[guildId]?.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId("molly_dash_publish_verification").setLabel("Publicar panel").setStyle(ButtonStyle.Primary)
   );
   const channelSelect = new ActionRowBuilder().addComponents(
     new ChannelSelectMenuBuilder().setCustomId("molly_dash_verification_channel").setPlaceholder("Elegir canal público de verificación").setChannelTypes(ChannelType.GuildText)
@@ -397,6 +398,28 @@ export async function handleDashboardInteraction(interaction) {
     config.verification[interaction.guild.id].roleId = roleId;
     saveConfig();
     await interaction.update({ embeds: [dashboardEmbed("security", interaction.guild.id)], components: dashboardRows(interaction.guild.id) });
+    return true;
+  }
+  if (interaction.isButton() && interaction.customId === "molly_dash_publish_verification") {
+    const settings = config.verification?.[interaction.guild.id];
+    if (!settings?.enabled || !settings.channelId || !settings.roleId) {
+      await interaction.reply({ content: "Configura el canal y el rol, y activa la verificación antes de publicar el panel.", ephemeral: true });
+      return true;
+    }
+    const channel = await interaction.guild.channels.fetch(settings.channelId);
+    if (!channel || channel.type !== ChannelType.GuildText) {
+      await interaction.reply({ content: "El canal configurado ya no existe o no es un canal de texto.", ephemeral: true });
+      return true;
+    }
+    const panel = new EmbedBuilder()
+      .setColor(0xE8A8D8)
+      .setTitle("🔐 Verificación de Molly")
+      .setDescription("Pulsa el botón para iniciar tu verificación. Molly publicará un código de un solo uso en este canal. Escríbelo aquí dentro de 5 minutos. El código solo sirve para la persona que lo solicitó.");
+    const row = new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId("molly_verify_start").setLabel("Verificarme").setStyle(ButtonStyle.Success).setEmoji("🔒")
+    );
+    await channel.send({ embeds: [panel], components: [row] });
+    await interaction.reply({ content: `✅ Panel de verificación publicado en <#${channel.id}>.`, ephemeral: true });
     return true;
   }
   if (interaction.customId.startsWith("molly_dash_page:")) {
