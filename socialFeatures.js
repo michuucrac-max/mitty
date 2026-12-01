@@ -213,7 +213,7 @@ export async function handleSocialInteraction(interaction) {
       return user ? "• " + user.username + " (<@" + id + ">)" : null;
     }));
     const list = names.filter(Boolean);
-    await interaction.reply({ content: (kind === "followers" ? "👥 **Seguidores**" : "➡️ **Siguiendo**") + "\\n" + (list.join("\\n") || "Todavía no hay perfiles en esta lista.") + (ids.length > 30 ? "\\n…y " + (ids.length - 30) + " más." : ""), ephemeral: true });
+    await interaction.reply({ content: (kind === "followers" ? "👥 **Seguidores**" : "➡️ **Siguiendo**") + "\n" + (list.join("\n") || "Todavía no hay perfiles en esta lista.") + (ids.length > 30 ? "\n…y " + (ids.length - 30) + " más." : ""), ephemeral: true });
     return true;
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_social_follow:")) {
