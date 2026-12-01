@@ -101,7 +101,8 @@ export async function handleEconomyPrefix(message,command,args=[]){
  if(!aliases.includes(command))return false;
  if(!message.guild){await message.reply("La economía solo funciona en servidores.");return true;}
  const g=message.guild.id,uid=message.author.id,u=user(g,uid);
- if(["balance","bal"].includes(command))await message.reply({embeds:[embed("🪙 Tu saldo","Tienes **"+fmt(u.coins)+" monedas**.")]});
+ if(["economy","economia"].includes(command))await message.reply("📖 Economía: m;balance · m;inventory · m;work [blacksmith/baker/gardener/courier] · m;mine · m;fish · m;gather · m;shop · m;buy ID · m;sell ID · m;crime [prank/courier/vault/museum] · m;econ-daily · m;market · m;topmoney.");
+ else if(["balance","bal"].includes(command))await message.reply({embeds:[embed("🪙 Tu saldo","Tienes **"+fmt(u.coins)+" monedas**.")]});
  else if(["inventory","inv"].includes(command))await message.reply({embeds:[embed("🎒 Tu inventario",inventoryText(u))]});
  else if(["shop","tienda"].includes(command))await message.reply("🏪 Tienda:\n"+Object.entries(items).filter(([,v])=>v.price>0).map(([id,v])=>id+" · "+v.name+" — "+fmt(v.price)).join("\n")+"\nCompra con m;buy ID.");
  else if(["buy","comprar"].includes(command)){const id=args[0],it=items[id];if(!it||!it.price)await message.reply("Indica un ID válido. Usa m;shop.");else if(u.coins<it.price)await message.reply("No tienes suficientes monedas.");else{u.coins-=it.price;add(u,id);await message.reply("🛍️ Compraste **"+it.name+"**.");}}
