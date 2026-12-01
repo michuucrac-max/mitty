@@ -1,0 +1,13 @@
+{
+  "market": {
+    "enabled": true,
+    "chancePerCheck": 0.002,
+    "durationMs": 300000
+  },
+  "cooldowns": {
+    "work": 900000,
+    "mine": 600000,
+    "fish": 600000,
+    "crime": 1800000
+  }
+}
