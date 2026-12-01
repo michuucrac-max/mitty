@@ -116,7 +116,7 @@ function dashboardEmbed(section = "general", guildId = null) {
     community: ["Comunidad", (() => { const e=guildSettings("guildEvents",guildId); return "**Bienvenida:** "+(e.welcomeChannelId?"<#"+e.welcomeChannelId+">":"sin configurar")+" · Rol: "+(e.welcomeRoleId?"<@&"+e.welcomeRoleId+">":"ninguno")+"\n**Despedida:** "+(e.goodbyeChannelId?"<#"+e.goodbyeChannelId+">":"sin configurar")+" · Rol: "+(e.goodbyeRoleId?"<@&"+e.goodbyeRoleId+">":"ninguno")+"\n**Boost:** "+(e.boostChannelId?"<#"+e.boostChannelId+">":"sin configurar")+" · Rol: "+(e.boostRoleId?"<@&"+e.boostRoleId+">":"ninguno")+"\n**Logs:** "+(e.logChannelId?"<#"+e.logChannelId+">":"sin configurar"); })()],
     xp: ["XP y rangos", (() => { const r=config.rankup?.[guildId], x=config.xpSettings?.[guildId], t=config.thoughts?.[guildId]; const active=x?.multiplierExpiresAt>Date.now(); return "**Canal rankup:** "+(r?.channelId?"<#"+r.channelId+">":"sin configurar")+"\n**Multiplicador:** x"+(active?(x.multiplier||1):1)+(active?" (temporal)":"")+"\n**Canal de consejos:** "+(t?.channelId?"<#"+t.channelId+">":"sin configurar"); })()],
     security: ["Security", (() => { const v = config.verification?.[guildId], trap=config.security?.[guildId], tag=config.serverTagRoles?.[guildId]; return "El panel está limitado a miembros con el permiso **Gestionar servidor**.\n\n**Verificación CAPTCHA**\nEstado: **" + (v?.enabled ? "Activada" : "Desactivada") + "**\nCanal: " + (v?.channelId ? "<#" + v.channelId + ">" : "Sin configurar") + "\nRol: " + (v?.roleId ? "<@&" + v.roleId + ">" : "Sin configurar") + "\n\n**Seguridad**\nCanal trampa: "+(trap?.trapChannelId?"<#"+trap.trapChannelId+">":"sin configurar")+"\nAnti-spam: "+(trap?.antiSpamEnabled===false?"desactivado":"activado")+"\nRol por etiqueta: "+(tag?"<@&"+tag+">":"sin configurar")+"\n\nEl CAPTCHA y otras opciones avanzadas también pueden configurarse con /verification y /security-config."; })()],
-    tickets: ["Tickets", "Configura el canal del panel, la categoría donde se crearán los tickets, el canal de registros, los roles de soporte, el formato de los canales, los embeds guardados y los tipos de solicitud."],
+    tickets: ["Tickets", "Configura el canal del panel, la categoría donde se crearán los tickets, el canal de registros, los roles de soporte, el formato de los canales, los embeds guardados y los tipos de solicitud."],\n    economy: ["Economía", "Configura el mercado nocturno, su canal de anuncios y si puede aparecer."],
     appearance: ["Appearance", "Tema: rosa pastel y lavanda. Los cambios de apariencia no alteran los mensajes ni los perfiles."]
   };
   const [title, description] = pages[section] || pages.general;
@@ -145,7 +145,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
   };
   const categorySelect = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder().setCustomId("molly_dash_category").setPlaceholder("1 · Elige una categoría")
-      .addOptions([{label:"General",value:"general",emoji:"📚"},{label:"XP y rangos",value:"xp",emoji:"🏆"},{label:"Comunidad",value:"community",emoji:"🌷"},{label:"Seguridad y moderación",value:"security",emoji:"🛡️"},{label:"Herramientas",value:"tools",emoji:"🧩"},{label:"Tickets",value:"tickets",emoji:"🎟️"},{label:"Comandos Slash · 1",value:"commands",emoji:"⚙️"},{label:"Comandos Slash · 2",value:"commands2",emoji:"🧰"}])
+      .addOptions([{label:"General",value:"general",emoji:"📚"},{label:"XP y rangos",value:"xp",emoji:"🏆"},{label:"Comunidad",value:"community",emoji:"🌷"},{label:"Seguridad y moderación",value:"security",emoji:"🛡️"},{label:"Herramientas",value:"tools",emoji:"🧩"},{label:"Tickets",value:"tickets",emoji:"🎟️"},{label:"Economía",value:"economy",emoji:"🪙"},{label:"Comandos Slash · 1",value:"commands",emoji:"⚙️"},{label:"Comandos Slash · 2",value:"commands2",emoji:"🧰"}])
   );
   const commandSelect = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder().setCustomId("molly_dash_commands:"+category).setPlaceholder("2 · Elige un comando")
@@ -166,6 +166,11 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
         .setDisabled(["dashboard","help","ping","invite"].includes(commandName))
     );
     return [categorySelect, commandSelect, toggle];
+  }
+  if (category === "economy") {
+    return [categorySelect,new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
+      .setCustomId("econ_dash_target").setPlaceholder("2 · Configurar economía")
+      .addOptions([{label:"Canal de anuncios del mercado",value:"market_channel"},{label:"Activar o desactivar mercado",value:"market_toggle"}]))];
   }
   if (category === "tickets") {
     return [
@@ -1522,7 +1527,7 @@ export async function handleDashboardInteraction(interaction) {
   }
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_category") {
     const category=interaction.values[0];
-    const labels={general:"Comandos generales",xp:"Experiencia y rangos",community:"Funciones de comunidad",security:"Seguridad y moderación",tools:"Herramientas",tickets:"Sistema de tickets",commands:"Configuración de comandos Slash · 1",commands2:"Configuración de comandos Slash · 2"};
+    const labels={general:"Comandos generales",xp:"Experiencia y rangos",community:"Funciones de comunidad",security:"Seguridad y moderación",tools:"Herramientas",tickets:"Sistema de tickets",economy:"Economía",commands:"Configuración de comandos Slash · 1",commands2:"Configuración de comandos Slash · 2"};
     const description = category === "commands" || category === "commands2"
       ? "Elegí un comando para activar o desactivar su uso en este servidor. Los cambios no afectan a los demás servidores."
       : "Selecciona una función para configurarla desde este panel. Los comandos Slash siguen disponibles como alternativa.";
