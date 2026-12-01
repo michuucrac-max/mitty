@@ -137,6 +137,9 @@ En el texto, título y descripción del embed podés usar estas variables:
 | `{memberCount}` | Cantidad de miembros. |
 | `{channel}` | Canal donde se publica el mensaje. |
 | `{date}` y `{time}` | Fecha y hora actuales. |
+| `{alliance}` y `{allianceLink}` | Nombre e invitación de una alianza. |
+| `{level}`, `{xp}` y `{nextLevel}` | Datos de progresión en mensajes de rankup compatibles. |
+| `{ticketNumber}`, `{ticketType}` y `{ticketDescription}` | Número, tipo y descripción del ticket en su embed inicial. |
 
 Ejemplo de bienvenida:
 
@@ -242,11 +245,13 @@ Para el baneo automático, Molly necesita **Banear miembros**. Para borrar el me
 
 ## Sistema de tickets
 
-- `/tickets setup` publica el panel interactivo en el canal elegido.
-- Los miembros pueden seleccionar Soporte general, Reportar un usuario, Consulta u Otro.
-- Molly crea un canal privado para cada ticket, visible para quien lo abrió, Molly y el rol de soporte configurado. Cada miembro puede tener un ticket abierto a la vez.
-- El botón **Cerrar ticket** bloquea el acceso de quien lo abrió, renombra el canal y registra la apertura y el cierre en el canal de logs configurado. Los canales cerrados se conservan como historial.
-- `/tickets setup` y `/tickets tipos` siguen disponibles como alternativa. La configuración requiere **Gestionar servidor**. Para crear canales y ajustar permisos, Molly necesita **Gestionar canales** y los permisos de lectura y envío correspondientes.
+- Configurá el sistema desde `/dashboard → Tickets`: canal del panel, categoría de Discord, canal de registros, hasta cinco roles de soporte, formato del nombre, embeds guardados y tipos de solicitud.
+- Los tipos predeterminados son Alianzas, Afiliaciones, Reportes, Otro, Pedir rol y Reclamar recompensa. Sus nombres, descripciones y emojis se pueden editar desde el dashboard.
+- Al terminar los cambios, pulsa **Publicar / actualizar panel** para publicar el panel o actualizar el existente.
+- Los miembros seleccionan un tipo y completan un formulario con la descripción. Molly crea un canal privado, permite un ticket abierto por usuario y menciona los roles de soporte configurados.
+- El botón **Cerrar ticket** bloquea el acceso de quien lo abrió, renombra el canal y registra la apertura y el cierre. Los canales cerrados se conservan como historial.
+- Los embeds del panel y del ticket pueden usar plantillas guardadas. El embed inicial admite `{ticketNumber}`, `{ticketType}` y `{ticketDescription}`, además de las variables generales compatibles.
+- `/tickets setup` y `/tickets tipos` siguen disponibles como alternativa. La configuración requiere **Gestionar servidor**. Para crear canales y ajustar permisos, Molly necesita **Gestionar canales** y permisos de lectura y envío.
 
 ## Moderación: purge y purgeall
 
