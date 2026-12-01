@@ -694,9 +694,9 @@ export async function handleDashboardInteraction(interaction) {
     const perms = trap && bot ? trap.permissionsFor(bot) : null;
     const checks = [
       ["Ver canal", perms?.has(PermissionFlagsBits.ViewChannel)],
-      ["Enviar aviso", perms?.has(PermissionFlagsBits.SendMessages)],
+      ["Leer historial", perms?.has(PermissionFlagsBits.ReadMessageHistory)],
       ["Borrar mensajes", perms?.has(PermissionFlagsBits.ManageMessages)],
-      ["Permiso Moderar miembros", bot?.permissions?.has(PermissionFlagsBits.ModerateMembers)]
+      ["Banear miembros", bot?.permissions?.has(PermissionFlagsBits.BanMembers)]
     ];
     const embed = new EmbedBuilder().setColor(0xE8A8D8).setTitle("🛡️ Molly · Estado de seguridad")
       .setDescription("**Canal trampa:** " + (trap ? "<#" + trap.id + ">" : "Sin configurar") +
@@ -705,7 +705,7 @@ export async function handleDashboardInteraction(interaction) {
         "\n**Anti-spam:** " + (settings.antiSpamEnabled === false ? "Desactivado" : "Activado") +
         "\n**Límite:** " + (Number(settings.maxMessages) || 6) + " mensajes en 6 segundos" +
         "\n**Timeout anti-spam:** " + (Number(settings.timeoutMinutes) || 2) + " minutos")
-      .addFields({ name: "Permisos para el canal trampa", value: trap ? checks.concat([["Banear miembros", bot?.permissions?.has(PermissionFlagsBits.BanMembers)]]).map(([name, ok]) => (ok ? "✅ " : "❌ ") + name).join("\n") : "Configura primero el canal trampa con /security-config set." });
+      .addFields({ name: "Permisos para el canal trampa", value: trap ? checks.map(([name, ok]) => (ok ? "✅ " : "❌ ") + name).join("\n") : "Configura primero el canal trampa con /security-config set." });
     await interaction.reply({ embeds: [embed], ephemeral: true });
     return true;
   }
