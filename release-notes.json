@@ -6,5 +6,9 @@
   "0.15.0": {
     "title": "Honeypot silencioso, moderación y contadores sincronizados",
     "description": "• El Honeypot ahora puede banear directamente y en silencio, o limitarse a borrar el mensaje. Se configura la acción y los días de historial que se eliminan.\\n• Se añadieron /purge y /purgeall para moderar mensajes del canal.\\n• Los comandos directos m;hug, m;kiss y similares fueron retirados. /interact muestra los contadores sincronizados de acciones dadas y recibidas, incluidas las respuestas.\\n• Se actualizaron la ayuda y la documentación."
+  },
+  "0.16.0": {
+    "title": "Tickets, Honeypot con contador e interacciones externas",
+    "description": "• Se añadió el sistema de tickets con panel por categorías, canales privados, cierre y registros.\\n• El Honeypot publica un aviso en el canal protegido y mantiene actualizado el contador de usuarios baneados.\\n• Molly registra y guarda interacciones detectadas en mensajes de otros bots; se retiraron /interact y /interactions.\\n• Se actualizó la ayuda y la documentación."
   }
 }
