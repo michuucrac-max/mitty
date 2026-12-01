@@ -14,6 +14,7 @@ import {
 
 import express from "express";
 import { flushProfileToGitHub } from "./githubStorage.js";
+import { handleSocialInteraction, detectUpdateDraft } from "./socialFeatures.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -302,6 +303,7 @@ client.once(
 
         startStatusRotation(readyClient);
 
+        detectUpdateDraft();
         await registerDashboard(readyClient);
         setRankupCallback(sendRankupMessage);
         startCommunityFeatures(readyClient);
@@ -474,6 +476,8 @@ client.on(
                 await interaction.reply({ content: "⚙️ Este comando está desactivado en este servidor. Un administrador puede activarlo desde /dashboard.", ephemeral: true });
                 return;
             }
+            const socialHandled = await handleSocialInteraction(interaction);
+            if (socialHandled) return;
             const embedModalHandled = await handleEmbedModalSubmit(interaction);
             if (embedModalHandled) return;
             const verificationHandled = await handleVerificationInteraction(interaction);
