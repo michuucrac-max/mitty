@@ -8,6 +8,7 @@ import {
     ActionRowBuilder,
     ButtonBuilder,
     ButtonStyle,
+    StringSelectMenuBuilder,
     ModalBuilder,
     TextInputBuilder,
     TextInputStyle
@@ -47,27 +48,29 @@ function applyInteractionPlaceholders(template, guild, channel, member, target) 
     return String(template || "").replace(/\{(server|memberCount|channel|member|user|author|target|targetName|date|time)\}/gi,(match,key)=>values[key] ?? match);
 }
 
-function buildHelpEmbed(category = "general") {
-    const activeInteractions = Object.entries(interactionsConfig.commands || {})
-        .filter(([, item]) => item.enabled)
-        .map(([name, item]) => `${item.emoji || "🐾"} ` + `/interact ${name}`);
-    const sections = {
-        general: ["📚 Comandos generales", "/help — Ver esta ayuda\n/profile — Consultar un perfil\n/interactions — Ver estadísticas\n/ping — Ver latencia\n/invite — Invitar a Molly\n/leaderboard — Ranking de XP\n/voice join o /voice leave — Conectar o salir de voz\n\n**Comandos m; para usuarios**\nm;afk [motivo] — Activar AFK\nm;back — Quitar AFK\nm;daily — Reclamar XP diaria\nm;rank [@usuario] — Consultar nivel\nm;top — Clasificación XP\nm;tip — Consejo con comandos útiles"],
-        admin: ["🛠️ Administración", "/dashboard — Abrir el panel único de configuración\n/embed create — Crear un embed con vista previa\n/embed edit — Editar un embed de Molly\n/embed delete — Eliminar un embed de Molly\n/autoreact — Configurar autorreacciones\n/verification — Configurar verificación\n/security-config — Anti-spam y canal trampa\n/tagrole — Rol por etiqueta\n/rankup — Mensajes, recompensas, multiplicadores y recuperación de rangos\n/giveaway — Configurar sorteos con botones\n/community thoughts — Consejos aleatorios de comandos\n/alliance — Administrar alianzas\n/interactionrole — Roles por reacción\n/ban y /unban — Moderación\n/community — Configurar mensajes y logs"],
-        interactions: ["🐾 Interacciones", activeInteractions.join("\n") || "No hay interacciones activas."]
-    };
-    const [title, description] = sections[category] || sections.general;
-    return new EmbedBuilder().setTitle("📖 Molly • " + title).setDescription(description).setColor(0xE8A8D8)
-        .setFooter({ text: "Elegí una categoría con los botones de abajo." });
+const HELP_PAGES = [
+{title:"Inicio y perfiles",description:"**/help** — Abre esta guía. Elegí una sección y avanzá o retrocedé con las flechas.\n**/dashboard** — Abre el panel privado de configuración; requiere Gestionar servidor.\n**/profile [usuario]** — Muestra el perfil, estadísticas y progreso de una persona. Si no indicás usuario, muestra el tuyo.\n**/interactions [usuario]** — Consulta las interacciones dadas y recibidas.\n**/ping** — Comprueba la latencia de Molly y de Discord.\n**/invite [permisos]** — Genera un enlace para invitar a Molly; elegí permisos recomendados o administrador.\n**/imageurl [archivo]** — Devuelve el enlace directo de una imagen adjunta."},
+{title:"Interacciones y multimedia",description:"**/interact accion usuario** — Ejecuta una interacción con otro miembro. Elegí una acción disponible y después el usuario objetivo.\n**/interactions** — Muestra estadísticas de interacciones.\n**/voice join** — Hace que Molly se una a tu canal de voz. No reproduce audio.\n**/voice leave** — Hace que Molly salga del canal de voz.\n**/placeholders** — Lista las variables que pueden usarse en mensajes automáticos.\n\nLas interacciones con GIF necesitan que el hosting tenga configurada la variable GIF_TOKEN."},
+{title:"Experiencia y niveles",description:"**/leaderboard** — Muestra la clasificación de XP del servidor.\n**/rankup set** — Configura el canal y el mensaje que se publica al subir de nivel. Admite texto o embed.\n**/rankup disable** — Desactiva los anuncios de nivel sin borrar las recompensas.\n**/rankup reward-add** — Entrega un rol al alcanzar un nivel.\n**/rankup reward-remove** — Quita una recompensa de nivel.\n**/rankup multiplier** — Activa un multiplicador de XP temporal de x1 a x10.\n**/rankup multiplier-off** — Vuelve a XP x1.\n**/rankup recover** — Recupera niveles leyendo los anuncios del bot anterior en un canal.\n\nTambién podés consultar tu nivel con m;rank y el ranking con m;top."},
+{title:"Comunidad y mensajes automáticos",description:"**/community set** — Configura canales y mensajes de bienvenida, despedida, boosts y registros. Podés usar texto o título y descripción de embed.\n**/community status** — Muestra la configuración actual.\n**/community thoughts** — Configura los consejos aleatorios de Molly.\n**/alliance add** — Guarda una alianza con nombre, invitación HTTPS y descripción.\n**/alliance remove** — Elimina una alianza por su nombre.\n**/alliance list** — Muestra las alianzas guardadas.\n**/alliance announce** — Publica una alianza en un canal.\n**/giveaway start** — Publica un sorteo con premio, duración y cantidad de ganadores.\n**/giveaway end** — Finaliza un sorteo usando el ID del mensaje.\n\nPara configurar todo de forma visual, abrí /dashboard → Comunidad."},
+{title:"Seguridad y administración",description:"**/verification setup** — Configura el canal y los roles del CAPTCHA.\n**/verification disable** — Desactiva la verificación.\n**/verification status** — Consulta su estado.\n**/security** — Consulta el estado de seguridad.\n**/security-config set** — Configura anti-spam y canal trampa.\n**/tagrole set** — Elige el rol que se asigna a miembros con la etiqueta del servidor activa.\n**/tagrole disable** — Desactiva esa asignación automática.\n**/ban usuario [motivo]** — Banea a un miembro.\n**/unban usuario_id [motivo]** — Retira un baneo.\n**/interactionrole add** — Vincula una reacción de un mensaje con un rol.\n**/interactionrole remove** — Elimina esa vinculación.\n**/interactionrole list** — Lista las reglas configuradas.\n\nLos comandos administrativos requieren los permisos correspondientes."},
+{title:"Economía de Molly",description:"**/economy** — Abre la guía de la economía.\n**/balance** — Consulta tus monedas.\n**/inventory** — Revisa tus objetos y herramientas.\n**/work [puesto]** — Hace un trabajo interactivo. Podés elegir Herrero, Panadero, Jardinero o Mensajero.\n**/mine** — Miná recursos; necesitás un pico.\n**/fish** — Pescá; necesitás una caña.\n**/gather** — Recolectá recursos; necesitás una bolsa.\n**/shop** — Abre la tienda.\n**/buy objeto** — Compra un objeto disponible.\n**/sell** — Ofrece objetos al vendedor.\n**/crime actividad** — Inicia una aventura ficticia del juego.\n**/daily** — Reclama la recompensa diaria.\n**/economy-top** — Muestra la clasificación de monedas.\n**/market view** — Consulta el mercado nocturno si está abierto.\n**/market channel** — Configura el canal de avisos del mercado."},
+{title:"Comandos de usuario m;",description:"Estos comandos se escriben en el chat y usan el prefijo m;.\n**m;help** — Abre la ayuda.\n**m;afk [motivo]** — Activa tu estado AFK; se quita cuando volvés a hablar.\n**m;back** — Quita el estado AFK manualmente.\n**m;rank [@usuario]** — Consulta el nivel.\n**m;top** — Muestra el ranking de XP.\n**m;daily** — Reclama la recompensa diaria de XP.\n**m;tip** — Muestra un consejo de uso.\n**m;economy / m;balance / m;inventory** — Consulta la guía, saldo o inventario.\n**m;work [puesto]**, **m;mine**, **m;fish**, **m;gather** — Usa los trabajos y actividades.\n**m;shop**, **m;buy ID**, **m;sell ID** — Compra y vende objetos.\n**m;crime [actividad]**, **m;econ-daily**, **m;market**, **m;topmoney** — Aventuras, recompensa, mercado y ranking de monedas.\n\nAlgunos comandos pueden estar desactivados por la administración del servidor."}
+];
+function buildHelpEmbed(page = 0) {
+ const index=Math.max(0,Math.min(HELP_PAGES.length-1,Number(page)||0));
+ const current=HELP_PAGES[index];
+ return new EmbedBuilder().setTitle("📖 Molly • "+current.title).setDescription(current.description).setColor(0xE8A8D8).setFooter({text:"Guía de Molly • Página "+(index+1)+" de "+HELP_PAGES.length});
 }
-function helpRows(userId) {
-    return [new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("molly_help:" + userId + ":general").setLabel("Generales").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("molly_help:" + userId + ":admin").setLabel("Administración").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId("molly_help:" + userId + ":interactions").setLabel("Interacciones").setStyle(ButtonStyle.Secondary)
-    )];
+function helpRows(userId,page=0) {
+ const current=Math.max(0,Math.min(HELP_PAGES.length-1,Number(page)||0));
+ const select=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_help_select:"+userId).setPlaceholder("Elegí una sección de la guía").addOptions(HELP_PAGES.map((item,index)=>({label:item.title,value:String(index),default:index===current}))));
+ const navigation=new ActionRowBuilder().addComponents(
+  new ButtonBuilder().setCustomId("molly_help_page:"+userId+":"+(current-1)).setLabel("Anterior").setEmoji("◀️").setStyle(ButtonStyle.Secondary).setDisabled(current===0),
+  new ButtonBuilder().setCustomId("molly_help_page:"+userId+":"+(current+1)).setLabel("Siguiente").setEmoji("▶️").setStyle(ButtonStyle.Primary).setDisabled(current===HELP_PAGES.length-1)
+ );
+ return [select,navigation];
 }
-
 function buildDraftEmbed(draft) {
     const embed = new EmbedBuilder().setColor(Number.parseInt((draft.color || "E8A8D8").replace(/^#/, ""), 16) || 0xE8A8D8);
     if (draft.title) embed.setTitle(draft.title.slice(0, 256));
@@ -797,7 +800,7 @@ function getInteractionTotal(data) {
 async function help(message) {
     const config = utilityConfig.commands?.help;
     if (!config || !config.enabled) return;
-    const sent = await message.reply({ embeds: [buildHelpEmbed("general")], components: helpRows(message.author.id) });
+    const sent = await message.reply({ embeds: [buildHelpEmbed("general")], components: helpRows(message.author.id, 0) });
     const deleteTime = config.deleteAfter ?? utilityConfig.settings?.deleteAfter ?? 300000;
     deleteAfter(sent, deleteTime);
     deleteAfter(message, deleteTime);
@@ -1639,7 +1642,7 @@ export async function handleSlashCommand(interaction) {
     }
 
     if (command === "help") {
-        await interaction.reply({ embeds: [buildHelpEmbed("general")], components: helpRows(user.id), ephemeral: true });
+        await interaction.reply({ embeds: [buildHelpEmbed("general")], components: helpRows(user.id, 0), ephemeral: true });
         return true;
     }
 
@@ -1816,13 +1819,18 @@ export async function handleButton(
     interaction
 ) {
 
-    if (interaction.isButton() && interaction.customId.startsWith("molly_help:")) {
-        const [, ownerId, category] = interaction.customId.split(":");
+    if ((interaction.isButton() && interaction.customId.startsWith("molly_help_page:")) ||
+        (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_help_select:"))) {
+        const isSelect = interaction.isStringSelectMenu();
+        const parts = interaction.customId.split(":");
+        const ownerId = parts[1];
         if (interaction.user.id !== ownerId) {
-            await interaction.reply({ content: "Este menú de ayuda no es tuyo.", ephemeral: true });
+            await interaction.reply({ content: "Esta guía la abrió otra persona. Ejecutá /help para abrir la tuya.", ephemeral: true });
             return;
         }
-        await interaction.update({ embeds: [buildHelpEmbed(category)], components: helpRows(ownerId) });
+        const page = isSelect ? Number(interaction.values[0]) : Number(parts[2]);
+        const safePage = Math.max(0, Math.min(HELP_PAGES.length - 1, Number.isFinite(page) ? page : 0));
+        await interaction.update({ embeds: [buildHelpEmbed(safePage)], components: helpRows(ownerId, safePage) });
         return;
     }
 
