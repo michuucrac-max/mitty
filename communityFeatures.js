@@ -1,0 +1,185 @@
+import fs from "node:fs";
+import path from "node:path";
+import {
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  EmbedBuilder,
+  PermissionFlagsBits,
+  REST,
+  Routes
+} from "discord.js";
+
+const CONFIG_PATH = path.resolve("./community-config.json");
+const STATE_PATH = path.resolve("./community-state.json");
+const DEFAULT_CONFIG = {
+  guildId: "1570198645440127119",
+  chatRevival: { enabled: true, roleId: "1570462906192232591", inactiveMinutes: 90,
+    message: "Mmmm, parece que este servidor está un poco tranquilo... ¡Necesitamos revivir el chat! {role}" },
+  bump: { enabled: true, botId: "302050872383242240", reminderMinutes: 120,
+    message: "¡Ya puedes volver a hacer bump en DISBOARD! Gracias por apoyar a Ellie's Wonderland." },
+  dashboard: { enabled: true }
+};
+const DEFAULT_STATE = {
+  lastActivityAt: null, lastActivityChannelId: null, revivalSentForActivityAt: null,
+  lastBumpAt: null, lastBumpChannelId: null, bumpReminderSentFor: null
+};
+let config = readJson(CONFIG_PATH, DEFAULT_CONFIG);
+let state = readJson(STATE_PATH, DEFAULT_STATE);
+let revivalInterval;
+
+function readJson(file, fallback) {
+  try { return { ...fallback, ...JSON.parse(fs.readFileSync(file, "utf8")) }; }
+  catch { return structuredClone(fallback); }
+}
+function saveConfig() { fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2)); }
+function saveState() { fs.writeFileSync(STATE_PATH, JSON.stringify(state, null, 2)); }
+function isAdmin(member) {
+  return Boolean(member?.permissions?.has(PermissionFlagsBits.ManageGuild));
+}
+function dashboardEmbed(section = "general") {
+  const common = { color: 0xE8A8D8, footer: { text: "Mitty • Panel de administración" } };
+  const pages = {
+    general: ["General", "Configuración principal de Mitty. Selecciona una sección para administrar sus funciones."],
+    revival: ["Chat Revival", `Estado: **${config.chatRevival.enabled ? "Activado" : "Desactivado"}**\nInactividad: **${config.chatRevival.inactiveMinutes} minutos**\nRol: <@&${config.chatRevival.roleId}>\nCanal: se toma del último mensaje del servidor.`],
+    bump: ["Bump", `Estado: **${config.bump.enabled ? "Activado" : "Desactivado"}**\nRecordatorio: **${config.bump.reminderMinutes} minutos** después de un bump confirmado.\nBot verificado: <@${config.bump.botId}>`],
+    interactions: ["Interactions", "Las interacciones existentes siguen gestionándose desde interactions.json. No se modifican sus estadísticas ni perfiles."],
+    security: ["Security", "El panel está limitado a miembros con el permiso **Gestionar servidor**. Las respuestas del panel son privadas."],
+    appearance: ["Appearance", "Tema: rosa pastel y lavanda. Los cambios de apariencia no alteran los mensajes ni los perfiles."]
+  };
+  const [title, description] = pages[section] || pages.general;
+  return new EmbedBuilder().setTitle(`🐾 Mitty • ${title}`).setDescription(description).setColor(common.color).setFooter(common.footer);
+}
+function dashboardRows() {
+  const pages = [["general","General"],["revival","Chat Revival"],["bump","Bump"],["interactions","Interactions"],["security","Security"],["appearance","Appearance"]];
+  const navRows = [
+    new ActionRowBuilder().addComponents(...pages.slice(0, 5).map(([key,label]) => new ButtonBuilder().setCustomId(`mitty_dash_page:${key}`).setLabel(label).setStyle(ButtonStyle.Secondary))),
+    new ActionRowBuilder().addComponents(...pages.slice(5).map(([key,label]) => new ButtonBuilder().setCustomId(`mitty_dash_page:${key}`).setLabel(label).setStyle(ButtonStyle.Secondary)))
+  ];
+  const toggles = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId("mitty_dash_toggle:revival").setLabel(`Chat Revival: ${config.chatRevival.enabled ? "ON" : "OFF"}`).setStyle(config.chatRevival.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId("mitty_dash_toggle:bump").setLabel(`Bump: ${config.bump.enabled ? "ON" : "OFF"}`).setStyle(config.bump.enabled ? ButtonStyle.Success : ButtonStyle.Danger)
+  );
+  return [...navRows, toggles];
+}
+
+export async function registerDashboard(client) {
+  const guildId = config.guildId;
+  if (!guildId || !process.env.TOKEN) return;
+
+  try {
+    const rest = new REST({ version: "10" }).setToken(process.env.TOKEN);
+    const dashboardCommand = {
+      name: "dashboard",
+      description: "Abrir el panel de administración de Mitty",
+      default_member_permissions: String(PermissionFlagsBits.ManageGuild)
+    };
+
+    // Eliminar los comandos globales antiguos de esta aplicación.
+    // Mitty no declara actualmente comandos slash globales.
+    await rest.put(
+      Routes.applicationCommands(client.user.id),
+      { body: [] }
+    );
+
+    // Reemplazar la lista del servidor, no conservar comandos obsoletos.
+    await rest.put(
+      Routes.applicationGuildCommands(client.user.id, guildId),
+      { body: [dashboardCommand] }
+    );
+
+    console.log("[MITTY] Comandos slash sincronizados: solo /dashboard en el servidor.");
+    console.log("[MITTY] Comandos globales antiguos eliminados.");
+  } catch (error) {
+    console.error("[MITTY] No se pudieron sincronizar los comandos slash:", error);
+  }
+}
+
+export function startCommunityFeatures(client) {
+  if (revivalInterval) clearInterval(revivalInterval);
+  revivalInterval = setInterval(async () => {
+    if (config.chatRevival.enabled && state.lastActivityAt && state.lastActivityChannelId) {
+      const activityAt = Number(state.lastActivityAt);
+      const dueAt = activityAt + config.chatRevival.inactiveMinutes * 60_000;
+      if (Date.now() >= dueAt && state.revivalSentForActivityAt !== activityAt) {
+        try {
+          const channel = await client.channels.fetch(state.lastActivityChannelId);
+          if (channel?.isTextBased()) {
+            await channel.send({
+              content: config.chatRevival.message.replace("{role}", `<@&${config.chatRevival.roleId}>`),
+              allowedMentions: { roles: [config.chatRevival.roleId] }
+            });
+            state.revivalSentForActivityAt = activityAt;
+            saveState();
+          }
+        } catch (error) { console.error("[MITTY] Error enviando Chat Revival:", error); }
+      }
+    }
+    await checkBumpReminder(client);
+  }, 30_000);
+}
+
+export async function handleCommunityMessage(message) {
+  if (!message.guild || message.guild.id !== config.guildId || message.author.bot) return;
+  state.lastActivityAt = Date.now();
+  state.lastActivityChannelId = message.channel.id;
+  state.revivalSentForActivityAt = null;
+  saveState();
+}
+
+export async function handleBumpMessage(message) {
+  if (!message.guild || message.guild.id !== config.guildId || message.author.id !== config.bump.botId) return false;
+  const text = [message.content, ...message.embeds.map(embed => [embed.title, embed.description, ...(embed.fields || []).map(field => field.value)].filter(Boolean).join(" "))].join(" ").toLowerCase();
+  const confirmed = /bump done|bump successful|successfully bumped|has been bumped|bump realizado|bump completado/.test(text);
+  if (!confirmed) return false;
+  state.lastBumpAt = Date.now();
+  state.lastBumpChannelId = message.channel.id;
+  state.bumpReminderSentFor = null;
+  saveState();
+  return true;
+}
+
+export async function handleDashboardInteraction(interaction) {
+  if (interaction.isChatInputCommand() && interaction.commandName === "dashboard") {
+    if (!isAdmin(interaction.member)) {
+      await interaction.reply({ content: "No tienes permiso para usar este panel.", ephemeral: true });
+      return true;
+    }
+    await interaction.reply({ embeds: [dashboardEmbed()], components: dashboardRows(), ephemeral: true });
+    return true;
+  }
+  if (!interaction.isButton() || !interaction.customId.startsWith("mitty_dash_")) return false;
+  if (!isAdmin(interaction.member)) {
+    await interaction.reply({ content: "No tienes permiso para modificar este panel.", ephemeral: true });
+    return true;
+  }
+  if (interaction.customId.startsWith("mitty_dash_page:")) {
+    const page = interaction.customId.split(":")[1];
+    await interaction.update({ embeds: [dashboardEmbed(page)], components: dashboardRows() });
+    return true;
+  }
+  if (interaction.customId.startsWith("mitty_dash_toggle:")) {
+    const feature = interaction.customId.split(":")[1];
+    if (feature === "revival") config.chatRevival.enabled = !config.chatRevival.enabled;
+    if (feature === "bump") config.bump.enabled = !config.bump.enabled;
+    saveConfig();
+    await interaction.update({ embeds: [dashboardEmbed(feature)], components: dashboardRows() });
+    return true;
+  }
+  return false;
+}
+
+export async function checkBumpReminder(client) {
+  if (!config.bump.enabled || !state.lastBumpAt || !state.lastBumpChannelId) return;
+  const dueAt = Number(state.lastBumpAt) + config.bump.reminderMinutes * 60_000;
+  if (Date.now() < dueAt || state.bumpReminderSentFor === state.lastBumpAt) return;
+  try {
+    const channel = await client.channels.fetch(state.lastBumpChannelId);
+    if (!channel?.isTextBased()) return;
+    await channel.send(config.bump.message);
+    state.bumpReminderSentFor = state.lastBumpAt;
+    saveState();
+  } catch (error) { console.error("[MITTY] Error enviando recordatorio de bump:", error); }
+}
+
+export function getCommunityConfig() { return structuredClone(config); }

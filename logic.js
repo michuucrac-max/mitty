@@ -525,12 +525,24 @@ async function getGif(search) {
             return null;
         }
 
+        // Evitar que una búsqueda de "hug" termine mostrando GIFs de besos.
+        const isHugSearch = /\\bhug\\b/i.test(search);
+        const candidates = isHugSearch
+            ? data.data.filter(item => {
+                const metadata = `${item.title || ""} ${item.slug || ""}`.toLowerCase();
+                return !/\\b(kiss|kissing|makeout|make-out)\\b/.test(metadata);
+            })
+            : data.data;
+
+        if (!candidates.length) {
+            return null;
+        }
 
         const gif =
-            data.data[
+            candidates[
                 Math.floor(
                     Math.random() *
-                    data.data.length
+                    candidates.length
                 )
             ];
 
