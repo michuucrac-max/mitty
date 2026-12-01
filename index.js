@@ -20,7 +20,8 @@ import {
     handleCommand,
     handleSlashCommand,
     handleButton,
-    initializeProfiles
+    initializeProfiles,
+    grantMessageXp
 } from "./logic.js";
 
 import {
@@ -300,6 +301,12 @@ client.on(
             console.error("[MOLLY] Error en funciones de comunidad:", error);
         }
 
+        if (!message.author.bot && message.guild) {
+            try {
+                const xp = grantMessageXp(message);
+                if (xp?.leveledUp) await message.channel.send("✨ <@" + message.author.id + "> ¡subiste al nivel **" + xp.level + "**!");
+            } catch (error) { console.error("[MOLLY] Error otorgando XP:", error); }
+        }
         // Ignorar otros bots para los comandos con prefijo.
         if (message.author.bot) return;
 
