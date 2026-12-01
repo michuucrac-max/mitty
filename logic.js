@@ -31,6 +31,23 @@ const embedDrafts = new Map();
 const marriageRequests = new Map();
 
 
+
+function applyInteractionPlaceholders(template, guild, channel, member, target) {
+    const values = {
+        server: guild?.name || "",
+        memberCount: String(guild?.memberCount ?? 0),
+        channel: channel?.name ? "#" + channel.name : "",
+        member: member ? "<@" + member.id + ">" : "",
+        user: member ? "<@" + member.id + ">" : "",
+        author: member?.username || "",
+        target: target ? "<@" + target.id + ">" : "",
+        targetName: target?.username || "",
+        date: new Date().toLocaleDateString("es-CO"),
+        time: new Date().toLocaleTimeString("es-CO", {hour:"2-digit",minute:"2-digit"})
+    };
+    return String(template || "").replace(/\{(server|memberCount|channel|member|user|author|target|targetName|date|time)\}/gi,(match,key)=>values[key] ?? match);
+}
+
 function buildHelpEmbed(category = "general") {
     const activeInteractions = Object.entries(interactionsConfig.commands || {})
         .filter(([, item]) => item.enabled)
@@ -1183,9 +1200,10 @@ async function executeInteraction(
     // 📝 TEXTO
     // =====================================================
 
-    const actionText =
-        config.texts?.action ||
-        "interactuó con";
+    const actionText = applyInteractionPlaceholders(
+        config.texts?.action || "interactuó con",
+        message.guild, message.channel, message.author, target
+    );
 
 
     const buttonText =
@@ -1674,7 +1692,7 @@ export async function handleSlashCommand(interaction) {
         }
         registerInteraction(user.id, found.name, target.id);
         const embed = new EmbedBuilder()
-            .setDescription(`${found.config.emoji || "🐾"} **${user.username}** ${found.config.texts?.action || "interactuó con"} **${target.username}**`)
+            .setDescription(`${found.config.emoji || "🐾"} **${user.username}** ${applyInteractionPlaceholders(found.config.texts?.action || "interactuó con", interaction.guild, interaction.channel, user, target)} **${target.username}**`)
             .setImage(gif);
         const button = new ButtonBuilder()
             .setCustomId(["molly","interaction",found.name,user.id,target.id,Date.now()].join("_"))
@@ -1786,7 +1804,12 @@ export async function handleButton(
             for (let index = 0; index < draft.buttons.length; index += 5) {
                 components.push(new ActionRowBuilder().addComponents(...draft.buttons.slice(index, index + 5).map(item => new ButtonBuilder().setLabel(item.label).setStyle(ButtonStyle.Link).setURL(item.url))));
             }
-            await interaction.channel.send({ embeds: [buildDraftEmbed(draft)], components });
+            const publishedDraft = {
+                ...draft,
+                title: applyInteractionPlaceholders(draft.title, interaction.guild, interaction.channel, interaction.user, null),
+                description: applyInteractionPlaceholders(draft.description, interaction.guild, interaction.channel, interaction.user, null)
+            };
+            await interaction.channel.send({ embeds: [buildDraftEmbed(publishedDraft)], components });
             embedDrafts.delete(ownerId);
             await interaction.update({ content: "✅ Embed publicado. ¡Quedó listo!", embeds: [], components: [] });
             return;
