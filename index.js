@@ -342,7 +342,8 @@ client.on(
             } catch (error) { console.error("[MOLLY] Error otorgando XP:", error); }
         }
         if (!message.author.bot && message.guild) {
-            const previousAfk = clearAfkStatus(message.guild.id, message.author.id);
+            const prefixCommand = message.content.toLowerCase().startsWith("m;") ? message.content.slice(2).trim().split(/\s+/)[0] : "";
+            const previousAfk = ["afk","back","backafk","volver"].includes(prefixCommand) ? null : clearAfkStatus(message.guild.id, message.author.id);
             if (previousAfk) await message.reply("👋 ¡Bienvenido/a de vuelta! Tu estado AFK fue retirado.").catch(() => {});
             for (const user of message.mentions.users.values()) {
                 if (user.bot || user.id === message.author.id) continue;
