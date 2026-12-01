@@ -76,7 +76,7 @@ function applyTicketPlaceholders(value, guild, channel = null, user = null, extr
     ticketDescription: "",
     ...extra
   };
-  return String(value || "").replace(/\\{(server|memberCount|channel|member|user|username|userId|date|time|role|ticketNumber|ticketType|ticketDescription)\\}/gi,
+  return String(value || "").replace(/\{(server|memberCount|channel|member|user|username|userId|date|time|role|ticketNumber|ticketType|ticketDescription)\}/gi,
     (match, key) => values[key] ?? values[key.toLowerCase()] ?? match);
 }
 function makeEmbed(saved, title, description) {
