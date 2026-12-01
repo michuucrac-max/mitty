@@ -1363,7 +1363,7 @@ export async function handleDashboardInteraction(interaction) {
   if (interaction.isButton() && interaction.customId.startsWith("molly_dash_general_edit:")) {
     const target=interaction.customId.split(":")[1],modal=new ModalBuilder().setCustomId("molly_dash_general_save:"+target).setTitle(target==="revival"?"Editar Chat Revival":"Editar recordatorio de Bump");
     const add=(id,label,value,max,style=TextInputStyle.Short)=>{const input=new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(true).setMaxLength(max);if(value!==undefined&&value!==null&&String(value)!=="")input.setValue(String(value).slice(0,max));return new ActionRowBuilder().addComponents(input);};
-    if(target==="revival")modal.addComponents(add("minutes","Minutos de inactividad (15 a 1440)",config.chatRevival.inactiveMinutes||90,4),add("message","Mensaje (admite {server}, {role}, {memberCount})",config.chatRevival.message||"",1800,TextInputStyle.Paragraph));
+    if(target==="revival")modal.addComponents(add("minutes","Minutos de inactividad (15 a 1440)",config.chatRevival.inactiveMinutes||90,4),add("message","Mensaje con placeholders",config.chatRevival.message||"",1800,TextInputStyle.Paragraph));
     else if(target==="bump")modal.addComponents(add("minutes","Minutos tras el bump (30 a 1440)",config.bump.reminderMinutes||120,4),add("message","Mensaje del recordatorio",config.bump.message||"",1800,TextInputStyle.Paragraph),add("bot","ID del bot de bump",config.bump.botId||"",20));
     else {await interaction.reply({content:"Ajuste desconocido.",ephemeral:true});return true;}
     await interaction.showModal(modal);return true;
