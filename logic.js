@@ -544,7 +544,7 @@ export function recordExternalInteraction(message) {
             .filter(Boolean).join(" ")
     ).join(" ");
     const body = [message.content || "", embedText].join(" ").replace(/\s+/g, " ");
-    const mentions = [...body.matchAll(/<@!?(\\d{17,20})>/g)].map(match => match[1]);
+    const mentions = [...body.matchAll(/<@!?(\d{17,20})>/g)].map(match => match[1]);
     const uniqueMentions = [...new Set(mentions)].filter(id => {
         const mentionedUser = message.mentions?.users?.get(id) || message.client?.users?.cache?.get(id);
         return !mentionedUser?.bot;
