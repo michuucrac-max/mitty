@@ -85,7 +85,8 @@ function getGuildState(guildId) {
       lastBumpAt: legacy.lastBumpAt ?? null,
       lastBumpChannelId: legacy.lastBumpChannelId ?? null,
       bumpReminderSentFor: legacy.bumpReminderSentFor ?? null,
-      roleTransitions: legacy.roleTransitions ?? {}
+      roleTransitions: legacy.roleTransitions ?? {},
+      honeypotBans: Number(legacy.honeypotBans) || 0
     };
   }
   return state.guilds[guildId];
@@ -367,7 +368,12 @@ async function handleSecurityMessage(message) {
         console.error("[MOLLY] No pude aplicar el baneo del Honeypot:", error.message);
         return false;
       });
-      await sendConfiguredLog(message.guild, "🚨 Honeypot: " + message.author.tag + " (" + message.author.id + ") escribió en <#" + message.channel.id + ">. Mensaje eliminado: " + (deleted ? "sí" : "no") + ". Baneo: " + (banned ? "aplicado" : "fallido") + ". Historial eliminado: " + deleteDays + " días.");
+      if (banned) {
+        const guildState = getGuildState(message.guild.id);
+        guildState.honeypotBans = (Number(guildState.honeypotBans) || 0) + 1;
+        saveState();
+      }
+      await sendConfiguredLog(message.guild, "🚨 Honeypot: " + message.author.tag + " (" + message.author.id + ") escribió en <#" + message.channel.id + ">. Mensaje eliminado: " + (deleted ? "sí" : "no") + ". Baneo: " + (banned ? "aplicado" : "fallido") + ". Total baneados: " + (Number(getGuildState(message.guild.id).honeypotBans) || 0) + ". Historial eliminado: " + deleteDays + " días.");
     } else {
       await sendConfiguredLog(message.guild, "🚨 Honeypot: " + message.author.tag + " (" + message.author.id + ") escribió en <#" + message.channel.id + ">. Mensaje eliminado: " + (deleted ? "sí" : "no") + ". Acción configurada: solo eliminar.");
     }
@@ -699,6 +705,7 @@ export async function handleDashboardInteraction(interaction) {
     ];
     const embed = new EmbedBuilder().setColor(0xE8A8D8).setTitle("🛡️ Molly · Estado de seguridad")
       .setDescription("**Canal trampa:** " + (trap ? "<#" + trap.id + ">" : "Sin configurar") +
+        "\n**Usuarios baneados por Honeypot:** " + (Number(getGuildState(interaction.guild.id).honeypotBans) || 0) +
         "\n**Acción:** " + (settings.trapAction || "ban") +
         "\n**Historial eliminado:** " + (Number(settings.banDeleteDays) || 0) + " días" +
         "\n**Anti-spam:** " + (settings.antiSpamEnabled === false ? "Desactivado" : "Activado") +
@@ -923,6 +930,8 @@ export async function handleDashboardInteraction(interaction) {
       const timeout=interaction.options.getInteger("timeout_minutos");
       const trapAction=interaction.options.getString("accion_honeypot");
       const deleteDays=interaction.options.getInteger("dias_historial");
+      const previousTrapId = settings.trapChannelId || null;
+      const previousAction = settings.trapAction || "ban";
       if(trap) settings.trapChannelId=trap.id;
       if(anti!==null) settings.antiSpamEnabled=anti;
       if(max!==null) settings.maxMessages=max;
@@ -930,9 +939,13 @@ export async function handleDashboardInteraction(interaction) {
       if(trapAction) settings.trapAction=trapAction;
       if(deleteDays!==null) settings.banDeleteDays=deleteDays;
       saveConfig();
-      await interaction.reply({content:"🛡️ Configuración guardada. Honeypot: "+(settings.trapAction||"ban")+" · historial al banear: "+(settings.banDeleteDays||0)+" días · anti-spam: "+(settings.antiSpamEnabled===false?"desactivado":"activado")+".",ephemeral:true});
+      if (settings.trapChannelId && (settings.trapChannelId !== previousTrapId || ((settings.trapAction || "ban") === "ban" && previousAction !== "ban"))) {
+        const warningChannel = await interaction.guild.channels.fetch(settings.trapChannelId).catch(() => null);
+        if (warningChannel?.isTextBased()) await warningChannel.send("⚠️ **Canal protegido por Honeypot**\\nNo escribas mensajes en este canal. Cualquier miembro que envíe un mensaje aquí será baneado automáticamente.").catch(() => {});
+      }
+      await interaction.reply({content:"🛡️ Configuración guardada. Honeypot: "+(settings.trapAction||"ban")+" · historial al banear: "+(settings.banDeleteDays||0)+" días · usuarios baneados: "+(Number(getGuildState(interaction.guild.id).honeypotBans)||0)+" · anti-spam: "+(settings.antiSpamEnabled===false?"desactivado":"activado")+".",ephemeral:true});
     } else {
-      await interaction.reply({content:"Canal trampa: "+(settings.trapChannelId?"<#"+settings.trapChannelId+">":"sin configurar")+"\nAcción Honeypot: "+(settings.trapAction||"ban")+"\nHistorial eliminado al banear: "+(settings.banDeleteDays||0)+" días\nAnti-spam: "+(settings.antiSpamEnabled===false?"desactivado":"activado")+"\nLímite: "+(settings.maxMessages||6)+" mensajes cada 6 segundos.",ephemeral:true});
+      await interaction.reply({content:"Canal trampa: "+(settings.trapChannelId?"<#"+settings.trapChannelId+">":"sin configurar")+"\nAcción Honeypot: "+(settings.trapAction||"ban")+"\nHistorial eliminado al banear: "+(settings.banDeleteDays||0)+" días\nUsuarios baneados por Honeypot: "+(Number(getGuildState(interaction.guild.id).honeypotBans)||0)+"\nAnti-spam: "+(settings.antiSpamEnabled===false?"desactivado":"activado")+"\nLímite: "+(settings.maxMessages||6)+" mensajes cada 6 segundos.",ephemeral:true});
     }
     return true;
   }
@@ -1278,7 +1291,11 @@ export async function handleDashboardInteraction(interaction) {
       config.thoughts[interaction.guild.id].channelId = channelId;
     } else if (target === "trap") {
       const settings = guildSettings("security", interaction.guild.id);
+      const previousTrapId = settings.trapChannelId || null;
       settings.trapChannelId = channelId;
+      if (previousTrapId !== channelId && (settings.trapAction || "ban") === "ban") {
+        await channel.send("⚠️ **Canal protegido por Honeypot**\\nNo escribas mensajes en este canal. Cualquier miembro que envíe un mensaje aquí será baneado automáticamente.").catch(() => {});
+      }
     } else if (target === "verification_channel") {
       config.verification[interaction.guild.id] ||= {enabled:false,expiresSeconds:300,maxAttempts:5};
       config.verification[interaction.guild.id].channelId = channelId;
