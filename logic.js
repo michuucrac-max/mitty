@@ -7,7 +7,10 @@ import {
     EmbedBuilder,
     ActionRowBuilder,
     ButtonBuilder,
-    ButtonStyle
+    ButtonStyle,
+    ModalBuilder,
+    TextInputBuilder,
+    TextInputStyle
 } from "discord.js";
 
 import fs from "fs";
@@ -24,7 +27,50 @@ import {
 const INTERACTIONS_PATH = "./interactions.json";
 const PROFILE_PATH = "./profile.json";
 const UTILITY_PATH = "./utility.json";
+const embedDrafts = new Map();
 
+
+function buildDraftEmbed(draft) {
+    const embed = new EmbedBuilder().setColor(Number.parseInt((draft.color || "E8A8D8").replace(/^#/, ""), 16) || 0xE8A8D8);
+    embed.setTitle((draft.title || "Tu título").slice(0, 256));
+    if (draft.description) embed.setDescription(draft.description.slice(0, 4096));
+    if (draft.image) embed.setImage(draft.image);
+    return embed;
+}
+function embedBuilderRows(userId) {
+    return [
+        new ActionRowBuilder().addComponents(
+            new ButtonBuilder().setCustomId("molly_embed:" + userId + ":title").setLabel("Título").setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder().setCustomId("molly_embed:" + userId + ":description").setLabel("Descripción").setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder().setCustomId("molly_embed:" + userId + ":color").setLabel("Color").setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder().setCustomId("molly_embed:" + userId + ":image").setLabel("Imagen").setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder().setCustomId("molly_embed:" + userId + ":linkbutton").setLabel("Añadir botón").setStyle(ButtonStyle.Primary)
+        ),
+        new ActionRowBuilder().addComponents(
+            new ButtonBuilder().setCustomId("molly_embed:" + userId + ":preview").setLabel("Vista previa").setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder().setCustomId("molly_embed:" + userId + ":publish").setLabel("Publicar embed").setStyle(ButtonStyle.Success)
+        )
+    ];
+}
+function makeEmbedModal(userId, field) {
+    const modal = new ModalBuilder().setCustomId("molly_embed_modal:" + userId + ":" + field)
+        .setTitle(field === "linkbutton" ? "Añadir botón con enlace" : "Editar " + ({title:"título",description:"descripción",color:"color",image:"imagen"}[field] || field));
+    if (field === "linkbutton") {
+        modal.addComponents(
+            new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("label").setLabel("Texto del botón").setStyle(TextInputStyle.Short).setMaxLength(80).setRequired(true)),
+            new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("url").setLabel("Enlace HTTPS").setStyle(TextInputStyle.Short).setRequired(true))
+        );
+    } else {
+        modal.addComponents(new ActionRowBuilder().addComponents(
+            new TextInputBuilder().setCustomId("value")
+                .setLabel(({title:"Título",description:"Descripción",color:"Color hexadecimal",image:"URL de imagen HTTPS"}[field] || "Contenido"))
+                .setStyle(field === "description" ? TextInputStyle.Paragraph : TextInputStyle.Short)
+                .setRequired(field === "title" || field === "description")
+                .setMaxLength(field === "description" ? 4000 : 500)
+        ));
+    }
+    return modal;
+}
 
 // =========================================================
 // 📄 CARGAR JSON
@@ -1556,71 +1602,42 @@ export async function handleSlashCommand(interaction) {
     }
 
     if (command === "embed") {
-        const subcommand = interaction.options.getSubcommand(false);
-        if (subcommand && subcommand !== "create") {
-            await interaction.reply({ content: "Usa /embed create para abrir el creador de embeds.", ephemeral: true });
+        const subcommand = interaction.options.getSubcommand(false) || "create";
+        if (subcommand === "create") {
+            const draft = { title: "", description: "", color: "E8A8D8", image: "", buttons: [] };
+            embedDrafts.set(user.id, draft);
+            await interaction.reply({
+                content: "🧩 **Creador de embeds de Molly**\nElegí qué querés editar con los botones. La vista previa se actualiza acá mismo; después tocá **Publicar embed**.",
+                embeds: [buildDraftEmbed(draft)],
+                components: embedBuilderRows(user.id),
+                ephemeral: true
+            });
             return true;
         }
-        const title = interaction.options.getString("titulo", true);
+        const messageId = interaction.options.getString("mensaje", true).trim();
+        if (!/^\d{17,20}$/.test(messageId) || !interaction.channel?.isTextBased()) {
+            await interaction.reply({ content: "Pasame el ID de un mensaje válido de este canal.", ephemeral: true });
+            return true;
+        }
+        let targetMessage;
+        try { targetMessage = await interaction.channel.messages.fetch(messageId); }
+        catch { await interaction.reply({ content: "No encontré ese mensaje en este canal.", ephemeral: true }); return true; }
+        if (targetMessage.author.id !== interaction.client.user.id || !targetMessage.embeds.length) {
+            await interaction.reply({ content: "Solo puedo editar o borrar embeds publicados por Molly.", ephemeral: true });
+            return true;
+        }
+        if (subcommand === "delete") {
+            await targetMessage.delete();
+            await interaction.reply({ content: "🗑️ Listo, eliminé el embed.", ephemeral: true });
+            return true;
+        }
+        const title = interaction.options.getString("titulo");
         const description = interaction.options.getString("descripcion");
-        const colorInput = interaction.options.getString("color");
-        const imageInput = interaction.options.getString("imagen");
-        const thumbnailInput = interaction.options.getString("miniatura");
-        const author = interaction.options.getString("autor");
-        const authorIconInput = interaction.options.getString("icono_autor");
-        const footer = interaction.options.getString("pie");
-        const footerIconInput = interaction.options.getString("icono_pie");
-        const linkInput = interaction.options.getString("enlace");
-        const fieldsInput = interaction.options.getString("campos");
-        const timestamp = interaction.options.getBoolean("timestamp") ?? false;
-
-        const parseHttpUrl = value => {
-            if (!value) return null;
-            try {
-                const parsed = new URL(value);
-                return ["http:", "https:"].includes(parsed.protocol) ? parsed.toString() : null;
-            } catch {
-                return null;
-            }
-        };
-        const colorText = (colorInput || "#E8A8D8").replace(/^#/, "");
-        if (!/^[0-9a-fA-F]{6}$/.test(colorText)) {
-            await interaction.reply({ content: "El color debe ser hexadecimal, por ejemplo #E8A8D8.", ephemeral: true });
-            return true;
-        }
-
-        const image = parseHttpUrl(imageInput);
-        const thumbnail = parseHttpUrl(thumbnailInput);
-        const authorIcon = parseHttpUrl(authorIconInput);
-        const footerIcon = parseHttpUrl(footerIconInput);
-        const link = parseHttpUrl(linkInput);
-        if ([imageInput, thumbnailInput, authorIconInput, footerIconInput, linkInput].some(value => value && !parseHttpUrl(value))) {
-            await interaction.reply({ content: "Uno de los enlaces no es válido. Usa una dirección HTTP o HTTPS.", ephemeral: true });
-            return true;
-        }
-
-        const embed = new EmbedBuilder()
-            .setTitle(title.slice(0, 256))
-            .setColor(parseInt(colorText, 16));
-        if (description) embed.setDescription(description.slice(0, 4096));
-        if (link) embed.setURL(link);
-        if (image) embed.setImage(image);
-        if (thumbnail) embed.setThumbnail(thumbnail);
-        if (author) embed.setAuthor({ name: author.slice(0, 256), ...(authorIcon ? { iconURL: authorIcon } : {}) });
-        if (footer) embed.setFooter({ text: footer.slice(0, 2048), ...(footerIcon ? { iconURL: footerIcon } : {}) });
-        if (timestamp) embed.setTimestamp();
-
-        if (fieldsInput) {
-            const fields = fieldsInput.split(/\r?\n/).filter(Boolean).slice(0, 25).map(line => {
-                const [name, ...rest] = line.split("|").map(part => part.trim());
-                const inline = /^(inline|true|sí|si)$/i.test(rest[1] || "");
-                const value = rest[0] || "";
-                return name && value ? { name: name.slice(0, 256), value: value.slice(0, 1024), inline } : null;
-            }).filter(Boolean);
-            if (fields.length) embed.addFields(fields);
-        }
-
-        await interaction.reply({ embeds: [embed] });
+        const edited = EmbedBuilder.from(targetMessage.embeds[0]);
+        if (title !== null) edited.setTitle(title.slice(0, 256));
+        if (description !== null) edited.setDescription(description.slice(0, 4096));
+        await targetMessage.edit({ embeds: [edited] });
+        await interaction.reply({ content: "✏️ Embed actualizado.", ephemeral: true });
         return true;
     }
 
@@ -1687,9 +1704,63 @@ export async function handleSlashCommand(interaction) {
 // 🔘 MANEJAR BOTONES
 // =========================================================
 
+export async function handleEmbedModalSubmit(interaction) {
+    if (!interaction.isModalSubmit() || !interaction.customId.startsWith("molly_embed_modal:")) return false;
+    const [, ownerId, field] = interaction.customId.split(":");
+    if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Este creador no es tuyo.", ephemeral: true }); return true; }
+    const draft = embedDrafts.get(ownerId);
+    if (!draft) { await interaction.reply({ content: "La sesión venció. Abrí /embed create otra vez.", ephemeral: true }); return true; }
+    if (field === "linkbutton") {
+        const label = interaction.fields.getTextInputValue("label").trim();
+        const url = interaction.fields.getTextInputValue("url").trim();
+        try {
+            const parsed = new URL(url);
+            if (parsed.protocol !== "https:" || draft.buttons.length >= 5) throw new Error();
+            draft.buttons.push({ label: label.slice(0, 80), url: parsed.toString() });
+        } catch {
+            await interaction.reply({ content: "El enlace debe ser HTTPS y podés agregar hasta cinco botones.", ephemeral: true });
+            return true;
+        }
+    } else {
+        const value = interaction.fields.getTextInputValue("value").trim();
+        if (field === "title") draft.title = value;
+        if (field === "description") draft.description = value;
+        if (field === "color") {
+            if (!/^#?[0-9a-fA-F]{6}$/.test(value)) { await interaction.reply({ content: "Usá un color hexadecimal de seis caracteres.", ephemeral: true }); return true; }
+            draft.color = value.replace(/^#/, "");
+        }
+        if (field === "image") {
+            try { const parsed = new URL(value); if (!["https:","http:"].includes(parsed.protocol)) throw new Error(); draft.image = parsed.toString(); }
+            catch { await interaction.reply({ content: "La imagen necesita un enlace HTTP o HTTPS válido.", ephemeral: true }); return true; }
+        }
+    }
+    await interaction.update({ content: "🧩 **Creador de embeds de Molly**\nLa vista previa ya está actualizada. Podés seguir editando o publicar.", embeds: [buildDraftEmbed(draft)], components: embedBuilderRows(ownerId) });
+    return true;
+}
+
 export async function handleButton(
     interaction
 ) {
+
+    if (interaction.isButton() && interaction.customId.startsWith("molly_embed:")) {
+        const [, ownerId, action] = interaction.customId.split(":");
+        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Este creador no es tuyo.", ephemeral: true }); return; }
+        const draft = embedDrafts.get(ownerId);
+        if (!draft) { await interaction.reply({ content: "La sesión venció. Abrí /embed create otra vez.", ephemeral: true }); return; }
+        if (["title","description","color","image","linkbutton"].includes(action)) { await interaction.showModal(makeEmbedModal(ownerId, action)); return; }
+        if (action === "preview") { await interaction.reply({ embeds: [buildDraftEmbed(draft)], ephemeral: true }); return; }
+        if (action === "publish") {
+            if (!draft.title && !draft.description) { await interaction.reply({ content: "Agregá al menos un título o una descripción antes de publicar.", ephemeral: true }); return; }
+            const components = [];
+            for (let index = 0; index < draft.buttons.length; index += 5) {
+                components.push(new ActionRowBuilder().addComponents(...draft.buttons.slice(index, index + 5).map(item => new ButtonBuilder().setLabel(item.label).setStyle(ButtonStyle.Link).setURL(item.url))));
+            }
+            await interaction.channel.send({ embeds: [buildDraftEmbed(draft)], components });
+            embedDrafts.delete(ownerId);
+            await interaction.update({ content: "✅ Embed publicado. ¡Quedó listo!", embeds: [], components: [] });
+            return;
+        }
+    }
 
     const parts =
         interaction.customId.split("_");
