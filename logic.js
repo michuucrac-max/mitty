@@ -439,7 +439,7 @@ export function registerInteraction(
 }
 
 // =========================================================
-// 🐾 MITTY • MOTOR UNIVERSAL
+// 🐾 MOLLY • MOTOR UNIVERSAL
 // PARTE 2/3
 // =========================================================
 
@@ -449,7 +449,7 @@ export function registerInteraction(
 // =========================================================
 
 async function getGif(search, interactionName = "") {
-    const token = process.env.GIF_TOKEN;
+    const token = process.env.GIF_TOKEN || process.env.GIPHY_API_KEY;
     if (!token) {
         console.error("[MOLLY] Falta GIF_TOKEN; revisa la variable de entorno del hosting.");
         return null;
@@ -1026,7 +1026,7 @@ async function profile(
 }
 
 // =========================================================
-// 🐾 MITTY • MOTOR UNIVERSAL
+// 🐾 MOLLY • MOTOR UNIVERSAL
 // PARTE 3/3
 // =========================================================
 
@@ -1177,7 +1177,7 @@ async function executeInteraction(
 
             .setCustomId(
                 [
-                    "mitty",
+                    "molly",
                     "interaction",
                     interactionName,
                     message.author.id,
@@ -1379,7 +1379,7 @@ export async function handleSlashCommand(interaction) {
             .map(([name, item]) => `${item.emoji || "🐾"} ` + `/interact ${name}`);
         const embed = new EmbedBuilder()
             .setTitle(utilityConfig.commands?.help?.title || "📖 Molly • Centro de Ayuda")
-            .setDescription("**Comandos principales**\n/help · /profile · /interactions · /ping\n/config · /dashboard · /embed · /security · /bump\n\n**Interacciones**\n" + (enabled.join("\n") || "No hay interacciones activas."))
+            .setDescription("**Comandos principales**\n/help · /profile · /interactions · /ping\n/config · /dashboard · /embed create · /security · /bump\n\n**Interacciones**\n" + (enabled.join("\n") || "No hay interacciones activas."))
             .setColor(0xE8A8D8);
         await interaction.reply({ embeds: [embed], ephemeral: true });
         return true;
@@ -1412,6 +1412,11 @@ export async function handleSlashCommand(interaction) {
     }
 
     if (command === "embed") {
+        const subcommand = interaction.options.getSubcommand(false);
+        if (subcommand && subcommand !== "create") {
+            await interaction.reply({ content: "Usa /embed create para abrir el creador de embeds.", ephemeral: true });
+            return true;
+        }
         const title = interaction.options.getString("titulo", true);
         const description = interaction.options.getString("descripcion");
         const colorInput = interaction.options.getString("color");
@@ -1547,7 +1552,7 @@ export async function handleButton(
 
 
     // =====================================================
-    // 🔎 COMPROBAR BOTÓN MITTY
+    // 🔎 COMPROBAR BOTÓN MOLLY
     // =====================================================
 
     if (
