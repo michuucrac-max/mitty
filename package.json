@@ -1,7 +1,7 @@
 {
   "name": "molly",
-  "version": "0.9.0",
-  "description": "Molly — Bot kawaii con IA, AutoMod, comunidad y economía interactiva",
+  "version": "0.10.0",
+  "description": "Molly — Bot kawaii con IA, comunidad y economía interactiva",
   "main": "index.js",
   "type": "module",
   "scripts": {
