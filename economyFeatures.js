@@ -27,7 +27,8 @@ const defaultItems={
 };
 function read(file,fallback){try{return {...fallback,...JSON.parse(fs.readFileSync(file,"utf8"))};}catch{return structuredClone(fallback);}}
 let state=read(STATE_PATH,defaults),config=read(CONFIG_PATH,defaultConfig),items=read(ITEMS_PATH,defaultItems);
-function save(){const tmp=STATE_PATH+".tmp";fs.writeFileSync(tmp,JSON.stringify(state,null,2));fs.renameSync(tmp,STATE_PATH);}\nfunction saveConfig(){const tmp=CONFIG_PATH+".tmp";fs.writeFileSync(tmp,JSON.stringify(config,null,2));fs.renameSync(tmp,CONFIG_PATH);}
+function save(){const tmp=STATE_PATH+".tmp";fs.writeFileSync(tmp,JSON.stringify(state,null,2));fs.renameSync(tmp,STATE_PATH);}
+function saveConfig(){const tmp=CONFIG_PATH+".tmp";fs.writeFileSync(tmp,JSON.stringify(config,null,2));fs.renameSync(tmp,CONFIG_PATH);}
 function guild(g){state.guilds[g]||={users:{},marketChannelId:null,market:null,lastMarketCheck:0};return state.guilds[g];}
 function user(g,u){const d=guild(g);d.users[u]||={coins:350,inventory:{},cooldowns:{},dailyAt:0,stats:{jobs:0,mined:0,fished:0,gathered:0,crimes:0,sold:0,dailyClaims:0}};const x=d.users[u];x.coins=Number.isFinite(Number(x.coins))?Number(x.coins):350;x.inventory||={};x.cooldowns||={};x.dailyAt=Number(x.dailyAt)||0;x.stats||={};x.stats.jobs??=0;x.stats.mined??=0;x.stats.fished??=0;x.stats.gathered??=0;x.stats.crimes??=0;x.stats.sold??=0;x.stats.dailyClaims??=0;return x;}
 const fmt=n=>Number(n).toLocaleString("es-CO");
