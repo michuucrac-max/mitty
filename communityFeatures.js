@@ -168,6 +168,20 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     );
     return [categorySelect, commandSelect, toggle];
   }
+  if (category === "general") {
+    const targetRow=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_general_target")
+      .setPlaceholder("2 · Ajustes generales").addOptions([{label:"Chat Revival",value:"revival",description:"Aviso por inactividad y rol de notificación"},{label:"Recordatorio de Bump",value:"bump",description:"Tiempo y mensaje del recordatorio"}]));
+    if(target==="revival"){
+      const roleRow=new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_general_role:revival").setPlaceholder("3 · Rol que recibirá el aviso"));
+      const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_general_edit:revival").setLabel("Editar intervalo y mensaje").setStyle(ButtonStyle.Primary));
+      return [categorySelect,commandSelect,targetRow,roleRow,editRow,toggles];
+    }
+    if(target==="bump"){
+      const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_general_edit:bump").setLabel("Editar recordatorio").setStyle(ButtonStyle.Primary));
+      return [categorySelect,commandSelect,targetRow,editRow,toggles];
+    }
+    return [categorySelect,commandSelect,targetRow,toggles];
+  }
   if (category === "economy") {
     return [categorySelect,new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
       .setCustomId("econ_dash_target").setPlaceholder("2 · Configurar economía")
@@ -1334,6 +1348,37 @@ export async function handleDashboardInteraction(interaction) {
     await interaction.reply({ content: "No tienes permiso para modificar este panel.", ephemeral: true });
     return true;
   }
+
+  if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_general_target") {
+    const target=interaction.values[0];
+    await interaction.update({embeds:[dashboardEmbed("general",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"general",target)});return true;
+  }
+  if (interaction.isRoleSelectMenu() && interaction.customId === "molly_dash_general_role:revival") {
+    const role=await interaction.guild.roles.fetch(interaction.values[0]).catch(()=>null),bot=interaction.guild.members.me;
+    if(!role||role.managed||role.id===interaction.guild.id||!bot||role.position>=bot.roles.highest.position){await interaction.reply({content:"Selecciona un rol válido que Molly pueda mencionar.",ephemeral:true});return true;}
+    config.chatRevival.roleId=role.id;saveConfig();
+    await interaction.update({embeds:[dashboardEmbed("general",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"general","revival")});return true;
+  }
+  if (interaction.isButton() && interaction.customId.startsWith("molly_dash_general_edit:")) {
+    const target=interaction.customId.split(":")[1],modal=new ModalBuilder().setCustomId("molly_dash_general_save:"+target).setTitle(target==="revival"?"Editar Chat Revival":"Editar recordatorio de Bump");
+    const add=(id,label,value,max,style=TextInputStyle.Short)=>{const input=new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(true).setMaxLength(max);if(value!==undefined&&value!==null&&String(value)!=="")input.setValue(String(value).slice(0,max));return new ActionRowBuilder().addComponents(input);};
+    if(target==="revival")modal.addComponents(add("minutes","Minutos de inactividad (15 a 1440)",config.chatRevival.inactiveMinutes||90,4),add("message","Mensaje (admite {server}, {role}, {memberCount})",config.chatRevival.message||"",1800,TextInputStyle.Paragraph));
+    else if(target==="bump")modal.addComponents(add("minutes","Minutos tras el bump (30 a 1440)",config.bump.reminderMinutes||120,4),add("message","Mensaje del recordatorio",config.bump.message||"",1800,TextInputStyle.Paragraph),add("bot","ID del bot de bump",config.bump.botId||"",20));
+    else {await interaction.reply({content:"Ajuste desconocido.",ephemeral:true});return true;}
+    await interaction.showModal(modal);return true;
+  }
+  if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_dash_general_save:")) {
+    const target=interaction.customId.split(":")[1],minutes=Number(interaction.fields.getTextInputValue("minutes")),message=interaction.fields.getTextInputValue("message").trim();
+    if(!Number.isInteger(minutes)||(target==="revival"?(minutes<15||minutes>1440):(minutes<30||minutes>1440))||!message){await interaction.reply({content:"Revisa el intervalo y el mensaje.",ephemeral:true});return true;}
+    if(target==="revival"){config.chatRevival.inactiveMinutes=minutes;config.chatRevival.message=message.slice(0,1800);}
+    else if(target==="bump"){
+      const bot=interaction.fields.getTextInputValue("bot").trim();
+      if(!/^\\d{17,20}$/.test(bot)){await interaction.reply({content:"El ID del bot de bump debe tener entre 17 y 20 dígitos.",ephemeral:true});return true;}
+      config.bump.reminderMinutes=minutes;config.bump.message=message.slice(0,1800);config.bump.botId=bot;
+    }else{await interaction.reply({content:"Ajuste desconocido.",ephemeral:true});return true;}
+    saveConfig();await interaction.reply({content:"✅ Configuración guardada.",ephemeral:true});return true;
+  }
+
   if (interaction.isButton() && interaction.customId.startsWith("molly_dash_edit_message:")) {
     const target=interaction.customId.split(":")[1];
     const modal=new ModalBuilder().setCustomId("molly_dash_message:"+target).setTitle("Editar configuración de Molly");
