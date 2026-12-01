@@ -154,10 +154,20 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       new ButtonBuilder().setCustomId("molly_dash_edit_message:"+target).setLabel(["multiplier","thoughts","antiSpam"].includes(target)?"Editar ajustes":"Editar mensaje y embed").setStyle(ButtonStyle.Primary).setDisabled(!canEditMessage)
     );
     if (category === "security") {
-      const roleRow = new ActionRowBuilder().addComponents(
-        new RoleSelectMenuBuilder().setCustomId("molly_dash_role:"+({verification_role:"verification",tagrole_role:"tagrole"}[target]||"tagrole")).setPlaceholder("5 · Selecciona el rol").setDisabled(!["verification_role","tagrole_role"].includes(target))
-      );
-      return [categorySelect, commandSelect, targetRow, channelRow, roleRow];
+      if (target === "antiSpam") return [categorySelect, commandSelect, targetRow, channelRow, editRow];
+      if (target === "verification_channel" || target === "verification_role") {
+        const toggleRow = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setCustomId("molly_dash_toggle:verification").setLabel(`CAPTCHA: ${config.verification?.[guildId]?.enabled ? "ON" : "OFF"}`).setStyle(config.verification?.[guildId]?.enabled ? ButtonStyle.Success : ButtonStyle.Danger)
+        );
+        const roleRow = new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_role:verification").setPlaceholder("5 · Selecciona el rol").setDisabled(target!=="verification_role"));
+        return [categorySelect, commandSelect, targetRow, channelRow, target==="verification_role"?roleRow:toggleRow];
+      }
+      if (target === "tagrole_role") {
+        const roleRow = new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_role:tagrole").setPlaceholder("5 · Selecciona el rol"));
+        const disableRow = new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_toggle:tagroleDisable").setLabel("Desactivar rol por etiqueta").setStyle(ButtonStyle.Danger));
+        return [categorySelect, commandSelect, targetRow, channelRow, roleRow];
+      }
+      return [categorySelect, commandSelect, targetRow, channelRow, editRow];
     }
     return [categorySelect, commandSelect, targetRow, channelRow, editRow];
   }
@@ -1125,6 +1135,12 @@ export async function handleDashboardInteraction(interaction) {
     const feature = interaction.customId.split(":")[1];
     if (feature === "revival") config.chatRevival.enabled = !config.chatRevival.enabled;
     if (feature === "bump") config.bump.enabled = !config.bump.enabled;
+    if (feature === "tagroleDisable") {
+      delete config.serverTagRoles[interaction.guild.id];
+      saveConfig();
+      await interaction.update({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","tagrole_role")});
+      return true;
+    }
     if (feature === "verification") {
       const settings = config.verification?.[interaction.guild.id];
       if (!settings?.channelId || !settings?.roleId) {
