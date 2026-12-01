@@ -35,6 +35,7 @@ import { handleEconomyPrefix, handleEconomySlash, handleEconomyComponent, startE
 
 import {
     registerDashboard,
+    isSlashCommandEnabled,
     startCommunityFeatures,
     handleCommunityMessage,
     handleBumpMessage,
@@ -468,6 +469,11 @@ client.on(
     async interaction => {
 
         try {
+            if (interaction.isChatInputCommand() && interaction.commandName !== "dashboard" &&
+                !isSlashCommandEnabled(interaction.guildId, interaction.commandName)) {
+                await interaction.reply({ content: "⚙️ Este comando está desactivado en este servidor. Un administrador puede activarlo desde /dashboard.", ephemeral: true });
+                return;
+            }
             const embedModalHandled = await handleEmbedModalSubmit(interaction);
             if (embedModalHandled) return;
             const verificationHandled = await handleVerificationInteraction(interaction);
