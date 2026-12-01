@@ -53,7 +53,7 @@ function applyInteractionPlaceholders(template, guild, channel, member, target) 
 
 const HELP_PAGES = [
 {title:"Inicio y perfiles",description:"**/help** — Abre esta guía. Elegí una sección y avanzá o retrocedé con las flechas.\n**/dashboard** — Abre el panel privado de configuración; requiere Gestionar servidor.\n**/profile [usuario]** — Muestra el perfil público por categorías: Resumen, Interacciones, Multimedia, Actividad y Economía. Incluye biografía, estado y seguidores.\n**/profile-customize** — Edita la biografía, estado, color, avatar y banner de tu perfil público.\n**/interactions [usuario]** — Consulta las interacciones dadas y recibidas.\n**/ping** — Comprueba la latencia de Molly y de Discord.\n**/invite [permisos]** — Genera un enlace para invitar a Molly; elegí permisos recomendados o administrador.\n**/imageurl [archivo]** — Devuelve el enlace directo de una imagen adjunta."},
-{title:"Interacciones y multimedia",description:"**/interact accion usuario** — Ejecuta una interacción con otro miembro. Elegí una acción disponible y después el usuario objetivo.\n**/interactions** — Muestra estadísticas de interacciones.\n**/voice join** — Hace que Molly se una a tu canal de voz. No reproduce audio.\n**/voice leave** — Hace que Molly salga del canal de voz.\n**/placeholders** — Lista las variables que pueden usarse en mensajes automáticos.\n\nLas interacciones con GIF necesitan que el hosting tenga configurada la variable GIF_TOKEN."},
+{title:"Interacciones y multimedia",description:"**/interact accion usuario** — Ejecuta una interacción y muestra los contadores sincronizados de quien la dio y quien la recibió. Los antiguos comandos directos `m;hug`, `m;kiss`, etc. fueron retirados.\n**/interactions** — Muestra estadísticas de interacciones.\n**/voice join** — Hace que Molly se una a tu canal de voz. No reproduce audio.\n**/voice leave** — Hace que Molly salga del canal de voz.\n**/placeholders** — Lista las variables que pueden usarse en mensajes automáticos.\n\nLas interacciones con GIF necesitan que el hosting tenga configurada la variable GIF_TOKEN."},
 {title:"Experiencia y niveles",description:"**/leaderboard** — Muestra la clasificación de XP del servidor.\n**/rankup set** — Configura el canal y el mensaje que se publica al subir de nivel. Admite texto o embed.\n**/rankup disable** — Desactiva los anuncios de nivel sin borrar las recompensas.\n**/rankup reward-add** — Entrega un rol al alcanzar un nivel.\n**/rankup reward-remove** — Quita una recompensa de nivel.\n**/rankup multiplier** — Activa un multiplicador de XP temporal de x1 a x10.\n**/rankup multiplier-off** — Vuelve a XP x1.\n**/rankup recover** — Recupera niveles leyendo los anuncios del bot anterior en un canal.\n\nTambién podés consultar tu nivel con m;rank y el ranking con m;top."},
 {title:"Comunidad y mensajes automáticos",description:"**/community set** — Configura canales y mensajes de bienvenida, despedida, boosts y registros. Desde /dashboard → Comunidad también podés elegir embeds guardados con una lista. Podés usar texto o título y descripción de embed. Para mencionar un rol, elegilo en /dashboard → Comunidad y escribí {role} o @(rol).\n**/community status** — Muestra la configuración actual.\n**/community thoughts** — Configura los consejos aleatorios de Molly.\n**/alliance add** — Guarda una alianza con nombre, invitación HTTPS, descripción y un rol opcional para mencionar con {role} o @(rol).\n**/alliance remove** — Elimina una alianza por su nombre.\n**/alliance list** — Muestra las alianzas guardadas.\n**/alliance announce** — Publica una alianza en un canal.\n**/giveaway start** — Publica un sorteo con premio, duración y cantidad de ganadores.\n**/giveaway end** — Finaliza un sorteo usando el ID del mensaje.\n\nPara configurar todo de forma visual, abrí /dashboard → Comunidad."},
 {title:"Seguridad y administración",description:"**/verification setup** — Configura el canal y los roles del CAPTCHA.\n**/verification disable** — Desactiva la verificación.\n**/verification status** — Consulta su estado.\n**/security** — Consulta Honeypot, anti-spam y permisos del canal protegido.\n**/molly-customize** — Cambia el nombre, avatar o banner de Molly solo en este servidor.\n**/security-config set** — Configura anti-spam y canal trampa.\n**/tagrole set** — Elige el rol que se asigna a miembros con la etiqueta del servidor activa.\n**/tagrole disable** — Desactiva esa asignación automática.\n**/ban usuario [motivo]** — Banea a un miembro.\n**/unban usuario_id [motivo]** — Retira un baneo.\n**/interactionrole add** — Vincula una reacción de un mensaje con un rol.\n**/interactionrole remove** — Elimina esa vinculación.\n**/interactionrole list** — Lista las reglas configuradas.\n**/embed create** — Abre el creador visual de embeds. Usa **Guardar plantilla** para conservarlo y reutilizarlo desde /dashboard → Comunidad.\n**/embed edit mensaje** — Edita un embed publicado por Molly usando el ID del mensaje.\n**/embed delete mensaje** — Elimina un embed publicado por Molly.\n**/autoreact add** — Vincula una palabra o frase con un emoji automático.\n**/autoreact remove** — Elimina una autorreacción.\n**/autoreact list** — Lista las autorreacciones guardadas.\n**/security-config status** — Consulta los ajustes de seguridad.\n**/bump** — Consulta el estado del recordatorio de bump.\n**/updates subscribe** — Recibe novedades de Molly por mensaje privado.\n**/updates unsubscribe** — Cancela la suscripción a las novedades.\n**/updates publish** — Publica el borrador pendiente; solo los dos usuarios autorizados pueden usarlo.\n\nLos comandos administrativos requieren los permisos correspondientes."},
@@ -527,7 +527,19 @@ export function registerInteraction(
     targetProfile.gifs.received++;
 
 
-    saveProfiles();}
+    saveProfiles();
+}
+
+function interactionCounterFields(actorId, targetId, interactionName, actorName, targetName) {
+    const actor = ensureProfile(actorId);
+    const target = ensureProfile(targetId);
+    const given = Number(actor.interactions?.given?.[interactionName]) || 0;
+    const received = Number(target.interactions?.received?.[interactionName]) || 0;
+    return [
+        { name: "📤 " + actorName + " ha dado", value: "**" + given + "** " + interactionName, inline: true },
+        { name: "📥 " + targetName + " ha recibido", value: "**" + received + "** " + interactionName, inline: true }
+    ];
+}
 
 // XP por servidor: evita que los niveles se mezclen entre comunidades.
 let rankupCallback = null;
@@ -1213,7 +1225,7 @@ async function executeInteraction(
             .setDescription(
                 `${config.emoji || "🐾"} **${message.author.username}** ${actionText} **${target.username}**`
             )
-
+            .addFields(interactionCounterFields(message.author.id, target.id, interactionName, message.author.username, target.username))
             .setImage(gif);
 
 
@@ -1454,41 +1466,11 @@ export async function handleCommand(
     }
 
 
-    // =====================================================
-    // 🐾 BUSCAR INTERACCIÓN
-    // =====================================================
-
-    const interaction =
-        findInteraction(
-            normalized
-        );
-
-
-    if (!interaction) {
+    // Los antiguos comandos directos (m;hug, m;kiss, etc.) ya no se ejecutan.
+    if (findInteraction(normalized)) {
+        await message.reply("🐾 Los comandos directos de interacción fueron retirados. Usa **/interact** para realizar una acción y actualizar los contadores.");
         return;
     }
-
-
-    // =====================================================
-    // 🎯 OBTENER OBJETIVO
-    // =====================================================
-
-    const target =
-        await getTargetFromReply(
-            message
-        );
-
-
-    // =====================================================
-    // 🐾 EJECUTAR
-    // =====================================================
-
-    await executeInteraction(
-        message,
-        interaction.name,
-        interaction.config,
-        target
-    );
 }
 
 
@@ -1685,6 +1667,7 @@ export async function handleSlashCommand(interaction) {
         registerInteraction(user.id, found.name, target.id);
         const embed = new EmbedBuilder()
             .setDescription(`${found.config.emoji || "🐾"} **${user.username}** ${applyInteractionPlaceholders(found.config.texts?.action || "interactuó con", interaction.guild, interaction.channel, user, target)} **${target.username}**`)
+            .addFields(interactionCounterFields(user.id, target.id, found.name, user.username, target.username))
             .setImage(gif);
         const button = new ButtonBuilder()
             .setCustomId(["molly","interaction",found.name,user.id,target.id,Date.now()].join("_"))
@@ -1972,7 +1955,7 @@ export async function handleButton(
             .setDescription(
                 `${config.emoji || "🐾"} **${interaction.user.username}** ${returnText} **<@${authorId}>**`
             )
-
+            .addFields(interactionCounterFields(interaction.user.id, authorId, interactionName, interaction.user.username, "usuario original"))
             .setImage(gif);
 
 
