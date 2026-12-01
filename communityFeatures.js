@@ -263,7 +263,7 @@ async function refreshHoneypotNotice(guild, settings) {
   if (!settings?.trapNoticeChannelId || !settings?.trapNoticeMessageId) return;
   const channel = await guild.channels.fetch(settings.trapNoticeChannelId).catch(() => null);
   const notice = channel?.messages ? await channel.messages.fetch(settings.trapNoticeMessageId).catch(() => null) : null;
-  if (!notice) return;
+  if (!notice) { await publishHoneypotNotice(guild, settings); return; }
   const count = Number(getGuildState(guild.id).honeypotBans) || 0;
   const embed = notice.embeds?.[0]
     ? EmbedBuilder.from(notice.embeds[0]).setFields({ name: "Usuarios baneados", value: String(count), inline: true })
