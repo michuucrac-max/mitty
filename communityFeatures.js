@@ -51,15 +51,16 @@ function dashboardEmbed(section = "general") {
   return new EmbedBuilder().setTitle(`🐾 Mitty • ${title}`).setDescription(description).setColor(common.color).setFooter(common.footer);
 }
 function dashboardRows() {
-  const nav = new ActionRowBuilder().addComponents(
-    ...[["general","General"],["revival","Chat Revival"],["bump","Bump"],["interactions","Interactions"],["security","Security"],["appearance","Appearance"]]
-      .map(([key,label]) => new ButtonBuilder().setCustomId(`mitty_dash_page:${key}`).setLabel(label).setStyle(ButtonStyle.Secondary))
-  );
+  const pages = [["general","General"],["revival","Chat Revival"],["bump","Bump"],["interactions","Interactions"],["security","Security"],["appearance","Appearance"]];
+  const navRows = [
+    new ActionRowBuilder().addComponents(...pages.slice(0, 5).map(([key,label]) => new ButtonBuilder().setCustomId(`mitty_dash_page:${key}`).setLabel(label).setStyle(ButtonStyle.Secondary))),
+    new ActionRowBuilder().addComponents(...pages.slice(5).map(([key,label]) => new ButtonBuilder().setCustomId(`mitty_dash_page:${key}`).setLabel(label).setStyle(ButtonStyle.Secondary)))
+  ];
   const toggles = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("mitty_dash_toggle:revival").setLabel(`Chat Revival: ${config.chatRevival.enabled ? "ON" : "OFF"}`).setStyle(config.chatRevival.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
     new ButtonBuilder().setCustomId("mitty_dash_toggle:bump").setLabel(`Bump: ${config.bump.enabled ? "ON" : "OFF"}`).setStyle(config.bump.enabled ? ButtonStyle.Success : ButtonStyle.Danger)
   );
-  return [nav, toggles];
+  return [...navRows, toggles];
 }
 
 export async function registerDashboard(client) {
@@ -84,20 +85,24 @@ export async function registerDashboard(client) {
 export function startCommunityFeatures(client) {
   if (revivalInterval) clearInterval(revivalInterval);
   revivalInterval = setInterval(async () => {
-    if (!config.chatRevival.enabled || !state.lastActivityAt || !state.lastActivityChannelId) return;
-    const activityAt = Number(state.lastActivityAt);
-    const dueAt = activityAt + config.chatRevival.inactiveMinutes * 60_000;
-    if (Date.now() < dueAt || state.revivalSentForActivityAt === activityAt) return;
-    try {
-      const channel = await client.channels.fetch(state.lastActivityChannelId);
-      if (!channel?.isTextBased()) return;
-      await channel.send({
-        content: config.chatRevival.message.replace("{role}", `<@&${config.chatRevival.roleId}>`),
-        allowedMentions: { roles: [config.chatRevival.roleId] }
-      });
-      state.revivalSentForActivityAt = activityAt;
-      saveState();
-    } catch (error) { console.error("[MITTY] Error enviando Chat Revival:", error); }
+    if (config.chatRevival.enabled && state.lastActivityAt && state.lastActivityChannelId) {
+      const activityAt = Number(state.lastActivityAt);
+      const dueAt = activityAt + config.chatRevival.inactiveMinutes * 60_000;
+      if (Date.now() >= dueAt && state.revivalSentForActivityAt !== activityAt) {
+        try {
+          const channel = await client.channels.fetch(state.lastActivityChannelId);
+          if (channel?.isTextBased()) {
+            await channel.send({
+              content: config.chatRevival.message.replace("{role}", `<@&${config.chatRevival.roleId}>`),
+              allowedMentions: { roles: [config.chatRevival.roleId] }
+            });
+            state.revivalSentForActivityAt = activityAt;
+            saveState();
+          }
+        } catch (error) { console.error("[MITTY] Error enviando Chat Revival:", error); }
+      }
+    }
+    await checkBumpReminder(client);
   }, 30_000);
 }
 
