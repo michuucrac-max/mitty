@@ -687,7 +687,7 @@ export async function handleDashboardInteraction(interaction) {
     } else if(action==="recover"){
       const channel=interaction.options.getChannel("canal",true),messages=await channel.messages.fetch({limit:100}).catch(()=>null);
       if(!messages){await interaction.reply({content:"No pude leer ese canal. Revisa permisos.",ephemeral:true});return true;}
-      let imported=0;
+      const imports=new Map();
       for(const oldMessage of messages.values()){
         if(!oldMessage.author.bot)continue;
         const text=[oldMessage.content,...oldMessage.embeds.map(e=>[e.title,e.description,...(e.fields||[]).map(x=>x.value)].join(" "))].join(" ");
@@ -695,11 +695,22 @@ export async function handleDashboardInteraction(interaction) {
         let target=oldMessage.mentions.users.first();
         if(!target&&oldMessage.reference?.messageId){const replied=await oldMessage.channel.messages.fetch(oldMessage.reference.messageId).catch(()=>null);target=replied?.author?.bot?null:replied?.author||null;}
         if(!target){const id=text.match(/<@!?(\d{17,20})>|\b(\d{17,20})\b/),userId=id?.[1]||id?.[2];if(userId)target=await interaction.client.users.fetch(userId).catch(()=>null);}
-        if(target&&!target.bot){setGuildLevel(guildId,target.id,Number(match[1]));imported++;}
+        if(target&&!target.bot){const level=Number(match[1]);imports.set(target.id,Math.max(imports.get(target.id)||0,level));}
+      }
+      let imported=0;
+      for(const [userId,level] of imports){
+        setGuildLevel(guildId,userId,level);imported++;
+        const member=await interaction.guild.members.fetch(userId).catch(()=>null),bot=interaction.guild.members.me;
+        if(member&&bot){
+          for(const reward of (config.rankRewards?.[guildId]||[]).filter(x=>Number(x.level)<=level)){
+            const role=await interaction.guild.roles.fetch(reward.roleId).catch(()=>null);
+            if(role&&!role.managed&&role.position<bot.roles.highest.position&&!member.roles.cache.has(role.id))await member.roles.add(role,"Recompensa por nivel importado").catch(()=>{});
+          }
+        }
       }
       config.rankupRecovery ||= {};config.rankupRecovery[guildId]={channelId:channel.id,lastImportedAt:Date.now()};saveConfig();
-      await interaction.reply({content:"Importación terminada: **"+imported+"** niveles recuperados. Se revisaron hasta 100 mensajes del bot anterior.",ephemeral:true});
-    }
+      await interaction.reply({content:"Importación terminada: **"+imported+"** usuarios actualizados. Se revisaron hasta 100 mensajes del bot anterior y se conservó el nivel más alto de cada persona.",ephemeral:true});
+
     return true;
   }
   if (interaction.isChatInputCommand() && interaction.commandName === "alliance") {
