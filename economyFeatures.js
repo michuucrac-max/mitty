@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, StringSelectMenuBuilder, SlashCommandBuilder, PermissionFlagsBits } from "discord.js";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, StringSelectMenuBuilder, SlashCommandBuilder, PermissionFlagsBits, ChannelSelectMenuBuilder, ChannelType } from "discord.js";
 
 const STATE_PATH=path.resolve("./economy-state.json");
 const ITEMS_PATH=path.resolve("./economy-items.json");
@@ -27,7 +27,7 @@ const defaultItems={
 };
 function read(file,fallback){try{return {...fallback,...JSON.parse(fs.readFileSync(file,"utf8"))};}catch{return structuredClone(fallback);}}
 let state=read(STATE_PATH,defaults),config=read(CONFIG_PATH,defaultConfig),items=read(ITEMS_PATH,defaultItems);
-function save(){const tmp=STATE_PATH+".tmp";fs.writeFileSync(tmp,JSON.stringify(state,null,2));fs.renameSync(tmp,STATE_PATH);}
+function save(){const tmp=STATE_PATH+".tmp";fs.writeFileSync(tmp,JSON.stringify(state,null,2));fs.renameSync(tmp,STATE_PATH);}\nfunction saveConfig(){const tmp=CONFIG_PATH+".tmp";fs.writeFileSync(tmp,JSON.stringify(config,null,2));fs.renameSync(tmp,CONFIG_PATH);}
 function guild(g){state.guilds[g]||={users:{},marketChannelId:null,market:null,lastMarketCheck:0};return state.guilds[g];}
 function user(g,u){const d=guild(g);d.users[u]||={coins:350,inventory:{},cooldowns:{},dailyAt:0,stats:{jobs:0,mined:0,fished:0,gathered:0,crimes:0,sold:0,dailyClaims:0}};const x=d.users[u];x.coins=Number.isFinite(Number(x.coins))?Number(x.coins):350;x.inventory||={};x.cooldowns||={};x.dailyAt=Number(x.dailyAt)||0;x.stats||={};x.stats.jobs??=0;x.stats.mined??=0;x.stats.fished??=0;x.stats.gathered??=0;x.stats.crimes??=0;x.stats.sold??=0;x.stats.dailyClaims??=0;return x;}
 const fmt=n=>Number(n).toLocaleString("es-CO");
@@ -127,6 +127,35 @@ export async function handleEconomyPrefix(message,command,args=[]){
  }
  save();return true;
 }
+
+export async function handleEconomyDashboardInteraction(i){
+ if(!i.customId?.startsWith("econ_dash_"))return false;
+ if(!i.guild||!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)){
+  await i.reply({content:"Necesitas Gestionar servidor para configurar la economía.",ephemeral:true});return true;
+ }
+ const d=guild(i.guild.id);
+ if(i.isStringSelectMenu()&&i.customId==="econ_dash_target"){
+  const target=i.values[0];
+  const embed= new EmbedBuilder().setColor(0xE8A8D8).setTitle("🪙 Molly • Economía")
+   .setDescription("**Mercado nocturno:** "+(config.market?.enabled?"Activado":"Desactivado")+"\n**Canal de anuncios:** "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Sin configurar")+"\n**Horario:** puede aparecer entre las 20:00 y las 05:00 (hora de Colombia).");
+  const rows=[];
+  if(target==="market_channel")rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("econ_dash_channel").setPlaceholder("Selecciona el canal de anuncios").setChannelTypes(ChannelType.GuildText)));
+  rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market?.enabled?"Desactivar mercado":"Activar mercado").setStyle(config.market?.enabled?ButtonStyle.Danger:ButtonStyle.Success)));
+  await i.update({embeds:[embed],components:rows});return true;
+ }
+ if(i.isChannelSelectMenu()&&i.customId==="econ_dash_channel"){
+  const ch=await i.guild.channels.fetch(i.values[0]).catch(()=>null);
+  if(!ch?.isTextBased()||ch.type!==ChannelType.GuildText){await i.reply({content:"Selecciona un canal de texto válido.",ephemeral:true});return true;}
+  d.marketChannelId=ch.id;save();
+  await i.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🪙 Molly • Economía").setDescription("Canal del mercado nocturno: "+ch+"\nMercado: "+(config.market?.enabled?"Activado":"Desactivado"))],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market?.enabled?"Desactivar mercado":"Activar mercado").setStyle(config.market?.enabled?ButtonStyle.Danger:ButtonStyle.Success))]});return true;
+ }
+ if(i.isButton()&&i.customId==="econ_dash_toggle_market"){
+  config.market ||= {...defaultConfig.market};config.market.enabled=!config.market.enabled;saveConfig();
+  await i.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🪙 Molly • Economía").setDescription("Mercado nocturno: **"+(config.market.enabled?"Activado":"Desactivado")+"**\nCanal: "+(d.marketChannelId?"<#"+d.marketChannelId+">":"Sin configurar"))],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("econ_dash_toggle_market").setLabel(config.market.enabled?"Desactivar mercado":"Activar mercado").setStyle(config.market.enabled?ButtonStyle.Danger:ButtonStyle.Success))]});return true;
+ }
+ return false;
+}
+
 export async function handleEconomyComponent(i){
  if(!i.customId?.startsWith("econ:"))return false;
  const [,uid,action,value]=i.customId.split(":");
