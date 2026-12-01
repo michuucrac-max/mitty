@@ -358,7 +358,6 @@ async function handleSecurityMessage(message) {
   if (settings.trapChannelId === message.channel.id) {
     const deleteDays = Math.max(0, Math.min(7, Number(settings.banDeleteDays) || 0));
     const action = settings.trapAction || "ban";
-    const member = await message.guild.members.fetch(message.author.id).catch(() => null);
     const deleted = await message.delete().then(() => true).catch(() => false);
     if (action === "ban") {
       const banned = await message.guild.members.ban(message.author.id, {
