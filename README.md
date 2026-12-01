@@ -116,6 +116,31 @@ No borres estos archivos mientras el bot esté funcionando. Si vas a modificar d
 
 **Persistencia:** los archivos JSON se guardan en el entorno donde se ejecuta Molly. Si el hosting utiliza almacenamiento efímero, configurá un volumen persistente o una estrategia de copias de seguridad. La sincronización de perfiles con GitHub no implica que todos los archivos de la economía y la comunidad se sincronicen automáticamente.
 
+## 📨 Mensajes automáticos y placeholders
+
+Desde `/dashboard → Comunidad` podés elegir por separado los canales de bienvenida, despedida, boosts y registros. También podés seleccionar un rol para cada evento y editar el mensaje como texto o como embed.
+
+En el texto, título y descripción del embed podés usar estas variables:
+
+| Placeholder | Qué muestra |
+| --- | --- |
+| `{server}` | Nombre del servidor. |
+| `{member}` o `{user}` | Mención del miembro relacionado. |
+| `{username}` | Nombre de usuario. |
+| `{userId}` | ID del miembro. |
+| `{role}` o `@(rol)` | Mención del rol elegido en el dashboard. |
+| `{memberCount}` | Cantidad de miembros. |
+| `{channel}` | Canal donde se publica el mensaje. |
+| `{date}` y `{time}` | Fecha y hora actuales. |
+
+Ejemplo de bienvenida:
+
+```text
+¡Bienvenido/a {member} a {server}! {role}
+```
+
+Para las alianzas, la descripción también admite `{alliance}` y `{allianceLink}`. Al crear una alianza desde el dashboard, podés indicar opcionalmente el ID del rol que se mencionará con `{role}` o `@(rol)`.
+
 ## 🌐 Comprobación de estado
 
 Molly incluye dos rutas HTTP:
