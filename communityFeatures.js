@@ -119,8 +119,8 @@ function dashboardEmbed(section = "general", guildId = null) {
 function dashboardRows(guildId = null, category = "general", target = "welcome") {
   const groups = {
     general: [["help","/help"],["profile","/profile"],["interactions","/interactions"],["ping","/ping"],["invite","/invite"]],
-    xp: [["rankup","/rankup"],["rewards","/rankup reward-add"],["multiplier","/rankup multiplier"],["recover","/rankup recover"],["leaderboard","/leaderboard"],["daily","m;daily"],["rank","m;rank"],["afk","m;afk"],["tip","m;tip"]],
-    community: [["community","/community"],["alliance","/alliance"],["interactionrole","/interactionrole"],["giveaway","/giveaway"]],
+    xp: [["rankup","/rankup"],["rewards","Añadir recompensa"],["rewardremove","Eliminar recompensa"],["multiplier","/rankup multiplier"],["recover","Recuperar niveles"],["leaderboard","/leaderboard"],["daily","m;daily"],["rank","m;rank"],["afk","m;afk"],["tip","m;tip"]],
+    community: [["community","/community"],["allianceadd","Añadir alianza"],["allianceremove","Eliminar alianza"],["interactionadd","Añadir interaction role"],["interactionremove","Eliminar interaction role"],["giveawaystart","Crear sorteo"],["giveawayend","Finalizar sorteo"]],
     security: [["verification","/verification"],["security-config","/security-config"],["tagrole","/tagrole"],["ban","/ban"],["unban","/unban"]],
     tools: [["embed","/embed"],["autoreact","/autoreact"],["placeholders","/placeholders"],["dashboard","/dashboard"]]
   };
@@ -608,6 +608,74 @@ async function finishGiveaway(guild,messageId){
 
 export async function handleDashboardInteraction(interaction) {
 
+  if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_dash_action:")) {
+    if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true}); return true; }
+    const action=interaction.customId.split(":")[1], guildId=interaction.guild.id;
+    const val=id=>interaction.fields.getTextInputValue(id).trim();
+    const num=id=>Number(val(id));
+    if(action==="rewardAdd"||action==="rewardRemove"){
+      const level=num("level");
+      if(!Number.isInteger(level)||level<1||level>10000){await interaction.reply({content:"El nivel debe ser un número entero entre 1 y 10000.",ephemeral:true});return true;}
+      config.rankRewards ||= {}; const rewards=config.rankRewards[guildId] ||= [];
+      if(action==="rewardRemove"){config.rankRewards[guildId]=rewards.filter(x=>Number(x.level)!==level);saveConfig();await interaction.reply({content:"Recompensa del nivel "+level+" eliminada si existía.",ephemeral:true});return true;}
+      const roleId=val("role"), role=await interaction.guild.roles.fetch(roleId).catch(()=>null), bot=interaction.guild.members.me;
+      if(!role||role.managed||role.id===guildId||!bot||role.position>=bot.roles.highest.position){await interaction.reply({content:"No puedo asignar ese rol. Comprueba el ID y la jerarquía de Molly.",ephemeral:true});return true;}
+      const existing=rewards.find(x=>Number(x.level)===level); if(existing)existing.roleId=role.id;else rewards.push({level,roleId:role.id});
+      rewards.sort((a,b)=>a.level-b.level);saveConfig();await interaction.reply({content:"Recompensa guardada: nivel "+level+" → "+role,ephemeral:true});return true;
+    }
+    if(action==="recover"){
+      const channelId=val("channel"),channel=await interaction.guild.channels.fetch(channelId).catch(()=>null);
+      if(!channel?.messages){await interaction.reply({content:"No encontré un canal válido con ese ID.",ephemeral:true});return true;}
+      const messages=await channel.messages.fetch({limit:100}).catch(()=>null);
+      if(!messages){await interaction.reply({content:"No pude leer ese canal. Revisa permisos.",ephemeral:true});return true;}
+      const imports=new Map();
+      for(const oldMessage of messages.values()){
+        if(!oldMessage.author.bot)continue;
+        const body=[oldMessage.content,...oldMessage.embeds.map(e=>[e.title,e.description,...(e.fields||[]).map(x=>x.value)].join(" "))].join(" ");
+        const match=body.match(/(?:level|nivel|rank|rango)\s*[:#-]?\s*(\d{1,5})/i);if(!match)continue;
+        let user=oldMessage.mentions.users.first();
+        if(!user&&oldMessage.reference?.messageId){const replied=await oldMessage.channel.messages.fetch(oldMessage.reference.messageId).catch(()=>null);user=replied?.author?.bot?null:replied?.author||null;}
+        if(!user){const id=body.match(/<@!?(\d{17,20})>|\b(\d{17,20})\b/),uid=id?.[1]||id?.[2];if(uid)user=await interaction.client.users.fetch(uid).catch(()=>null);}
+        if(user&&!user.bot)imports.set(user.id,Math.max(imports.get(user.id)||0,Number(match[1])));
+      }
+      let imported=0;
+      for(const [userId,level] of imports){
+        setGuildLevel(guildId,userId,level);imported++;
+        const member=await interaction.guild.members.fetch(userId).catch(()=>null),bot=interaction.guild.members.me;
+        if(member&&bot)for(const reward of (config.rankRewards?.[guildId]||[]).filter(x=>Number(x.level)<=level)){
+          const role=await interaction.guild.roles.fetch(reward.roleId).catch(()=>null);
+          if(role&&!role.managed&&role.position<bot.roles.highest.position&&!member.roles.cache.has(role.id))await member.roles.add(role,"Recompensa por nivel recuperado").catch(()=>{});
+        }
+      }
+      config.rankupRecovery ||= {};config.rankupRecovery[guildId]={channelId:channel.id,lastImportedAt:Date.now()};saveConfig();
+      await interaction.reply({content:"Recuperación terminada: "+imported+" perfiles actualizados desde hasta 100 mensajes.",ephemeral:true});return true;
+    }
+    if(action==="allianceAdd"||action==="allianceRemove"){
+      config.alliances ||= {};const list=config.alliances[guildId] ||= [],name=val("name").slice(0,80);
+      if(action==="allianceRemove"){const before=list.length;config.alliances[guildId]=list.filter(x=>x.name.toLowerCase()!==name.toLowerCase());saveConfig();await interaction.reply({content:before===config.alliances[guildId].length?"No encontré esa alianza.":"Alianza eliminada.",ephemeral:true});return true;}
+      const invite=val("invite");try{const url=new URL(invite);if(url.protocol!=="https:"||list.some(x=>x.name.toLowerCase()===name.toLowerCase()))throw new Error();list.push({name,invite:url.toString(),description:val("description").slice(0,500)});saveConfig();await interaction.reply({content:"Alianza añadida: "+name,ephemeral:true});}catch{await interaction.reply({content:"Usa un nombre único y un enlace HTTPS válido.",ephemeral:true});}return true;
+    }
+    if(action==="interactionAdd"||action==="interactionRemove"){
+      config.interactionRoles ||= {};const rules=config.interactionRoles[guildId] ||= [],messageId=val("message"),emoji=val("emoji");
+      if(action==="interactionRemove"){config.interactionRoles[guildId]=rules.filter(x=>!(x.messageId===messageId&&x.emoji===emoji));saveConfig();await interaction.reply({content:"Regla de reacción eliminada si existía.",ephemeral:true});return true;}
+      const channel=await interaction.guild.channels.fetch(val("channel")).catch(()=>null),role=await interaction.guild.roles.fetch(val("role")).catch(()=>null),bot=interaction.guild.members.me;
+      if(!channel?.messages||!/^\d{17,20}$/.test(messageId)||!role||role.managed||role.id===guildId||!bot||role.position>=bot.roles.highest.position){await interaction.reply({content:"Comprueba los IDs, el rol y la jerarquía de Molly.",ephemeral:true});return true;}
+      try{const message=await channel.messages.fetch(messageId);await message.react(emoji);rules.push({channelId:channel.id,messageId,emoji,roleId:role.id});saveConfig();await interaction.reply({content:"Interaction role conectado a "+message.url+" con "+role+".",ephemeral:true});}catch{await interaction.reply({content:"No pude encontrar el mensaje o añadir esa reacción. Revisa permisos y emoji.",ephemeral:true});}return true;
+    }
+    if(action==="giveawayStart"){
+      const channel=await interaction.guild.channels.fetch(val("channel")).catch(()=>null),prize=val("prize"),minutes=num("minutes"),winners=num("winners");
+      if(!channel?.send||!prize||!Number.isInteger(minutes)||minutes<1||minutes>10080||!Number.isInteger(winners)||winners<1||winners>20){await interaction.reply({content:"Comprueba canal, premio, duración (1–10080 min) y ganadores (1–20).",ephemeral:true});return true;}
+      const endsAt=Date.now()+minutes*60000,embed=new EmbedBuilder().setColor(0xE8A8D8).setTitle("🎉 Sorteo: "+prize.slice(0,200)).setDescription("Pulsa el botón para participar.\nGanadores: **"+winners+"**\nFinaliza: <t:"+Math.floor(endsAt/1000)+":R>\nParticipantes: **0**");
+      const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_giveaway_join:pending").setLabel("Participar (0)").setEmoji("🎟️").setStyle(ButtonStyle.Success));
+      const sent=await channel.send({embeds:[embed],components:[row]});row.components[0].setCustomId("molly_giveaway_join:"+sent.id);await sent.edit({components:[row]});
+      config.giveaways ||= {};const list=config.giveaways[guildId] ||= [];list.push({messageId:sent.id,channelId:channel.id,prize,endsAt,winners,entrants:[],ended:false});saveConfig();
+      await interaction.reply({content:"Sorteo publicado en "+channel+".",ephemeral:true});return true;
+    }
+    if(action==="giveawayEnd"){
+      const result=await finishGiveaway(interaction.guild,val("message"));await interaction.reply({content:result||"No encontré ese sorteo activo.",ephemeral:true});return true;
+    }
+  }
+
   if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_dash_message:")) {
     if (!interaction.guild || !isAdmin(interaction.member)) {
       await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true}); return true;
@@ -991,10 +1059,30 @@ export async function handleDashboardInteraction(interaction) {
   }
   if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_dash_commands:")) {
     const command=interaction.values[0], category=interaction.customId.split(":")[1];
+    const actionForms={
+      rewards:["rewardAdd","Añadir recompensa",[{id:"level",label:"Nivel requerido",max:5},{id:"role",label:"ID del rol",max:20}]],
+      rewardremove:["rewardRemove","Eliminar recompensa",[{id:"level",label:"Nivel a eliminar",max:5}]],
+      recover:["recover","Recuperar niveles",[{id:"channel",label:"ID del canal antiguo",max:20}]],
+      allianceadd:["allianceAdd","Añadir alianza",[{id:"name",label:"Nombre",max:80},{id:"invite",label:"Enlace HTTPS",max:300},{id:"description",label:"Descripción",max:500,paragraph:true}]],
+      allianceremove:["allianceRemove","Eliminar alianza",[{id:"name",label:"Nombre exacto",max:80}]],
+      interactionadd:["interactionAdd","Añadir interaction role",[{id:"channel",label:"ID del canal",max:20},{id:"message",label:"ID del mensaje",max:20},{id:"emoji",label:"Emoji",max:50},{id:"role",label:"ID del rol",max:20}]],
+      interactionremove:["interactionRemove","Eliminar interaction role",[{id:"message",label:"ID del mensaje",max:20},{id:"emoji",label:"Emoji",max:50}]],
+      giveawaystart:["giveawayStart","Crear sorteo",[{id:"channel",label:"ID del canal",max:20},{id:"prize",label:"Premio",max:200},{id:"minutes",label:"Duración en minutos",max:6},{id:"winners",label:"Número de ganadores",max:2}]],
+      giveawayend:["giveawayEnd","Finalizar sorteo",[{id:"message",label:"ID del mensaje del sorteo",max:20}]]
+    };
+    const form=actionForms[command];
+    if(form){
+      const modal=new ModalBuilder().setCustomId("molly_dash_action:"+form[0]).setTitle(form[1]);
+      for(const field of form[2]){
+        const input=new TextInputBuilder().setCustomId(field.id).setLabel(field.label).setStyle(field.paragraph?TextInputStyle.Paragraph:TextInputStyle.Short).setRequired(true).setMaxLength(field.max);
+        modal.addComponents(new ActionRowBuilder().addComponents(input));
+      }
+      await interaction.showModal(modal);return true;
+    }
     const descriptions={
       help:"Muestra la ayuda de Molly.",profile:"Consulta tu perfil o el de otro usuario.",interactions:"Muestra estadísticas de interacciones.",ping:"Comprueba la latencia.",invite:"Obtiene el enlace de invitación.",
-      rankup:"Configura anuncios, recompensas de rol, multiplicadores temporales y recuperación de niveles.",rewards:"Añade un rol de recompensa al alcanzar un nivel.",multiplier:"Activa XP x1 a x10 durante un tiempo.",recover:"Importa niveles desde mensajes del bot anterior.",leaderboard:"Muestra el top de XP.",daily:"m;daily — reclama XP diaria.",rank:"m;rank — consulta el nivel.",afk:"m;afk [motivo] — activa AFK; m;back lo desactiva.",tip:"m;tip — muestra un consejo con comandos útiles.",
-      community:"Configura bienvenida, despedida, boosts y logs.",alliance:"Administra alianzas.",interactionrole:"Asigna roles mediante reacciones a un mensaje indicado por ID.",giveaway:"Crea sorteos con botones y elige ganadores al finalizar.",
+      rankup:"Configura anuncios, recompensas de rol, multiplicadores temporales y recuperación de niveles.",rewards:"Abre el formulario para añadir una recompensa de nivel.",rewardremove:"Abre el formulario para eliminar una recompensa.",multiplier:"Activa XP x1 a x10 durante un tiempo.",recover:"Importa niveles desde mensajes del bot anterior.",leaderboard:"Muestra el top de XP.",daily:"m;daily — reclama XP diaria.",rank:"m;rank — consulta el nivel.",afk:"m;afk [motivo] — activa AFK; m;back lo desactiva.",tip:"m;tip — muestra un consejo con comandos útiles.",
+      community:"Configura bienvenida, despedida, boosts y logs.",alliance:"Administra alianzas desde los formularios Añadir y Eliminar.",allianceadd:"Añade una alianza con nombre, invitación HTTPS y descripción.",allianceremove:"Elimina una alianza por su nombre exacto.",interactionrole:"Asigna roles mediante reacciones a un mensaje indicado por ID.",interactionadd:"Vincula un emoji y un rol a un mensaje.",interactionremove:"Elimina una regla por ID de mensaje y emoji.",giveaway:"Crea y finaliza sorteos con botones.",giveawaystart:"Crea un sorteo con canal, premio, duración y ganadores.",giveawayend:"Finaliza un sorteo usando el ID del mensaje.",
       verification:"Configura CAPTCHA.", "security-config":"Configura anti-spam y canal trampa.",tagrole:"Configura rol por etiqueta.",ban:"Banea un miembro.",unban:"Retira un baneo.",
       embed:"Crea y edita embeds.",autoreact:"Configura autorreacciones.",placeholders:"Lista los placeholders.",dashboard:"Abre este panel."
     };
