@@ -696,6 +696,7 @@ export async function handleDashboardInteraction(interaction) {
     await interaction.showModal(modal);return true;
   }
   if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_dash_interaction_details:")) {
+    if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true}); return true; }
     const [,channelId,roleId]=interaction.customId.split(":");
     const channel=await interaction.guild.channels.fetch(channelId).catch(()=>null);
     const role=await interaction.guild.roles.fetch(roleId).catch(()=>null);
@@ -710,6 +711,7 @@ export async function handleDashboardInteraction(interaction) {
     return true;
   }
   if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_dash_giveaway_form:")) {
+    if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true}); return true; }
     const channelId=interaction.customId.split(":")[1],channel=await interaction.guild.channels.fetch(channelId).catch(()=>null);
     const prize=interaction.fields.getTextInputValue("prize").trim(),minutes=Number(interaction.fields.getTextInputValue("minutes")),winners=Number(interaction.fields.getTextInputValue("winners"));
     if(!channel?.send||!prize||!Number.isInteger(minutes)||minutes<1||minutes>10080||!Number.isInteger(winners)||winners<1||winners>20){await interaction.reply({content:"Revisá el premio, la duración (1–10080 minutos) y los ganadores (1–20).",ephemeral:true});return true;}
