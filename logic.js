@@ -29,6 +29,7 @@ import { getEconomyProfileSummary } from "./economyFeatures.js";
 // =========================================================
 
 const INTERACTIONS_PATH = "./interactions.json";
+const EXTERNAL_INTERACTIONS_PATH = "./external-interactions.json";
 const PROFILE_PATH = "./profile.json";
 const UTILITY_PATH = "./utility.json";
 const embedDrafts = new Map();
@@ -181,6 +182,9 @@ function saveJSON(filePath, data) {
 // =========================================================
 // ⚙️ CONFIGURACIONES
 // =========================================================
+
+let externalInteractionLog = loadJSON(EXTERNAL_INTERACTIONS_PATH, { events: [] });
+const externalInteractionMessageIds = new Set();
 
 let interactionsConfig =
     loadJSON(
@@ -491,7 +495,8 @@ export function loadInteractions() {
 export function registerInteraction(
     userId,
     interactionName,
-    targetId
+    targetId,
+    options = {}
 ) {
 
     const userProfile =
@@ -522,12 +527,58 @@ export function registerInteraction(
         .received[interactionName]++;
 
 
-    userProfile.gifs.sent++;
-
-    targetProfile.gifs.received++;
+    if (options.countGif !== false) {
+        userProfile.gifs.sent++;
+        targetProfile.gifs.received++;
+    }
 
 
     saveProfiles();
+}
+
+export function recordExternalInteraction(message) {
+    if (!message?.guild || !message.author?.bot || message.author.id === message.client?.user?.id) return false;
+    if (externalInteractionMessageIds.has(message.id)) return false;
+    const embedText = (message.embeds || []).map(embed =>
+        [embed.title, embed.description, ...(embed.fields || []).flatMap(field => [field.name, field.value])]
+            .filter(Boolean).join(" ")
+    ).join(" ");
+    const body = [message.content || "", embedText].join(" ").replace(/\s+/g, " ");
+    const mentions = [...body.matchAll(/<@!?(\d{17,20})>/g)].map(match => match[1]);
+    const uniqueMentions = [...new Set(mentions)];
+    if (uniqueMentions.length < 2) return false;
+    const actions = [
+        ["hug", /\b(hug|hugs|hugged|abraza|abrazó|abrazar|abrazo)\b/i],
+        ["kiss", /\b(kiss|kisses|kissed|besa|besó|besar|besito)\b/i],
+        ["pat", /\b(pat|pats|patted|acaricia|acarició|acariciar)\b/i],
+        ["boop", /\b(boop|boops|booped|boopea|boopeó)\b/i],
+        ["poke", /\b(poke|pokes|poked|pokea|pokeó)\b/i],
+        ["cuddle", /\b(cuddle|cuddles|cuddled|acurruca|acurrucó)\b/i],
+        ["wave", /\b(wave|waves|waved|saluda|saludó)\b/i],
+        ["highfive", /\b(high.?five|choca los cinco|chocó los cinco)\b/i],
+        ["dance", /\b(dance|dances|danced|baila|bailó)\b/i],
+        ["bonk", /\b(bonk|bonks|bonked|golpea|golpeó)\b/i],
+        ["snuggle", /\b(snuggle|snuggles|snuggled)\b/i],
+        ["spin", /\b(spin|spins|spun|gira|giró)\b/i],
+        ["sleep", /\b(sleep|sleeps|slept|duerme|durmió)\b/i],
+        ["nom", /\b(nom|noms|nommed|muerde|mordió)\b/i]
+    ];
+    const detected = actions.find(([, pattern]) => pattern.test(body));
+    if (!detected) return false;
+    const [action] = detected;
+    const [actorId, targetId] = uniqueMentions;
+    if (actorId === targetId) return false;
+    registerInteraction(actorId, action, targetId, { countGif: false });
+    externalInteractionMessageIds.add(message.id);
+    externalInteractionLog.events ||= [];
+    externalInteractionLog.events.push({
+        messageId: message.id, guildId: message.guild.id, channelId: message.channel.id,
+        sourceBotId: message.author.id, sourceBotName: message.author.username,
+        actorId, targetId, action, createdAt: message.createdTimestamp || Date.now()
+    });
+    if (externalInteractionLog.events.length > 2000) externalInteractionLog.events.splice(0, externalInteractionLog.events.length - 2000);
+    saveJSON(EXTERNAL_INTERACTIONS_PATH, externalInteractionLog);
+    return true;
 }
 
 function interactionCounterFields(actorId, targetId, interactionName, actorName, targetName) {
@@ -1447,30 +1498,7 @@ export async function handleCommand(
 
 
     // =====================================================
-    // 📊 INTERACTIONS
-    // =====================================================
 
-    if (
-        normalized === "interactions" ||
-        normalized === "stats" ||
-        normalized === "estadisticas" ||
-        normalized === "estadísticas"
-    ) {
-
-        await interactions(
-            message,
-            message.mentions.users.first() || null
-        );
-
-        return;
-    }
-
-
-    // Los antiguos comandos directos (m;hug, m;kiss, etc.) ya no se ejecutan.
-    if (findInteraction(normalized)) {
-        await message.reply("🐾 Los comandos directos de interacción fueron retirados. Usa **/interact** para realizar una acción y actualizar los contadores.");
-        return;
-    }
 }
 
 
@@ -1558,21 +1586,10 @@ export async function handleSlashCommand(interaction) {
         return true;
     }
 
-    if (command === "profile" || command === "interactions") {
+    if (command === "profile") {
         const target = interaction.options.getUser("usuario") || user;
         const data = ensureProfile(target.id);
-        const total = values => Object.values(values || {}).reduce((sum, value) => sum + Number(value || 0), 0);
-        if (command === "profile") {
-            await interaction.reply({ embeds: [profilePageEmbed(target, data, interaction.guildId || "", 0)], components: profileRows(user.id, target.id, 0) });
-        } else {
-            const embed = new EmbedBuilder().setTitle("📊 Interacciones • " + target.username).setThumbnail(target.displayAvatarURL({ size: 256 })).addFields(
-                { name: "📤 Ha dado", value: Object.entries(data.interactions.given || {}).filter(([,n]) => n > 0).map(([name,n]) => "🐾 **"+n+"** de **"+name+"**").join("\n") || "Ninguna todavía.", inline: true },
-                { name: "📥 Ha recibido", value: Object.entries(data.interactions.received || {}).filter(([,n]) => n > 0).map(([name,n]) => "🐾 **"+n+"** de **"+name+"**").join("\n") || "Ninguna todavía.", inline: true },
-                { name: "Total dadas", value: String(total(data.interactions.given)), inline: true },
-                { name: "Total recibidas", value: String(total(data.interactions.received)), inline: true }
-            ).setColor(0xE8A8D8);
-            await interaction.reply({ embeds: [embed] });
-        }
+        await interaction.reply({ embeds: [profilePageEmbed(target, data, interaction.guildId || "", 0)], components: profileRows(user.id, target.id, 0) });
         return true;
     }
 
