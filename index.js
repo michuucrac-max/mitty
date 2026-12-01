@@ -16,6 +16,7 @@ import { fileURLToPath } from "url";
 
 import {
     handleCommand,
+    handleSlashCommand,
     handleButton,
     initializeProfiles
 } from "./logic.js";
@@ -359,6 +360,21 @@ client.on(
                 await interaction.reply({ content: "No se pudo procesar esta acción del panel.", ephemeral: true }).catch(() => {});
             }
             return;
+        }
+
+        if (interaction.isChatInputCommand()) {
+            try {
+                const handledSlash = await handleSlashCommand(interaction);
+                if (handledSlash) return;
+            } catch (error) {
+                console.error("[MITTY] Error ejecutando comando slash:", error);
+                if (!interaction.replied && !interaction.deferred) {
+                    await interaction.reply({ content: "❌ Ocurrió un error al ejecutar este comando.", ephemeral: true }).catch(() => {});
+                } else if (interaction.deferred) {
+                    await interaction.editReply("❌ Ocurrió un error al ejecutar este comando.").catch(() => {});
+                }
+                return;
+            }
         }
 
         // El resto del sistema existente sigue manejando sus botones.

@@ -448,122 +448,60 @@ export function registerInteraction(
 // 🎞️ OBTENER GIF DE GIPHY
 // =========================================================
 
-async function getGif(search) {
-
-    const token =
-        process.env.GIF_TOKEN;
-
-
+async function getGif(search, interactionName = "") {
+    const token = process.env.GIF_TOKEN;
     if (!token) {
-
-        console.error(
-            "[MITTY] ❌ Falta GIF_TOKEN."
-        );
-
+        console.error("[MITTY] ❌ Falta GIF_TOKEN.");
         return null;
     }
 
-
-    const url =
-        "https://api.giphy.com/v1/gifs/search" +
-        `?api_key=${encodeURIComponent(token)}` +
-        `&q=${encodeURIComponent(search)}` +
-        "&rating=g" +
-        "&limit=20";
-
+    const exclusions = {
+        hug: /\b(kiss|kissing|makeout|make-out|slap|punch)\b/i,
+        kiss: /\b(hug|hugging|slap|punch)\b/i,
+        pat: /\b(slap|punch|kick|hit)\b/i,
+        slap: /\b(pat|pats|hug|hugging|kiss|kissing)\b/i,
+        cuddle: /\b(kiss|kissing|slap|punch)\b/i,
+        snuggle: /\b(kiss|kissing|slap|punch)\b/i,
+        boop: /\b(kiss|kissing|slap|punch)\b/i,
+        wave: /\b(kiss|hug|slap|punch)\b/i
+    };
+    const forbidden = exclusions[interactionName.toLowerCase()];
+    const queries = [...new Set([search, `anime ${interactionName} gif`].filter(Boolean))];
 
     try {
-
-        const controller =
-            new AbortController();
-
-
-        const timeout =
-            setTimeout(
-                () => controller.abort(),
-                10000
-            );
-
-
-        const response =
-            await fetch(
-                url,
-                {
+        for (const query of queries) {
+            const url = "https://api.giphy.com/v1/gifs/search" +
+                `?api_key=${encodeURIComponent(token)}` +
+                `&q=${encodeURIComponent(query)}&rating=g&limit=50`;
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 10000);
+            let response;
+            try {
+                response = await fetch(url, {
                     method: "GET",
-
-                    headers: {
-                        "User-Agent":
-                            "Mitty Discord Bot/1.0"
-                    },
-
-                    signal:
-                        controller.signal
-                }
-            );
-
-
-        clearTimeout(timeout);
-
-
-        if (!response.ok) {
-
-            throw new Error(
-                `GIPHY ${response.status}`
-            );
+                    headers: { "User-Agent": "Mitty Discord Bot/1.0" },
+                    signal: controller.signal
+                });
+            } finally {
+                clearTimeout(timeout);
+            }
+            if (!response.ok) throw new Error(`GIPHY ${response.status}`);
+            const data = await response.json();
+            const candidates = (data.data || []).filter(item => {
+                const metadata = `${item.title || ""} ${item.slug || ""}`;
+                return !forbidden || !forbidden.test(metadata);
+            });
+            if (!candidates.length) continue;
+            const gif = candidates[Math.floor(Math.random() * candidates.length)];
+            const imageUrl = gif.images?.original?.url || gif.images?.downsized?.url;
+            if (imageUrl) return imageUrl;
         }
-
-
-        const data =
-            await response.json();
-
-
-        if (
-            !data.data ||
-            !data.data.length
-        ) {
-
-            return null;
-        }
-
-        // Evitar que una búsqueda de "hug" termine mostrando GIFs de besos.
-        const isHugSearch = /\\bhug\\b/i.test(search);
-        const candidates = isHugSearch
-            ? data.data.filter(item => {
-                const metadata = `${item.title || ""} ${item.slug || ""}`.toLowerCase();
-                return !/\\b(kiss|kissing|makeout|make-out)\\b/.test(metadata);
-            })
-            : data.data;
-
-        if (!candidates.length) {
-            return null;
-        }
-
-        const gif =
-            candidates[
-                Math.floor(
-                    Math.random() *
-                    candidates.length
-                )
-            ];
-
-
-        return (
-            gif.images?.original?.url ||
-            gif.images?.downsized?.url ||
-            null
-        );
-
+        return null;
     } catch (error) {
-
-        console.error(
-            "[MITTY] ❌ Error obteniendo GIF:",
-            error
-        );
-
+        console.error("[MITTY] ❌ Error obteniendo GIF:", error);
         return null;
     }
 }
-
 
 // =========================================================
 // 🎯 OBTENER OBJETIVO DEL REPLY
@@ -1134,10 +1072,7 @@ async function executeInteraction(
     // =====================================================
 
     const gif =
-        await getGif(
-            config.gif?.search ||
-            `anime ${interactionName}`
-        );
+        await getGif(config.gif?.search || `anime ${interactionName}`, interactionName);
 
 
     if (!gif) {
@@ -1383,6 +1318,129 @@ export async function handleCommand(
 }
 
 
+
+// =========================================================
+// 🌐 COMANDOS SLASH
+// =========================================================
+export async function handleSlashCommand(interaction) {
+    if (!interaction.isChatInputCommand()) return false;
+
+    const command = interaction.commandName;
+    const user = interaction.user;
+    const authorProfile = ensureProfile(user.id);
+    authorProfile.stats.commands++;
+    saveProfiles();
+
+    if (command === "ping") {
+        await interaction.reply({ content: `🏓 Pong: ${Math.round(interaction.client.ws.ping)} ms`, ephemeral: true });
+        return true;
+    }
+
+    if (command === "help") {
+        const enabled = Object.entries(interactionsConfig.commands || {})
+            .filter(([, item]) => item.enabled)
+            .map(([name, item]) => `${item.emoji || "🐾"} ` + `/interact ${name}`);
+        const embed = new EmbedBuilder()
+            .setTitle(utilityConfig.commands?.help?.title || "📖 Mitty • Centro de Ayuda")
+            .setDescription("**Comandos principales**\n/help · /profile · /interactions · /ping\n/config · /dashboard · /embed · /security · /bump\n\n**Interacciones**\n" + (enabled.join("\n") || "No hay interacciones activas."))
+            .setColor(0xE8A8D8);
+        await interaction.reply({ embeds: [embed], ephemeral: true });
+        return true;
+    }
+
+    if (command === "profile" || command === "interactions") {
+        const target = interaction.options.getUser("usuario") || user;
+        const data = ensureProfile(target.id);
+        const total = values => Object.values(values || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+        const embed = command === "profile"
+            ? new EmbedBuilder().setTitle(`🐾 Perfil de ${target.username}`).setThumbnail(target.displayAvatarURL({ size: 512 })).addFields(
+                { name: "⭐ Stars", value: String(data.stars), inline: true },
+                { name: "💭 Estado", value: data.social.status, inline: true },
+                { name: "📤 Interacciones dadas", value: String(total(data.interactions.given)), inline: true },
+                { name: "📥 Interacciones recibidas", value: String(total(data.interactions.received)), inline: true },
+                { name: "🎞️ GIF enviados", value: String(data.gifs.sent), inline: true },
+                { name: "🎞️ GIF recibidos", value: String(data.gifs.received), inline: true },
+                { name: "💬 Mensajes", value: String(data.stats.messages), inline: true },
+                { name: "⚙️ Comandos", value: String(data.stats.commands), inline: true },
+                { name: "📝 Resúmenes", value: String(data.stats.summaries), inline: true }
+            ).setColor(0xE8A8D8)
+            : new EmbedBuilder().setTitle(`📊 Interacciones • ${target.username}`).setThumbnail(target.displayAvatarURL({ size: 256 })).addFields(
+                { name: "📤 Ha dado", value: Object.entries(data.interactions.given || {}).filter(([,n]) => n > 0).map(([name,n]) => `🐾 **${n}** de **${name}**`).join("\n") || "Ninguna todavía.", inline: true },
+                { name: "📥 Ha recibido", value: Object.entries(data.interactions.received || {}).filter(([,n]) => n > 0).map(([name,n]) => `🐾 **${n}** de **${name}**`).join("\n") || "Ninguna todavía.", inline: true },
+                { name: "Total dadas", value: String(total(data.interactions.given)), inline: true },
+                { name: "Total recibidas", value: String(total(data.interactions.received)), inline: true }
+            ).setColor(0xE8A8D8);
+        await interaction.reply({ embeds: [embed] });
+        return true;
+    }
+
+    if (command === "embed") {
+        const title = interaction.options.getString("titulo", true);
+        const description = interaction.options.getString("descripcion", true);
+        const embed = new EmbedBuilder().setTitle(title.slice(0, 256)).setDescription(description.slice(0, 4000)).setColor(0xE8A8D8);
+        await interaction.reply({ embeds: [embed] });
+        return true;
+    }
+
+    if (command === "security") {
+        const guild = interaction.guild;
+        const embed = new EmbedBuilder().setTitle("🛡️ Mitty • Seguridad")
+            .setDescription(guild
+                ? `Nivel de verificación: **${guild.verificationLevel}**\nFiltro de contenido explícito: **${guild.explicitContentFilter}**\nNivel MFA del servidor: **${guild.mfaLevel}**\nPermiso Gestionar servidor: **${interaction.memberPermissions?.has("ManageGuild") ? "Sí" : "No"}**`
+                : "Este comando solo está disponible dentro de un servidor.")
+            .setColor(0xE8A8D8);
+        await interaction.reply({ embeds: [embed], ephemeral: true });
+        return true;
+    }
+
+    if (command === "bump") {
+        let state = {};
+        let config = {};
+        try { state = JSON.parse(fs.readFileSync("./community-state.json", "utf8")); } catch {}
+        try { config = JSON.parse(fs.readFileSync("./community-config.json", "utf8")); } catch {}
+        const last = Number(state.lastBumpAt || 0);
+        const wait = Number(config.bump?.reminderMinutes || 120) * 60000;
+        const remaining = last ? Math.max(0, last + wait - Date.now()) : null;
+        const status = !last ? "Todavía no hay un bump registrado." : remaining > 0
+            ? `Último bump: <t:${Math.floor(last / 1000)}:R>\nRecordatorio estimado: <t:${Math.floor((last + wait) / 1000)}:R>`
+            : `Último bump: <t:${Math.floor(last / 1000)}:R>\nYa debería estar disponible el siguiente bump.`;
+        await interaction.reply({ embeds: [new EmbedBuilder().setTitle("🔔 Mitty • Bump").setDescription(status).setColor(0xE8A8D8)], ephemeral: true });
+        return true;
+    }
+
+    if (command === "interact") {
+        const action = interaction.options.getString("accion", true).toLowerCase();
+        const target = interaction.options.getUser("usuario", true);
+        const found = findInteraction(action);
+        if (!found?.config?.enabled) {
+            await interaction.reply({ content: "Esa interacción no está disponible.", ephemeral: true });
+            return true;
+        }
+        if (target.id === user.id && interactionsConfig.settings?.allowSelf === false) {
+            await interaction.reply({ content: "🐾 No puedes usar esta interacción contigo mismo.", ephemeral: true });
+            return true;
+        }
+        await interaction.deferReply();
+        const gif = await getGif(found.config.gif?.search || `anime ${found.name}`, found.name);
+        if (!gif) {
+            await interaction.editReply("🐾 No encontré un GIF adecuado para esta interacción.");
+            return true;
+        }
+        registerInteraction(user.id, found.name, target.id);
+        const embed = new EmbedBuilder()
+            .setDescription(`${found.config.emoji || "🐾"} **${user.username}** ${found.config.texts?.action || "interactuó con"} **${target.username}**`)
+            .setImage(gif);
+        const button = new ButtonBuilder()
+            .setCustomId(["mitty","interaction",found.name,user.id,target.id,Date.now()].join("_"))
+            .setLabel(found.config.texts?.button || "🔄 Devolver")
+            .setStyle(ButtonStyle.Secondary);
+        await interaction.editReply({ embeds: [embed], components: [new ActionRowBuilder().addComponents(button)] });
+        return true;
+    }
+
+    return false;
+}
+
 // =========================================================
 // 🔘 MANEJAR BOTONES
 // =========================================================
@@ -1505,10 +1563,7 @@ export async function handleButton(
     // =====================================================
 
     const gif =
-        await getGif(
-            config.gif?.search ||
-            `anime ${interactionName}`
-        );
+        await getGif(config.gif?.search || `anime ${interactionName}`, interactionName);
 
 
     if (!gif) {
