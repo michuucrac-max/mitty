@@ -45,7 +45,7 @@ const GIF_TOKEN = process.env.GIF_TOKEN;
 // =========================================================
 
 if (!TOKEN) {
-    console.error("[MITTY] ❌ Falta la variable de entorno TOKEN.");
+    console.error("[MOLLY] ❌ Falta la variable de entorno TOKEN.");
     process.exit(1);
 }
 
@@ -67,7 +67,7 @@ const STATUS_PATH = path.join(__dirname, "status.json");
 function loadStatus() {
     try {
         if (!fs.existsSync(STATUS_PATH)) {
-            console.warn("[MITTY] ⚠️ No existe status.json.");
+            console.warn("[MOLLY] ⚠️ No existe status.json.");
 
             return {
                 interval: 30000,
@@ -84,7 +84,7 @@ function loadStatus() {
 
         if (!Array.isArray(status.statuses)) {
             console.warn(
-                "[MITTY] ⚠️ status.json no contiene una lista válida de estados."
+                "[MOLLY] ⚠️ status.json no contiene una lista válida de estados."
             );
 
             return {
@@ -98,7 +98,7 @@ function loadStatus() {
     } catch (error) {
 
         console.error(
-            "[MITTY] ❌ Error leyendo status.json:",
+            "[MOLLY] ❌ Error leyendo status.json:",
             error
         );
 
@@ -122,7 +122,7 @@ function startStatusRotation(client) {
 
     if (!statuses.length) {
         console.warn(
-            "[MITTY] ⚠️ No hay estados configurados."
+            "[MOLLY] ⚠️ No hay estados configurados."
         );
 
         return;
@@ -156,7 +156,7 @@ function startStatusRotation(client) {
         );
 
         console.log(
-            `[MITTY] 🔄 Estado: ${status.type} ${status.text}`
+            `[MOLLY] 🔄 Estado: ${status.type} ${status.text}`
         );
 
         currentIndex++;
@@ -207,15 +207,22 @@ const client = new Client({
 const app = express();
 
 app.get("/", (req, res) => {
+    res.status(200).send("🐾 Molly está online.");
+});
 
-    res.send("🐾 Mitty está online.");
-
+app.get("/health", (req, res) => {
+    res.status(client.isReady() ? 200 : 503).json({
+        name: "Molly",
+        status: client.isReady() ? "online" : "starting",
+        discord: client.isReady(),
+        uptime: Math.floor(process.uptime())
+    });
 });
 
 app.listen(PORT, () => {
 
     console.log(
-        `[MITTY] 🌐 Servidor activo en puerto ${PORT}`
+        `[MOLLY] 🌐 Servidor activo en puerto ${PORT}`
     );
 
 });
@@ -230,7 +237,7 @@ client.once(
     async readyClient => {
 
         console.log(
-            `[MITTY] 🐾 Conectado como ${readyClient.user.tag}`
+            `[MOLLY] 🐾 Conectado como ${readyClient.user.tag}`
         );
 
         // =====================================================
@@ -242,13 +249,13 @@ client.once(
             await initializeProfiles();
 
             console.log(
-                "[MITTY] 💾 Perfiles inicializados correctamente."
+                "[MOLLY] 💾 Perfiles inicializados correctamente."
             );
 
         } catch (error) {
 
             console.error(
-                "[MITTY] ❌ Error inicializando perfiles:",
+                "[MOLLY] ❌ Error inicializando perfiles:",
                 error
             );
 
@@ -280,7 +287,7 @@ client.on(
             await handleCommunityMessage(message);
             await handleBumpMessage(message);
         } catch (error) {
-            console.error("[MITTY] Error en funciones de comunidad:", error);
+            console.error("[MOLLY] Error en funciones de comunidad:", error);
         }
 
         // Ignorar otros bots para los comandos con prefijo.
@@ -333,7 +340,7 @@ client.on(
         } catch (error) {
 
             console.error(
-                "[MITTY] ❌ Error ejecutando comando:",
+                "[MOLLY] ❌ Error ejecutando comando:",
                 error
             );
 
@@ -355,7 +362,7 @@ client.on(
             const handled = await handleDashboardInteraction(interaction);
             if (handled) return;
         } catch (error) {
-            console.error("[MITTY] Error en el dashboard:", error);
+            console.error("[MOLLY] Error en el dashboard:", error);
             if (!interaction.replied && !interaction.deferred) {
                 await interaction.reply({ content: "No se pudo procesar esta acción del panel.", ephemeral: true }).catch(() => {});
             }
@@ -367,7 +374,7 @@ client.on(
                 const handledSlash = await handleSlashCommand(interaction);
                 if (handledSlash) return;
             } catch (error) {
-                console.error("[MITTY] Error ejecutando comando slash:", error);
+                console.error("[MOLLY] Error ejecutando comando slash:", error);
                 if (!interaction.replied && !interaction.deferred) {
                     await interaction.reply({ content: "❌ Ocurrió un error al ejecutar este comando.", ephemeral: true }).catch(() => {});
                 } else if (interaction.deferred) {
@@ -391,7 +398,7 @@ client.on(
         } catch (error) {
 
             console.error(
-                "[MITTY] ❌ Error manejando botón:",
+                "[MOLLY] ❌ Error manejando botón:",
                 error
             );
 
