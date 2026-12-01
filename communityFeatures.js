@@ -768,7 +768,7 @@ export async function handleDashboardInteraction(interaction) {
     const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_giveaway_join:"+messageId).setLabel("Participar ("+giveaway.entrants.length+")").setEmoji("🎟️").setStyle(ButtonStyle.Success));
     await interaction.update({embeds:[embed],components:[row]});return true;
   }
-  if (!(interaction.isButton() || interaction.isChannelSelectMenu() || interaction.isRoleSelectMenu()) || !interaction.customId.startsWith("mitty_dash_") && !interaction.customId.startsWith("molly_dash_")) return false;
+  if (!(interaction.isButton() || interaction.isChannelSelectMenu() || interaction.isRoleSelectMenu() || interaction.isStringSelectMenu()) || !interaction.customId.startsWith("mitty_dash_") && !interaction.customId.startsWith("molly_dash_")) return false;
   if (!isAdmin(interaction.member)) {
     await interaction.reply({ content: "No tienes permiso para modificar este panel.", ephemeral: true });
     return true;
