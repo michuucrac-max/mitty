@@ -150,6 +150,19 @@ export async function handleEconomyComponent(i){
  return true;
 }
 
+export function getEconomyProfileSummary(guildId, userId) {
+ const u=user(guildId,userId);
+ return {
+  coins:u.coins,
+  items:stacks(u).reduce((sum,item)=>sum+item.amount,0),
+  jobs:Number(u.stats.jobs)||0,
+  mined:Number(u.stats.mined)||0,
+  fished:Number(u.stats.fished)||0,
+  crimes:Number(u.stats.crimes)||0,
+  sold:Number(u.stats.sold)||0
+ };
+}
+
 export function startEconomyEvents(client){
  if(globalThis.__mollyEconomyTimer)clearInterval(globalThis.__mollyEconomyTimer);
  globalThis.__mollyEconomyTimer=setInterval(async()=>{
