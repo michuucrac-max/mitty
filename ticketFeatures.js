@@ -107,12 +107,12 @@ async function log(guild, cfg, embed) {
   const ch = await guild.channels.fetch(cfg.logsChannelId).catch(() => null);
   if (ch?.isTextBased()) await ch.send({ embeds: [embed] }).catch(e => console.error("[MOLLY] Error enviando log:", e));
 }
-function ticketEmbed(guildId, cfg, key, user, description, number, date) {
+function ticketEmbed(guildId, cfg, key, user, description, number, date, guild) {
   const saved = template(guildId, cfg.ticketEmbedKey), type = cfg.types[key] || DEFAULT_TYPES.otro;
   const embed = makeEmbed(saved, "🎟️ " + type.label, "Tu solicitud fue recibida. El equipo correspondiente te atenderá aquí.");
   const context = { ticketNumber: String(number).padStart(3, "0"), ticketType: type.label, ticketDescription: String(description || "") };
-  if (saved?.title) embed.setTitle(applyTicketPlaceholders(saved.title, user.guild || null, null, user, context).slice(0,256));
-  if (saved?.description) embed.setDescription(applyTicketPlaceholders(saved.description, user.guild || null, null, user, context).slice(0,4096));
+  if (saved?.title) embed.setTitle(applyTicketPlaceholders(saved.title, guild, null, user, context).slice(0,256));
+  if (saved?.description) embed.setDescription(applyTicketPlaceholders(saved.description, guild, null, user, context).slice(0,4096));
   embed.addFields(
     { name: "Número", value: String(number).padStart(3, "0"), inline: true },
     { name: "Abierto por", value: "<@" + user.id + ">", inline: true },
@@ -171,7 +171,7 @@ async function openTicket(interaction, key, description) {
     try {
       await channel.send({
         content: "<@" + interaction.user.id + ">" + (mentions ? " " + mentions : ""),
-        embeds: [ticketEmbed(guild.id, cfg, key, interaction.user, description, number, openedAt)],
+        embeds: [ticketEmbed(guild.id, cfg, key, interaction.user, description, number, openedAt, guild)],
         components: [closeRow], allowedMentions: { users: [interaction.user.id], roles: validRoles }
       });
     } catch (e) { await channel.delete("No se pudo inicializar el ticket").catch(() => {}); throw e; }
@@ -252,7 +252,7 @@ async function setup(interaction) {
   cfg.supportRoleIds = roles.map(r => r.id); cfg.supportRoleId = cfg.supportRoleIds[0] || null;
   if (format) cfg.nameFormat = format;
   cfg.panelEmbedKey = savedPanel?.id || null; cfg.ticketEmbedKey = savedTicket?.id || null; cfg.panelChannelId = panel.id;
-  const msg = await panel.send({ embeds: [panelEmbed(guild.id, cfg)], components: [panelRow(cfg)] });
+  const msg = await panel.send({ embeds: [panelEmbed(guild.id, cfg, guild)], components: [panelRow(cfg)] });
   cfg.panelMessageId = msg.id; save();
   await interaction.editReply("✅ Panel publicado en " + panel + ". Categoría: " + (category?.name || "ninguna") +
     " · Roles: " + (roles.length ? roles.map(r => r.toString()).join(", ") : "ninguno") +
@@ -343,7 +343,7 @@ async function publishTicketPanel(interaction) {
     await interaction.reply({ content: "No encuentro el canal o Molly no tiene permisos para publicar allí.", ephemeral: true }); return;
   }
   const previous = cfg.panelMessageId ? await panel.messages.fetch(cfg.panelMessageId).catch(() => null) : null;
-  const payload = { embeds: [panelEmbed(interaction.guild.id, cfg)], components: [panelRow(cfg)] };
+  const payload = { embeds: [panelEmbed(interaction.guild.id, cfg, interaction.guild)], components: [panelRow(cfg)] };
   if (previous) await previous.edit(payload);
   else { const sent = await panel.send(payload); cfg.panelMessageId = sent.id; }
   save();
