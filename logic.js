@@ -21,6 +21,8 @@ import {
     markProfileDirty
 } from "./githubStorage.js";
 import { saveEmbedTemplate } from "./embedStorage.js";
+import { getSocialProfile, isFollowing } from "./socialFeatures.js";
+import { getEconomyProfileSummary } from "./economyFeatures.js";
 
 // =========================================================
 // 📁 ARCHIVOS
@@ -992,12 +994,18 @@ async function interactions(
 // =========================================================
 
 function profilePageEmbed(user, data, guildId, page = 0) {
+    const social = getSocialProfile(user.id);
+    const economy = guildId ? getEconomyProfileSummary(guildId, user.id) : { coins: 0, items: 0, jobs: 0, mined: 0, fished: 0, crimes: 0, sold: 0 };
+    const guildStats = data.guildStats?.[guildId] || { level: 0, xp: 0 };
     const pages = [
         { title: "Resumen", fields: [
             { name: "⭐ Stars", value: String(data.stars), inline: true },
-            { name: "💭 Estado", value: String(data.social.status || "Sin estado"), inline: true },
-            { name: "🏆 Nivel", value: String(data.guildStats?.[guildId]?.level ?? 0), inline: true },
-            { name: "✨ XP", value: String(data.guildStats?.[guildId]?.xp ?? 0), inline: true }
+            { name: "💭 Estado", value: social.status || "Disponible", inline: true },
+            { name: "🏆 Nivel", value: String(guildStats.level || 0), inline: true },
+            { name: "✨ XP", value: String(guildStats.xp || 0), inline: true },
+            { name: "👥 Seguidores", value: String(social.followers), inline: true },
+            { name: "➡️ Siguiendo", value: String(social.following), inline: true },
+            { name: "📝 Biografía", value: social.bio || "Todavía no escribió una biografía.", inline: false }
         ]},
         { title: "Interacciones", fields: [
             { name: "📤 Interacciones dadas", value: String(getInteractionTotal(data.interactions.given)), inline: true },
@@ -1013,22 +1021,42 @@ function profilePageEmbed(user, data, guildId, page = 0) {
             { name: "💬 Mensajes", value: String(data.stats.messages), inline: true },
             { name: "⚙️ Comandos", value: String(data.stats.commands), inline: true },
             { name: "📝 Resúmenes", value: String(data.stats.summaries), inline: true }
+        ]},
+        { title: "Economía", fields: [
+            { name: "🪙 Saldo", value: Number(economy.coins).toLocaleString("es-CO") + " monedas", inline: true },
+            { name: "🎒 Objetos", value: String(economy.items), inline: true },
+            { name: "🧰 Trabajos", value: String(economy.jobs), inline: true },
+            { name: "⛏️ Minería", value: String(economy.mined), inline: true },
+            { name: "🎣 Pesca", value: String(economy.fished), inline: true },
+            { name: "🤝 Ventas", value: String(economy.sold), inline: true }
         ]}
     ];
     const index = Math.max(0, Math.min(pages.length - 1, Number(page) || 0));
-    return new EmbedBuilder().setTitle("🐾 Perfil de " + user.username + " • " + pages[index].title)
-        .setThumbnail(user.displayAvatarURL({ size: 512 })).addFields(pages[index].fields)
-        .setColor(0xE8A8D8).setFooter({ text: "Molly • Categoría " + (index + 1) + " de " + pages.length });
+    const embed = new EmbedBuilder().setTitle("🐾 Perfil de " + user.username + " • " + pages[index].title)
+        .setThumbnail(social.avatarUrl || user.displayAvatarURL({ size: 512 }))
+        .addFields(pages[index].fields)
+        .setColor(parseInt(social.color || "E8A8D8", 16))
+        .setFooter({ text: "Molly • Categoría " + (index + 1) + " de " + pages.length });
+    if (social.bannerUrl) embed.setImage(social.bannerUrl);
+    return embed;
 }
 function profileRows(ownerId, targetId, page = 0) {
-    const options = ["Resumen","Interacciones","Multimedia","Actividad"].map((label,index) => ({ label, value: String(index), default: index === page }));
+    const categories = ["Resumen","Interacciones","Multimedia","Actividad","Economía"];
+    const options = categories.map((label,index) => ({ label, value: String(index), default: index === page }));
     const select = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
         .setCustomId("molly_profile_select:"+ownerId+":"+targetId).setPlaceholder("Elegí una categoría del perfil").addOptions(options));
     const nav = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page-1)).setLabel("Anterior").setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
-        new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page+1)).setLabel("Siguiente").setStyle(ButtonStyle.Primary).setDisabled(page >= 3)
+        new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page+1)).setLabel("Siguiente").setStyle(ButtonStyle.Primary).setDisabled(page >= 4)
     );
-    return [select, nav];
+    const actions = new ActionRowBuilder();
+    if (ownerId !== targetId) actions.addComponents(
+        new ButtonBuilder().setCustomId("molly_social_follow:"+targetId).setLabel(isFollowing(ownerId, targetId) ? "Dejar de seguir" : "Seguir").setStyle(isFollowing(ownerId, targetId) ? ButtonStyle.Secondary : ButtonStyle.Success)
+    );
+    if (ownerId === targetId) actions.addComponents(
+        new ButtonBuilder().setCustomId("molly_social_edit").setLabel("Editar mi perfil").setStyle(ButtonStyle.Primary)
+    );
+    return actions.components.length ? [select, nav, actions] : [select, nav];
 }
 async function profile(message, target) {
     const user = target || message.author;
@@ -1728,7 +1756,7 @@ export async function handleButton(
             return;
         }
         const page = isSelect ? Number(interaction.values[0]) : Number(parts[3]);
-        const safePage = Math.max(0, Math.min(3, Number.isFinite(page) ? page : 0));
+        const safePage = Math.max(0, Math.min(4, Number.isFinite(page) ? page : 0));
         const target = await interaction.client.users.fetch(targetId).catch(() => null);
         if (!target) { await interaction.reply({ content: "No pude recuperar ese usuario.", ephemeral: true }); return; }
         const data = ensureProfile(targetId);
