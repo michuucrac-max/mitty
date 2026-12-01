@@ -434,7 +434,7 @@ export function startCommunityFeatures(client) {
 
 export async function handleCommunityMessage(message) {
   if (!message.guild || !configuredGuildIds().includes(message.guild.id) || message.author.bot) return;
-  if (await handleSecurityMessage(message)) return;
+  if (await handleSecurityMessage(message)) return true;
   await handleVerificationMessage(message);
   const rules = config.autoReactions?.[message.guild.id] || [];
   for (const rule of rules) {
