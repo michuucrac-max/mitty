@@ -855,22 +855,6 @@ async function deleteAfter(
 
 
 // =========================================================
-// 📊 TOTAL DE INTERACCIONES
-// =========================================================
-
-function getInteractionTotal(data) {
-
-    return Object.values(
-        data || {}
-    ).reduce(
-        (total, value) =>
-            total + Number(value || 0),
-        0
-    );
-}
-
-
-// =========================================================
 // 📖 COMANDO HELP
 // =========================================================
 
