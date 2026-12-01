@@ -1404,6 +1404,23 @@ export async function handleCommand(
         return;
     }
 
+    if (normalized === "back" || normalized === "backafk" || normalized === "volver") {
+        if (!message.guild) return;
+        const afk = clearAfkStatus(message.guild.id, message.author.id);
+        await message.reply(afk ? "👋 ¡Volviste! Ya no apareces como AFK." : "No estabas marcado como AFK.");
+        return;
+    }
+    if (normalized === "tip" || normalized === "thought" || normalized === "consejo") {
+        const tips = [
+            "💡 Consejo: usa `m;afk [motivo]` para avisar que no estás disponible y `m;back` al regresar.",
+            "💡 Consejo: usa `m;rank` para consultar tu nivel y `m;top` para ver la clasificación.",
+            "💡 Consejo: no olvides reclamar tu recompensa diaria con `m;daily`.",
+            "💡 Consejo: puedes consultar los comandos disponibles con `m;help`."
+        ];
+        await message.reply(tips[Math.floor(Math.random()*tips.length)]);
+        return;
+    }
+
     if (["imageurl", "imagen", "img"].includes(normalized)) {
         let imageUrl = message.attachments.find(item => item.contentType?.startsWith("image/"))?.url || null;
         if (!imageUrl && message.reference) {
