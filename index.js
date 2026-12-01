@@ -134,9 +134,17 @@ function startStatusRotation(client) {
 
     function updateStatus() {
 
-        const status = statuses[currentIndex];
+        const rawStatus = statuses[currentIndex];
+        const status = typeof rawStatus === "string" ? { text: rawStatus, type: "Watching" } : rawStatus;
+        const guildCount = client.guilds.cache.size;
+        const memberCount = client.guilds.cache.reduce((sum, guild) => sum + (guild.memberCount || 0), 0);
+        const text = String(status?.text || "")
+            .replaceAll("{servers}", String(guildCount))
+            .replaceAll("{members}", String(memberCount))
+            .replaceAll("{users}", String(memberCount))
+            .replaceAll("{uptime}", String(Math.floor(process.uptime() / 60)));
 
-        if (!status || !status.text) {
+        if (!status || !text) {
             currentIndex++;
 
             if (currentIndex >= statuses.length) {
@@ -151,14 +159,14 @@ function startStatusRotation(client) {
             ActivityType.Watching;
 
         client.user.setActivity(
-            status.text,
+            text,
             {
                 type: activityType
             }
         );
 
         console.log(
-            `[MOLLY] 🔄 Estado: ${status.type} ${status.text}`
+            `[MOLLY] 🔄 Estado: ${status.type} ${text}`
         );
 
         currentIndex++;
