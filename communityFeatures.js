@@ -207,7 +207,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       ? [{label:"Canal de bienvenida",value:"welcome"},{label:"Canal de despedida",value:"goodbye"},{label:"Canal de boosts",value:"boost"},{label:"Canal de logs",value:"logs"},{label:"Rol para bienvenida",value:"welcome_role"},{label:"Rol para despedida",value:"goodbye_role"},{label:"Rol para boosts",value:"boost_role"},{label:"Usar embed guardado en bienvenida",value:"welcome_embed"},{label:"Usar embed guardado en despedida",value:"goodbye_embed"},{label:"Usar embed guardado en boosts",value:"boost_embed"}]
       : category === "xp"
         ? [{label:"Canal de rankup",value:"rankup"},{label:"Canal de consejos",value:"thoughts"},{label:"Multiplicador XP",value:"multiplier"}]
-        : [{label:"Canal trampa",value:"trap"},{label:"Acción Honeypot",value:"trap_action"},{label:"Días de historial al banear",value:"trap_days"},{label:"Ajustes CAPTCHA",value:"captcha_settings"},{label:"Canal CAPTCHA",value:"verification_channel"},{label:"Rol CAPTCHA",value:"verification_role"},{label:"Rol por etiqueta",value:"tagrole_role"},{label:"Desactivar rol por etiqueta",value:"tagrole_disable"},{label:"Ajustes anti-spam",value:"antiSpam"}];
+        : [{label:"Canal trampa",value:"trap"},{label:"Acción Honeypot",value:"trap_action"},{label:"Días de historial al banear",value:"trap_days"},{label:"Ajustes CAPTCHA",value:"captcha_settings"},{label:"Canal CAPTCHA",value:"verification_channel"},{label:"Rol CAPTCHA",value:"verification_role"},{label:"Rol temporal CAPTCHA",value:"verification_temp_role"},{label:"Rol final CAPTCHA",value:"verification_final_role"},{label:"Duración del rol temporal",value:"verification_duration"},{label:"Rol por etiqueta",value:"tagrole_role"},{label:"Desactivar rol por etiqueta",value:"tagrole_disable"},{label:"Ajustes anti-spam",value:"antiSpam"}];
     const targetRow = new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder().setCustomId("molly_dash_channel_target").setPlaceholder("3 · Qué querés configurar").addOptions(targets)
     );
@@ -245,6 +245,14 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
         );
         const roleRow = new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_role:verification").setPlaceholder("5 · Elegí el rol").setDisabled(target!=="verification_role"));
         return [categorySelect, commandSelect, targetRow, channelRow, target==="verification_role"?roleRow:toggleRow];
+      }
+      if (target === "verification_temp_role" || target === "verification_final_role") {
+        const roleRow = new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_role:"+(target==="verification_temp_role"?"verification_temp":"verification_final")).setPlaceholder("5 · Elegí el rol"));
+        return [categorySelect, commandSelect, targetRow, roleRow];
+      }
+      if(target==="verification_duration"){
+        const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_edit_message:verification_duration").setLabel("Editar duración").setStyle(ButtonStyle.Primary));
+        return [categorySelect,commandSelect,targetRow,editRow];
       }
       if (target === "tagrole_role") {
         const roleRow = new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_role:tagrole").setPlaceholder("5 · Selecciona el rol"));
@@ -1029,6 +1037,11 @@ export async function handleDashboardInteraction(interaction) {
       await refreshHoneypotNotice(interaction.guild,settings);
       await interaction.reply({content:"✅ Historial del Honeypot actualizado: "+days+" días.",ephemeral:true});return true;
     }
+    if(target==="verification_duration"){
+      const current=config.verification?.[interaction.guild.id]||{};
+      modal.addComponents(addInput("minutes","Duración del rol temporal (1 a 43200 min)",current.temporaryMinutes||60,5));
+      await interaction.showModal(modal); return true;
+    }
     if(target==="captcha_settings"){
       const seconds=Number(interaction.fields.getTextInputValue("seconds")),attempts=Number(interaction.fields.getTextInputValue("attempts"));
       if(!Number.isInteger(seconds)||seconds<60||seconds>1800||!Number.isInteger(attempts)||attempts<1||attempts>10){await interaction.reply({content:"Usa una vigencia de 60 a 1800 segundos y entre 1 y 10 intentos.",ephemeral:true});return true;}
@@ -1403,6 +1416,12 @@ export async function handleDashboardInteraction(interaction) {
       modal.addComponents(addInput("days","Días de historial (0 a 7)",current.banDeleteDays??0,1));
       await interaction.showModal(modal); return true;
     }
+    if(target==="verification_duration"){
+      const minutes=Number(interaction.fields.getTextInputValue("minutes"));
+      if(!Number.isInteger(minutes)||minutes<1||minutes>43200){await interaction.reply({content:"La duración debe estar entre 1 y 43200 minutos.",ephemeral:true});return true;}
+      config.verification ||= {};config.verification[interaction.guild.id] ||= {enabled:false};config.verification[interaction.guild.id].temporaryMinutes=minutes;saveConfig();
+      await interaction.reply({content:"✅ Duración del rol temporal actualizada.",ephemeral:true});return true;
+    }
     if(target==="captcha_settings"){
       const current=config.verification?.[interaction.guild.id]||{};
       modal.addComponents(addInput("seconds","Vigencia del código en segundos (60 a 1800)",current.expiresSeconds||300,4),addInput("attempts","Intentos permitidos (1 a 10)",current.maxAttempts||5,2));
@@ -1542,6 +1561,10 @@ export async function handleDashboardInteraction(interaction) {
       return true;
     }
     if (target === "tagrole") config.serverTagRoles[interaction.guild.id] = roleId;
+    else if(target==="verification_temp"||target==="verification_final"){
+      config.verification[interaction.guild.id] ||= {enabled:false,expiresSeconds:300,maxAttempts:5};
+      config.verification[interaction.guild.id][target==="verification_temp"?"temporaryRoleId":"finalRoleId"]=roleId;
+    }
     else if (target === "verification") {
       config.verification[interaction.guild.id] ||= {enabled:false,expiresSeconds:300,maxAttempts:5};
       config.verification[interaction.guild.id].roleId = roleId;
