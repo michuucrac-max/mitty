@@ -239,7 +239,7 @@ async function handleVerificationMessage(message) {
     return;
   }
 
-  verificationChallenges.delete(message.author.id);
+  verificationChallenges.delete(challengeKey);
   await deleteVerificationPrompt(message.client, challenge);
   try {
     const member = await message.guild.members.fetch(message.author.id);
