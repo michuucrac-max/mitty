@@ -108,7 +108,7 @@ Los archivos JSON de la raíz guardan configuración y datos locales de las func
 | `economy-config.json` | Parámetros de la economía. |
 | `economy-items.json` | Catálogo de objetos y herramientas. |
 | `economy-state.json` | Estado local de la economía. |
-| `profile.json` | Datos de perfiles y progresión. |
+| `profile.json` | Datos de perfiles y progresión. |\n| `social-profiles.json` | Biografías, apariencia y relaciones de seguimiento. |\n| `updates-state.json` | Borradores de novedades y suscripciones voluntarias. |\n| `release-notes.json` | Resúmenes públicos que se convierten en borradores al actualizar la versión. |
 | `interactions.json` | Configuración de interacciones. |
 | `status.json` | Estados rotativos de Molly. |
 
@@ -200,7 +200,7 @@ Este proyecto se distribuye bajo la licencia MIT. Consultá el archivo de licenc
 
 - En `/embed create`, usa **Guardar plantilla** para guardar el diseño con un nombre. Las plantillas se guardan por servidor en `saved-embeds.json` (hasta 50 por servidor).
 - En `/dashboard → Comunidad`, selecciona el tipo de evento y luego **Usar embed guardado** para elegir una plantilla para bienvenida, despedida o boosts. La plantilla reemplaza el embed manual de ese evento y admite los placeholders compatibles.
-- Los perfiles `/profile` y `m;profile` ahora tienen categorías desplegables: Resumen, Interacciones, Multimedia y Actividad, con navegación Anterior/Siguiente.
+- Los perfiles `/profile` y `m;profile` ahora tienen categorías desplegables: Resumen, Interacciones, Multimedia, Actividad y Economía, con navegación Anterior/Siguiente.
 - La biblioteca de embeds usa almacenamiento local. El hosting debe conservar `saved-embeds.json` entre reinicios para mantener las plantillas.
 
 
