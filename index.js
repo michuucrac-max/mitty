@@ -32,7 +32,10 @@ import {
     handleBumpMessage,
     handleDashboardInteraction,
     handleAutoReactInteraction,
-    handleVerificationInteraction
+    handleVerificationInteraction,
+    handleGuildMemberAdd,
+    handleGuildMemberRemove,
+    handleGuildMemberUpdate
 } from "./communityFeatures.js";
 
 
@@ -371,6 +374,19 @@ client.on(
     }
 );
 
+
+client.on(Events.GuildMemberAdd, async member => {
+    try { await handleGuildMemberAdd(member); }
+    catch (error) { console.error("[MOLLY] Error en bienvenida:", error); }
+});
+client.on(Events.GuildMemberRemove, async member => {
+    try { await handleGuildMemberRemove(member); }
+    catch (error) { console.error("[MOLLY] Error en despedida:", error); }
+});
+client.on(Events.GuildMemberUpdate, async (oldMember, newMember) => {
+    try { await handleGuildMemberUpdate(oldMember, newMember); }
+    catch (error) { console.error("[MOLLY] Error en roles de etiqueta/boost:", error); }
+});
 
 // =========================================================
 // 🔘 INTERACCIONES DE DISCORD
