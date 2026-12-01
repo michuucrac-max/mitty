@@ -140,7 +140,7 @@ function dashboardRows(guildId = null, category = "general") {
   const roleSelect = new ActionRowBuilder().addComponents(
     new RoleSelectMenuBuilder().setCustomId("molly_dash_verification_role").setPlaceholder("Elegir rol que se asignará")
   );
-  return [categorySelect, commandSelect, toggles, channelSelect, roleSelect];
+  return category === "security" ? [categorySelect, commandSelect, toggles, channelSelect, roleSelect] : [categorySelect, commandSelect, toggles];
 }
 
 export async function registerDashboard(client) {
