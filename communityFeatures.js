@@ -710,7 +710,7 @@ export async function handleDashboardInteraction(interaction) {
       }
       config.rankupRecovery ||= {};config.rankupRecovery[guildId]={channelId:channel.id,lastImportedAt:Date.now()};saveConfig();
       await interaction.reply({content:"Importación terminada: **"+imported+"** usuarios actualizados. Se revisaron hasta 100 mensajes del bot anterior y se conservó el nivel más alto de cada persona.",ephemeral:true});
-
+    }
     return true;
   }
   if (interaction.isChatInputCommand() && interaction.commandName === "alliance") {
