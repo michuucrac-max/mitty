@@ -528,7 +528,31 @@ export function registerInteraction(
 // XP por servidor: evita que los niveles se mezclen entre comunidades.
 const xpCooldowns = new Map();
 const XP_COOLDOWN_MS = 60_000;
-export function xpNeeded(level) { return 100 + Math.max(0, Number(level) || 0) * 35; }
+export function xpNeeded(level) { return 100; }
+
+function getXpMultiplier(guildId) {
+    try {
+        const config = JSON.parse(fs.readFileSync("./community-config.json", "utf8"));
+        const settings = config.xpSettings?.[guildId] || {};
+        const expiresAt = Number(settings.multiplierExpiresAt || 0);
+        if (expiresAt && Date.now() >= expiresAt) return 1;
+        return Math.min(10, Math.max(1, Number(settings.multiplier) || 1));
+    } catch { return 1; }
+}
+
+function addXpToProfile(profile, guildId, amount, source) {
+    const stats = profile.guildStats[guildId] ||= { xp: 0, level: 0, messages: 0 };
+    const oldLevel = Number(stats.level) || 0;
+    const gained = Math.max(0, Math.floor(amount * getXpMultiplier(guildId)));
+    stats.xp = (Number(stats.xp) || 0) + gained;
+    if (source === "message") stats.messages = (Number(stats.messages) || 0) + 1;
+    while (stats.xp >= 100) {
+        stats.xp -= 100;
+        stats.level = (Number(stats.level) || 0) + 1;
+    }
+    saveProfiles();
+    return { gained, level: stats.level, leveledUp: stats.level > oldLevel, levelsGained: stats.level - oldLevel, xp: stats.xp, next: 100 };
+}
 
 export function grantMessageXp(message) {
     if (!message.guild || message.author.bot || !message.content?.trim()) return null;
@@ -537,18 +561,49 @@ export function grantMessageXp(message) {
     if (now - (xpCooldowns.get(key) || 0) < XP_COOLDOWN_MS) return null;
     xpCooldowns.set(key, now);
     const profile = ensureProfile(message.author.id);
-    const stats = profile.guildStats[message.guild.id] ||= { xp: 0, level: 0, messages: 0 };
-    const oldLevel = Number(stats.level) || 0;
-    const gained = 12 + Math.floor(Math.random() * 11);
-    stats.xp = (Number(stats.xp) || 0) + gained;
-    stats.messages = (Number(stats.messages) || 0) + 1;
-    while (stats.xp >= xpNeeded(stats.level)) {
-        stats.xp -= xpNeeded(stats.level);
-        stats.level = (Number(stats.level) || 0) + 1;
-    }
     profile.stats.messages = (Number(profile.stats.messages) || 0) + 1;
+    return addXpToProfile(profile, message.guild.id, 12 + Math.floor(Math.random() * 11), "message");
+}
+
+export function grantVoiceXp(member) {
+    if (!member?.guild || member.user?.bot || !member.voice?.channelId || member.voice.selfMute || member.voice.serverMute || member.voice.selfDeaf || member.voice.serverDeaf) return null;
+    const profile = ensureProfile(member.id);
+    return addXpToProfile(profile, member.guild.id, 5, "voice");
+}
+
+export function setAfkStatus(message, reason = "") {
+    if (!message.guild) return false;
+    const profile = ensureProfile(message.author.id);
+    const stats = profile.guildStats[message.guild.id] ||= { xp: 0, level: 0, messages: 0 };
+    stats.afk = { reason: String(reason || "No especificó un motivo").slice(0, 180), since: Date.now() };
     saveProfiles();
-    return { gained, level: stats.level, leveledUp: stats.level > oldLevel, xp: stats.xp, next: xpNeeded(stats.level) };
+    return true;
+}
+
+export function clearAfkStatus(guildId, userId) {
+    const profile = ensureProfile(userId);
+    const stats = profile.guildStats[guildId];
+    if (!stats?.afk) return null;
+    const afk = stats.afk;
+    delete stats.afk;
+    saveProfiles();
+    return afk;
+}
+
+export function getAfkStatus(guildId, userId) {
+    return ensureProfile(userId).guildStats?.[guildId]?.afk || null;
+}
+
+export function claimDailyReward(guildId, userId) {
+    const profile = ensureProfile(userId);
+    const stats = profile.guildStats[guildId] ||= { xp: 0, level: 0, messages: 0 };
+    const now = Date.now();
+    const last = Number(stats.dailyClaimAt || 0);
+    const cooldown = 24 * 60 * 60 * 1000;
+    if (now - last < cooldown) return { claimed: false, remaining: cooldown - (now - last) };
+    stats.dailyClaimAt = now;
+    const result = addXpToProfile(profile, guildId, 50, "daily");
+    return { claimed: true, ...result };
 }
 
 export function getGuildLeaderboard(guildId, limit = 10) {
@@ -1319,6 +1374,33 @@ export async function handleCommand(
 
     saveProfiles();
 
+
+    if (normalized === "afk") {
+        const reason = args.join(" ").trim();
+        setAfkStatus(message, reason);
+        await message.reply("🌙 Ahora apareces como AFK" + (reason ? ": " + reason : "."));
+        return;
+    }
+    if (normalized === "daily" || normalized === "diario") {
+        const result = claimDailyReward(message.guild?.id, message.author.id);
+        if (!message.guild) { await message.reply("Este comando solo funciona en un servidor."); return; }
+        if (!result.claimed) { await message.reply("⏳ Ya reclamaste tu recompensa. Podrás volver a hacerlo <t:" + Math.ceil((Date.now() + result.remaining) / 1000) + ":R>."); return; }
+        await message.reply("🎁 Recompensa diaria: **+" + result.gained + " XP**. Tu nivel actual es **" + result.level + "**.");
+        return;
+    }
+    if (normalized === "rank" || normalized === "nivel" || normalized === "xp") {
+        if (!message.guild) return;
+        const target = message.mentions.users.first() || message.author;
+        const data = ensureProfile(target.id).guildStats?.[message.guild.id] || { level: 0, xp: 0 };
+        await message.reply({ embeds: [new EmbedBuilder().setColor(0xE8A8D8).setTitle("🏅 Rango de " + target.username).setDescription("Nivel **" + (data.level || 0) + "** · **" + (data.xp || 0) + "/100 XP**")] });
+        return;
+    }
+    if (normalized === "top" || normalized === "leaderboard") {
+        if (!message.guild) return;
+        const rows = getGuildLeaderboard(message.guild.id, 10);
+        await message.reply({ embeds: [new EmbedBuilder().setColor(0xE8A8D8).setTitle("🏆 Clasificación XP").setDescription(rows.length ? rows.map((x,i) => "**" + (i+1) + ".** <@" + x.userId + "> · Nivel **" + x.level + "** (" + x.xp + "/100 XP)").join("\\n") : "Todavía no hay datos de XP.")] });
+        return;
+    }
 
     if (["imageurl", "imagen", "img"].includes(normalized)) {
         let imageUrl = message.attachments.find(item => item.contentType?.startsWith("image/"))?.url || null;
