@@ -23,6 +23,9 @@ import {
     handleButton,
     initializeProfiles,
     grantMessageXp,
+    grantVoiceXp,
+    clearAfkStatus,
+    getAfkStatus,
     handleEmbedModalSubmit
 } from "./logic.js";
 
@@ -50,6 +53,7 @@ const TOKEN = process.env.TOKEN;
 const PORT = Number(process.env.PORT) || 3000;
 const OWNER_ID = process.env.OWNER_ID;
 const GIF_TOKEN = process.env.GIF_TOKEN;
+let voiceXpInterval = null;
 
 
 // =========================================================
@@ -295,6 +299,20 @@ client.once(
         await registerDashboard(readyClient);
         startCommunityFeatures(readyClient);
 
+        if (voiceXpInterval) clearInterval(voiceXpInterval);
+        voiceXpInterval = setInterval(async () => {
+            for (const guild of readyClient.guilds.cache.values()) {
+                for (const member of guild.members.cache.values()) {
+                    if (!member.user.bot && member.voice.channelId) {
+                        try {
+                            const xp = grantVoiceXp(member);
+                            if (xp?.leveledUp) await sendRankupMessage(guild, member, xp);
+                        } catch (error) { console.error("[MOLLY] Error otorgando XP de voz:", error); }
+                    }
+                }
+            }
+        }, 60_000);
+
     }
 );
 
@@ -319,11 +337,23 @@ client.on(
             try {
                 const xp = grantMessageXp(message);
                 if (xp?.leveledUp) {
-                    await message.channel.send("✨ <@" + message.author.id + "> ¡subiste al nivel **" + xp.level + "**!");
                     await sendRankupMessage(message.guild, message.member || await message.guild.members.fetch(message.author.id), xp);
                 }
             } catch (error) { console.error("[MOLLY] Error otorgando XP:", error); }
         }
+        if (!message.author.bot && message.guild) {
+            const previousAfk = clearAfkStatus(message.guild.id, message.author.id);
+            if (previousAfk) await message.reply("👋 ¡Bienvenido/a de vuelta! Tu estado AFK fue retirado.").catch(() => {});
+            for (const user of message.mentions.users.values()) {
+                if (user.bot || user.id === message.author.id) continue;
+                const afk = getAfkStatus(message.guild.id, user.id);
+                if (afk) {
+                    const elapsed = Math.max(1, Math.floor((Date.now() - Number(afk.since || Date.now())) / 60000));
+                    await message.reply("🌙 <@" + user.id + "> está AFK desde hace " + elapsed + " min. Motivo: " + afk.reason).catch(() => {});
+                }
+            }
+        }
+
         // Ignorar otros bots para los comandos con prefijo.
         if (message.author.bot) return;
 
