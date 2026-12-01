@@ -28,6 +28,7 @@ const INTERACTIONS_PATH = "./interactions.json";
 const PROFILE_PATH = "./profile.json";
 const UTILITY_PATH = "./utility.json";
 const embedDrafts = new Map();
+const marriageRequests = new Map();
 
 
 function buildHelpEmbed(category = "general") {
@@ -1302,6 +1303,45 @@ export async function handleCommand(
     saveProfiles();
 
 
+    if (normalized === "marriage" || normalized === "marry") {
+        if (!message.guild) return;
+        const target = message.mentions.users.first();
+        if (!target) {
+            await message.reply("💍 Tenés que mencionar a la persona a la que querés enviarle la propuesta: `m;marriage @usuario`.");
+            return;
+        }
+        if (target.bot || target.id === message.author.id) {
+            await message.reply("No podés enviar esa propuesta a esa cuenta.");
+            return;
+        }
+        const proposer = ensureProfile(message.author.id);
+        const recipient = ensureProfile(target.id);
+        if (proposer.social?.partnerId || recipient.social?.partnerId) {
+            await message.reply("Una de las dos personas ya tiene un vínculo registrado.");
+            return;
+        }
+        const key = message.guild.id + ":" + target.id;
+        if (marriageRequests.has(key)) {
+            await message.reply("Esa persona ya tiene una propuesta pendiente.");
+            return;
+        }
+        marriageRequests.set(key, { proposerId: message.author.id, guildId: message.guild.id, createdAt: Date.now() });
+        const row = new ActionRowBuilder().addComponents(
+            new ButtonBuilder().setCustomId("molly_marriage:" + message.author.id + ":" + target.id + ":accept").setLabel("Aceptar").setStyle(ButtonStyle.Success),
+            new ButtonBuilder().setCustomId("molly_marriage:" + message.author.id + ":" + target.id + ":decline").setLabel("Rechazar").setStyle(ButtonStyle.Secondary)
+        );
+        await message.reply({
+            content: "💍 " + target + ", " + message.author + " te envió una propuesta de vínculo simbólico. ¿Querés aceptarla?",
+            components: [row],
+            allowedMentions: { users: [target.id] }
+        });
+        setTimeout(() => {
+            const pending = marriageRequests.get(key);
+            if (pending?.proposerId === message.author.id) marriageRequests.delete(key);
+        }, 120000).unref?.();
+        return;
+    }
+
     if (["imageurl", "imagen", "img"].includes(normalized)) {
         let imageUrl = message.attachments.find(item => item.contentType?.startsWith("image/"))?.url || null;
         if (!imageUrl && message.reference) {
@@ -1688,6 +1728,40 @@ export async function handleEmbedModalSubmit(interaction) {
 export async function handleButton(
     interaction
 ) {
+
+    if (interaction.isButton() && interaction.customId.startsWith("molly_marriage:")) {
+        const [, proposerId, recipientId, decision] = interaction.customId.split(":");
+        if (interaction.user.id !== recipientId) {
+            await interaction.reply({ content: "Esta propuesta está dirigida a otra persona.", ephemeral: true });
+            return;
+        }
+        const key = interaction.guildId + ":" + recipientId;
+        const pending = marriageRequests.get(key);
+        if (!pending || pending.proposerId !== proposerId) {
+            await interaction.update({ content: "Esta propuesta ya venció o fue cancelada.", components: [] });
+            return;
+        }
+        marriageRequests.delete(key);
+        if (decision === "decline") {
+            await interaction.update({ content: "La propuesta fue rechazada. No se modificó ningún perfil.", components: [] });
+            return;
+        }
+        const proposer = ensureProfile(proposerId);
+        const recipient = ensureProfile(recipientId);
+        if (proposer.social?.partnerId || recipient.social?.partnerId) {
+            await interaction.update({ content: "No se pudo registrar: una de las dos personas ya tiene un vínculo.", components: [] });
+            return;
+        }
+        proposer.social ||= {};
+        recipient.social ||= {};
+        proposer.social.partnerId = recipientId;
+        recipient.social.partnerId = proposerId;
+        proposer.social.status = "En vínculo";
+        recipient.social.status = "En vínculo";
+        saveProfiles();
+        await interaction.update({ content: "💍 ¡Propuesta aceptada! Se registró el vínculo en ambos perfiles.", components: [] });
+        return;
+    }
 
     if (interaction.isButton() && interaction.customId.startsWith("molly_help:")) {
         const [, ownerId, category] = interaction.customId.split(":");
