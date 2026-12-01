@@ -1225,7 +1225,7 @@ async function executeInteraction(
             .setDescription(
                 `${config.emoji || "🐾"} **${message.author.username}** ${actionText} **${target.username}**`
             )
-            .addFields(interactionCounterFields(message.author.id, target.id, interactionName, message.author.username, target.username))
+            .addFields(...interactionCounterFields(message.author.id, target.id, interactionName, message.author.username, target.username))
             .setImage(gif);
 
 
@@ -1667,7 +1667,7 @@ export async function handleSlashCommand(interaction) {
         registerInteraction(user.id, found.name, target.id);
         const embed = new EmbedBuilder()
             .setDescription(`${found.config.emoji || "🐾"} **${user.username}** ${applyInteractionPlaceholders(found.config.texts?.action || "interactuó con", interaction.guild, interaction.channel, user, target)} **${target.username}**`)
-            .addFields(interactionCounterFields(user.id, target.id, found.name, user.username, target.username))
+            .addFields(...interactionCounterFields(user.id, target.id, found.name, user.username, target.username))
             .setImage(gif);
         const button = new ButtonBuilder()
             .setCustomId(["molly","interaction",found.name,user.id,target.id,Date.now()].join("_"))
@@ -1955,7 +1955,7 @@ export async function handleButton(
             .setDescription(
                 `${config.emoji || "🐾"} **${interaction.user.username}** ${returnText} **<@${authorId}>**`
             )
-            .addFields(interactionCounterFields(interaction.user.id, authorId, interactionName, interaction.user.username, "usuario original"))
+            .addFields(...interactionCounterFields(interaction.user.id, authorId, interactionName, interaction.user.username, "usuario original"))
             .setImage(gif);
 
 
