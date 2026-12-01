@@ -8,7 +8,8 @@ import {
     Client,
     GatewayIntentBits,
     ActivityType,
-    Events
+    Events,
+    Partials
 } from "discord.js";
 
 import express from "express";
@@ -35,7 +36,9 @@ import {
     handleVerificationInteraction,
     handleGuildMemberAdd,
     handleGuildMemberRemove,
-    handleGuildMemberUpdate
+    handleGuildMemberUpdate,
+    sendRankupMessage,
+    handleInteractionRoleReaction
 } from "./communityFeatures.js";
 
 
@@ -212,9 +215,12 @@ const client = new Client({
 
         GatewayIntentBits.GuildVoiceStates,
 
-        GatewayIntentBits.MessageContent
+        GatewayIntentBits.MessageContent,
 
-    ]
+        GatewayIntentBits.GuildMessageReactions
+
+    ],
+    partials: [Partials.Message, Partials.Channel, Partials.Reaction]
 
 });
 
@@ -312,7 +318,10 @@ client.on(
         if (!message.author.bot && message.guild) {
             try {
                 const xp = grantMessageXp(message);
-                if (xp?.leveledUp) await message.channel.send("✨ <@" + message.author.id + "> ¡subiste al nivel **" + xp.level + "**!");
+                if (xp?.leveledUp) {
+                    await message.channel.send("✨ <@" + message.author.id + "> ¡subiste al nivel **" + xp.level + "**!");
+                    await sendRankupMessage(message.guild, message.member || await message.guild.members.fetch(message.author.id), xp);
+                }
             } catch (error) { console.error("[MOLLY] Error otorgando XP:", error); }
         }
         // Ignorar otros bots para los comandos con prefijo.
@@ -374,6 +383,15 @@ client.on(
     }
 );
 
+
+client.on(Events.MessageReactionAdd, async (reaction, user) => {
+    try { await handleInteractionRoleReaction(reaction, user, true); }
+    catch (error) { console.error("[MOLLY] Error asignando interaction role:", error); }
+});
+client.on(Events.MessageReactionRemove, async (reaction, user) => {
+    try { await handleInteractionRoleReaction(reaction, user, false); }
+    catch (error) { console.error("[MOLLY] Error retirando interaction role:", error); }
+});
 
 client.on(Events.GuildMemberAdd, async member => {
     try { await handleGuildMemberAdd(member); }
