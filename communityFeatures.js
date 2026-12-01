@@ -174,7 +174,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     if(target==="revival"){
       const roleRow=new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_general_role:revival").setPlaceholder("3 · Rol que recibirá el aviso"));
       const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_general_edit:revival").setLabel("Editar intervalo y mensaje").setStyle(ButtonStyle.Primary));
-      return [categorySelect,commandSelect,targetRow,roleRow,editRow,toggles];
+      return [categorySelect,commandSelect,targetRow,roleRow,editRow];
     }
     if(target==="bump"){
       const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_general_edit:bump").setLabel("Editar recordatorio").setStyle(ButtonStyle.Primary));
