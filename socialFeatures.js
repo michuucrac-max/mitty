@@ -44,6 +44,10 @@ export function getSocialProfile(userId) {
 export function isFollowing(followerId, targetId) {
   return ensureSocial(targetId).followers.includes(followerId);
 }
+export function getSocialConnections(userId, kind) {
+  const p = ensureSocial(userId);
+  return (kind === "following" ? p.following : p.followers).slice();
+}
 export function toggleFollow(followerId, targetId) {
   if (!followerId || !targetId || followerId === targetId) return false;
   const follower = ensureSocial(followerId), target = ensureSocial(targetId);
@@ -197,6 +201,21 @@ export async function handleSocialInteraction(interaction) {
     }
   }
 
+  if (interaction.isButton() && interaction.customId.startsWith("molly_social_list:")) {
+    const [, kind, targetId] = interaction.customId.split(":");
+    if (!["followers", "following"].includes(kind)) {
+      await interaction.reply({ content: "Lista de perfiles desconocida.", ephemeral: true });
+      return true;
+    }
+    const ids = getSocialConnections(targetId, kind);
+    const names = await Promise.all(ids.slice(0, 30).map(async id => {
+      const user = await interaction.client.users.fetch(id).catch(() => null);
+      return user ? "• " + user.username + " (<@" + id + ">)" : null;
+    }));
+    const list = names.filter(Boolean);
+    await interaction.reply({ content: (kind === "followers" ? "👥 **Seguidores**" : "➡️ **Siguiendo**") + "\\n" + (list.join("\\n") || "Todavía no hay perfiles en esta lista.") + (ids.length > 30 ? "\\n…y " + (ids.length - 30) + " más." : ""), ephemeral: true });
+    return true;
+  }
   if (interaction.isButton() && interaction.customId.startsWith("molly_social_follow:")) {
     const targetId = interaction.customId.split(":")[1];
     if (targetId === interaction.user.id) {
