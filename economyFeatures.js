@@ -72,11 +72,16 @@ export async function handleEconomySlash(i){
  else if(n==="inventory")await i.reply({embeds:[embed("🎒 Tu inventario",inventoryText(u))]});
  else if(n==="shop"){const opts=Object.entries(items).filter(([,v])=>v.price>0).map(([id,v])=>({label:v.name,value:id,description:fmt(v.price)+" monedas · "+v.description}));const menu=new StringSelectMenuBuilder().setCustomId("econ:"+uid+":buy:select").setPlaceholder("Selecciona un objeto").addOptions(opts);await i.reply({embeds:[embed("🏪 Tienda de Molly",opts.map(o=>"• **"+o.label+"** — "+o.description.split(" · ")[0]).join("\n"))],components:[new ActionRowBuilder().addComponents(menu)]});}
  else if(n==="buy"){const id=i.options.getString("objeto"),it=items[id];if(!it||!it.price||u.coins<it.price)await i.reply({content:"No puedes comprarlo o no tienes suficientes monedas.",ephemeral:true});else{u.coins-=it.price;add(u,id);await i.reply({embeds:[embed("🛍️ Compra realizada","Compraste **"+it.name+"** por "+fmt(it.price)+" monedas.")]});}}
- else if(n==="work"||n==="mine"||n==="fish"){
-  const tool=n==="mine"?"rusty_pickaxe":n==="fish"?"willow_rod":null;
+ else if(n==="work"||n==="mine"||n==="fish"||n==="gather"){
+  const tool=n==="mine"?"rusty_pickaxe":n==="fish"?"willow_rod":n==="gather"?"canvas_bag":null;
   if(tool&&!count(u,tool))await i.reply({content:"Necesitas "+items[tool].emoji+" **"+items[tool].name+"**. Consíguelo en /shop.",ephemeral:true});
   else if(cooldown(u,n))await i.reply({content:"⏳ Podrás volver <t:"+Math.ceil((Date.now()+cooldown(u,n))/1000)+":R>.",ephemeral:true});
-  else{const title=n==="work"?"🧰 Turno de trabajo":n==="mine"?"⛏️ Mina de cristal":n==="fish"?"🎣 Río de los sauces":"🌿 Bosque de los susurros";const desc=n==="work"?"Completa tres decisiones en el taller para conseguir un objeto.":n==="mine"?"Busca una veta estable entre las formaciones de cristal.":n==="fish"?"Observa la corriente y elige dónde lanzar la caña.":"Encuentra recursos en el bosque. La bolsa es obligatoria.";const pool=n==="work"?["iron_ingot","forest_herb","sealed_letter"]:n==="mine"?["copper_ore","silver_ore","moonstone"]:n==="fish"?["river_fish","golden_koi","moonstone"]:["forest_herb","sealed_letter","moonstone"];const s=start(g,uid,n,title,desc,pool);await i.reply({embeds:[sessionEmbed(s)],components:[row(uid,"step",[["a","Opción A"],["b","Opción B"]])]});}
+  else{
+   const title=n==="work"?"🧰 Turno de trabajo":n==="mine"?"⛏️ Mina de cristal":n==="fish"?"🎣 Río de los sauces":"🌿 Bosque de los susurros";
+   const desc=n==="work"?"Completa tres decisiones en el taller para conseguir un objeto.":n==="mine"?"Busca una veta estable entre las formaciones de cristal.":n==="fish"?"Observa la corriente y elige dónde lanzar la caña.":"Encuentra recursos en el bosque.";
+   const pool=n==="work"?["iron_ingot","forest_herb","sealed_letter"]:n==="mine"?["copper_ore","silver_ore","moonstone"]:n==="fish"?["river_fish","golden_koi","moonstone"]:["forest_herb","sealed_letter","moonstone"];
+   const ss=start(g,uid,n,title,desc,pool);await i.reply({embeds:[sessionEmbed(ss)],components:[row(uid,"step",[["a","Opción A"],["b","Opción B"]])]});
+  }
  }
  else if(n==="crime"){
   if(cooldown(u,"crime"))await i.reply({content:"⏳ Esta aventura estará disponible <t:"+Math.ceil((Date.now()+cooldown(u,"crime"))/1000)+":R>.",ephemeral:true});
@@ -96,16 +101,27 @@ export async function handleEconomyPrefix(message,command,args=[]){
  const g=message.guild.id,uid=message.author.id,u=user(g,uid);
  if(["balance","bal"].includes(command))await message.reply({embeds:[embed("🪙 Tu saldo","Tienes **"+fmt(u.coins)+" monedas**.")]});
  else if(["inventory","inv"].includes(command))await message.reply({embeds:[embed("🎒 Tu inventario",inventoryText(u))]});
- else if(["shop","tienda"].includes(command))await message.reply("🏪 Tienda: "+Object.entries(items).filter(([,v])=>v.price>0).map(([id,v])=>id+" · "+v.name+" — "+fmt(v.price)).join("\n")+"\nCompra con m;buy ID.");
- else if(["buy","comprar"].includes(command)){const id=args[0],it=items[id];if(!it||!it.price)await message.reply("Indica un ID de objeto válido. Usa m;shop.");else if(u.coins<it.price)await message.reply("No tienes suficientes monedas.");else{u.coins-=it.price;add(u,id);await message.reply("🛍️ Compraste **"+it.name+"**.");}}
- else if(["sell","vender"].includes(command)){const id=args[0],s=(u.inventory[id]||[])[0];if(!s)await message.reply("No tienes ese objeto. Usa m;inventory.");else if(s.condition==="cursed"&&Math.random()<.45)await message.reply("🧤 El vendedor dice: «No quiero tratar con algo así». Oferta rechazada.");else{take(u,id,s.condition);const value=price(items[id].sell,s.condition);u.coins+=value;u.stats.sold++;await message.reply("🤝 El vendedor acepta "+items[id].name+" por **"+fmt(value)+" monedas**.");}}
+ else if(["shop","tienda"].includes(command))await message.reply("🏪 Tienda:\n"+Object.entries(items).filter(([,v])=>v.price>0).map(([id,v])=>id+" · "+v.name+" — "+fmt(v.price)).join("\n")+"\nCompra con m;buy ID.");
+ else if(["buy","comprar"].includes(command)){const id=args[0],it=items[id];if(!it||!it.price)await message.reply("Indica un ID válido. Usa m;shop.");else if(u.coins<it.price)await message.reply("No tienes suficientes monedas.");else{u.coins-=it.price;add(u,id);await message.reply("🛍️ Compraste **"+it.name+"**.");}}
+ else if(["sell","vender"].includes(command)){const id=args[0],ss=(u.inventory[id]||[])[0];if(!ss)await message.reply("No tienes ese objeto. Usa m;inventory.");else if(ss.condition==="cursed"&&Math.random()<.45)await message.reply("🧤 El vendedor rechaza el objeto: «No quiero tratar con algo así».");else{take(u,id,ss.condition);const value=price(items[id].sell,ss.condition);u.coins+=value;u.stats.sold++;await message.reply("🤝 El vendedor acepta "+items[id].name+" por **"+fmt(value)+" monedas**.");}}
  else if(["daily","diario"].includes(command)){const left=86400000-(Date.now()-u.dailyAt);if(left>0)await message.reply("🎁 Ya reclamaste tu recompensa diaria.");else{const coins=180+Math.floor(Math.random()*171);u.coins+=coins;u.dailyAt=Date.now();await message.reply("🎁 Recibiste **"+fmt(coins)+" monedas**.");}}
  else if(["market","mercado"].includes(command)){const m=guild(g).market;await message.reply(m&&m.endsAt>Date.now()?"🌑 El mercado está abierto. Usa /market view.":"🌙 El mercado negro está cerrado.");}
  else if(["economy-top","topmoney"].includes(command)){const a=Object.entries(guild(g).users).sort((x,y)=>y[1].coins-x[1].coins).slice(0,10);await message.reply(a.map(([id,v],k)=>(k+1)+". <@"+id+"> — "+fmt(v.coins)).join("\n")||"Aún no hay datos.");}
- else {const kind=["minar"].includes(command)?"mine":["pescar"].includes(command)?"fish":["crimen"].includes(command)?"crime":command;await message.reply("Para esta actividad interactiva usa /"+kind+".");}
+ else {
+  const type=["minar"].includes(command)?"mine":["pescar"].includes(command)?"fish":["recolectar"].includes(command)?"gather":["crimen"].includes(command)?"crime":command;
+  const tool=type==="mine"?"rusty_pickaxe":type==="fish"?"willow_rod":type==="gather"?"canvas_bag":null;
+  if(tool&&!count(u,tool))await message.reply("Necesitas "+items[tool].emoji+" "+items[tool].name+". Consíguelo en m;shop.");
+  else if(cooldown(u,type))await message.reply("⏳ Esta actividad todavía está en descanso.");
+  else{
+   const crime=args[0]||"prank",names={prank:"🎭 Travesura",courier:"📦 Paquete misterioso",vault:"🧩 Acertijo de la bóveda",museum:"🏛️ Misterio del museo"};
+   const title=type==="work"?"🧰 Turno de trabajo":type==="mine"?"⛏️ Mina de cristal":type==="fish"?"🎣 Río de los sauces":type==="gather"?"🌿 Bosque de los susurros":names[crime]||names.prank;
+   const pool=type==="work"?["iron_ingot","forest_herb","sealed_letter"]:type==="mine"?["copper_ore","silver_ore","moonstone"]:type==="fish"?["river_fish","golden_koi","moonstone"]:type==="gather"?["forest_herb","sealed_letter","moonstone"]:["sealed_letter","moonstone","starlight_relic"];
+   const ss=start(g,uid,type,title,"Completa tres decisiones interactivas para intentar conseguir un objeto.",pool);
+   await message.reply({embeds:[sessionEmbed(ss)],components:[row(uid,"step",[["a","Opción A"],["b","Opción B"]])]});
+  }
+ }
  save();return true;
 }
-
 export async function handleEconomyComponent(i){
  if(!i.customId?.startsWith("econ:"))return false;
  const [,uid,action]=i.customId.split(":");
