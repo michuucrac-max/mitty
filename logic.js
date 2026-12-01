@@ -964,6 +964,16 @@ async function profile(
 
                     inline: true
                 },
+                {
+                    name: "⭐ Nivel",
+                    value: String(data.guildStats?.[message.guild?.id]?.level ?? 0),
+                    inline: true
+                },
+                {
+                    name: "✨ XP",
+                    value: String(data.guildStats?.[message.guild?.id]?.xp ?? 0),
+                    inline: true
+                },
 
                 {
                     name: "💭 Estado",
