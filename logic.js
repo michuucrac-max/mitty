@@ -53,8 +53,8 @@ function buildHelpEmbed(category = "general") {
         .filter(([, item]) => item.enabled)
         .map(([name, item]) => `${item.emoji || "🐾"} ` + `/interact ${name}`);
     const sections = {
-        general: ["📚 Comandos generales", "/help — Ver esta ayuda\n/profile — Consultar un perfil\n/interactions — Ver estadísticas\n/ping — Ver latencia\n/invite — Invitar a Molly\n/leaderboard — Ranking de XP\n/voice join o /voice leave — Conectar o salir de voz"],
-        admin: ["🛠️ Administración", "/dashboard — Abrir el panel único de configuración\n/embed create — Crear un embed con vista previa\n/embed edit — Editar un embed de Molly\n/embed delete — Eliminar un embed de Molly\n/autoreact — Configurar autorreacciones\n/verification — Configurar verificación\n/security — Consultar seguridad\n/community — Configurar mensajes y logs"],
+        general: ["📚 Comandos generales", "/help — Ver esta ayuda\n/profile — Consultar un perfil\n/interactions — Ver estadísticas\n/ping — Ver latencia\n/invite — Invitar a Molly\n/leaderboard — Ranking de XP\n/m;marriage @usuario — Enviar propuesta simbólica\n/voice join o /voice leave — Conectar o salir de voz"],
+        admin: ["🛠️ Administración", "/dashboard — Abrir el panel único de configuración\n/embed create — Crear un embed con vista previa\n/embed edit — Editar un embed de Molly\n/embed delete — Eliminar un embed de Molly\n/autoreact — Configurar autorreacciones\n/verification — Configurar verificación\n/security-config — Anti-spam y canal trampa\n/tagrole — Rol por etiqueta\n/rankup — Mensajes de nivel\n/alliance — Administrar alianzas\n/interactionrole — Roles por reacción\n/ban y /unban — Moderación\n/community — Configurar mensajes y logs"],
         interactions: ["🐾 Interacciones", activeInteractions.join("\n") || "No hay interacciones activas."]
     };
     const [title, description] = sections[category] || sections.general;
@@ -1391,7 +1391,7 @@ export async function handleCommand(
                 { name: "{time}", value: "Hora actual", inline: true },
                 { name: "{role}", value: "Mención del rol configurado", inline: true },
                 { name: "{member}", value: "Miembro relacionado con la acción", inline: true },
-                { name: "{user}", value: "Alias de {member}", inline: true }
+                { name: "{user}", value: "Alias de {member}", inline: true },\n                { name: "{alliance}", value: "Nombre de la alianza", inline: true },\n                { name: "{allianceLink}", value: "Invitación de la alianza", inline: true },\n                { name: "{target}", value: "Usuario objetivo de la interacción", inline: true },\n                { name: "{targetName}", value: "Nombre del usuario objetivo", inline: true }
             )
             .setColor(0xE8A8D8)
             .setFooter({ text: "Molly • Ayuda de configuración" });
