@@ -20,6 +20,14 @@ import {
     initializeProfiles
 } from "./logic.js";
 
+import {
+    registerDashboard,
+    startCommunityFeatures,
+    handleCommunityMessage,
+    handleBumpMessage,
+    handleDashboardInteraction
+} from "./communityFeatures.js";
+
 
 // =========================================================
 // 🔐 VARIABLES DE ENTORNO
@@ -251,6 +259,9 @@ client.once(
 
         startStatusRotation(readyClient);
 
+        await registerDashboard(readyClient);
+        startCommunityFeatures(readyClient);
+
     }
 );
 
@@ -263,7 +274,15 @@ client.on(
     Events.MessageCreate,
     async message => {
 
-        // Ignorar otros bots
+        // Funciones de comunidad: actividad y confirmaciones de bump.
+        try {
+            await handleCommunityMessage(message);
+            await handleBumpMessage(message);
+        } catch (error) {
+            console.error("[MITTY] Error en funciones de comunidad:", error);
+        }
+
+        // Ignorar otros bots para los comandos con prefijo.
         if (message.author.bot) return;
 
         const PREFIX = "m;";
@@ -331,7 +350,18 @@ client.on(
     Events.InteractionCreate,
     async interaction => {
 
-        // Por ahora nuestro sistema utiliza botones.
+        try {
+            const handled = await handleDashboardInteraction(interaction);
+            if (handled) return;
+        } catch (error) {
+            console.error("[MITTY] Error en el dashboard:", error);
+            if (!interaction.replied && !interaction.deferred) {
+                await interaction.reply({ content: "No se pudo procesar esta acción del panel.", ephemeral: true }).catch(() => {});
+            }
+            return;
+        }
+
+        // El resto del sistema existente sigue manejando sus botones.
         if (!interaction.isButton()) {
             return;
         }
