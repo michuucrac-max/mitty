@@ -13,6 +13,7 @@ import {
 } from "discord.js";
 
 import express from "express";
+import { flushProfileToGitHub } from "./githubStorage.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -54,6 +55,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const OWNER_ID = process.env.OWNER_ID;
 const GIF_TOKEN = process.env.GIF_TOKEN;
 let voiceXpInterval = null;
+let profileSyncInterval = null;
 
 
 // =========================================================
@@ -298,6 +300,13 @@ client.once(
 
         await registerDashboard(readyClient);
         startCommunityFeatures(readyClient);
+
+        if (profileSyncInterval) clearInterval(profileSyncInterval);
+        if (process.env.GITHUB_TOKEN) {
+            profileSyncInterval = setInterval(() => {
+                flushProfileToGitHub().catch(error => console.error("[MOLLY] Error sincronizando perfiles:", error));
+            }, 60_000);
+        }
 
         if (voiceXpInterval) clearInterval(voiceXpInterval);
         voiceXpInterval = setInterval(async () => {
