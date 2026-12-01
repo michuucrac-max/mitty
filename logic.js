@@ -995,7 +995,7 @@ async function interactions(
 
 function profilePageEmbed(user, data, guildId, page = 0) {
     const social = getSocialProfile(user.id);
-    const economy = guildId ? getEconomyProfileSummary(guildId, user.id) : { coins: 0, items: 0, jobs: 0, mined: 0, fished: 0, crimes: 0, sold: 0 };
+    const economy = guildId ? getEconomyProfileSummary(guildId, user.id) : { coins: 0, items: 0, jobs: 0, mined: 0, fished: 0, gathered: 0, adventures: 0, dailyClaims: 0, sold: 0 };
     const guildStats = data.guildStats?.[guildId] || { level: 0, xp: 0 };
     const pages = [
         { title: "Resumen", fields: [
@@ -1028,6 +1028,9 @@ function profilePageEmbed(user, data, guildId, page = 0) {
             { name: "🧰 Trabajos", value: String(economy.jobs), inline: true },
             { name: "⛏️ Minería", value: String(economy.mined), inline: true },
             { name: "🎣 Pesca", value: String(economy.fished), inline: true },
+            { name: "🌿 Recolección", value: String(economy.gathered), inline: true },
+            { name: "🧭 Aventuras", value: String(economy.adventures), inline: true },
+            { name: "🎁 Recompensas diarias", value: String(economy.dailyClaims), inline: true },
             { name: "🤝 Ventas", value: String(economy.sold), inline: true }
         ]}
     ];
