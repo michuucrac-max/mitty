@@ -53,8 +53,9 @@ function helpRows(userId) {
 
 function buildDraftEmbed(draft) {
     const embed = new EmbedBuilder().setColor(Number.parseInt((draft.color || "E8A8D8").replace(/^#/, ""), 16) || 0xE8A8D8);
-    embed.setTitle((draft.title || "Tu título").slice(0, 256));
+    if (draft.title) embed.setTitle(draft.title.slice(0, 256));
     if (draft.description) embed.setDescription(draft.description.slice(0, 4096));
+    if (!draft.title && !draft.description) embed.setDescription("Usá los botones para completar tu embed.");
     if (draft.image) embed.setImage(draft.image);
     return embed;
 }
@@ -1672,7 +1673,7 @@ export async function handleEmbedModalSubmit(interaction) {
             draft.color = value.replace(/^#/, "");
         }
         if (field === "image") {
-            try { const parsed = new URL(value); if (!["https:","http:"].includes(parsed.protocol)) throw new Error(); draft.image = parsed.toString(); }
+            try { const parsed = new URL(value); if (parsed.protocol !== "https:") throw new Error(); draft.image = parsed.toString(); }
             catch { await interaction.reply({ content: "La imagen necesita un enlace HTTP o HTTPS válido.", ephemeral: true }); return true; }
         }
     }
