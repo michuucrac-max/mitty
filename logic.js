@@ -1382,8 +1382,8 @@ export async function handleCommand(
         return;
     }
     if (normalized === "daily" || normalized === "diario") {
-        const result = claimDailyReward(message.guild?.id, message.author.id);
         if (!message.guild) { await message.reply("Este comando solo funciona en un servidor."); return; }
+        const result = claimDailyReward(message.guild.id, message.author.id);
         if (!result.claimed) { await message.reply("⏳ Ya reclamaste tu recompensa. Podrás volver a hacerlo <t:" + Math.ceil((Date.now() + result.remaining) / 1000) + ":R>."); return; }
         await message.reply("🎁 Recompensa diaria: **+" + result.gained + " XP**. Tu nivel actual es **" + result.level + "**.");
         return;
