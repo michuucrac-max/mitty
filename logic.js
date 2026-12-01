@@ -1,3 +1,4 @@
+import { joinVoiceChannel, getVoiceConnection } from "@discordjs/voice";
 // =========================================================
 // 📦 IMPORTACIONES
 // =========================================================
@@ -1399,6 +1400,25 @@ export async function handleSlashCommand(interaction) {
     authorProfile.stats.commands++;
     saveProfiles();
 
+    if (command === "voice") {
+        if (!interaction.guild) { await interaction.reply({ content: "Este comando solo funciona en un servidor.", ephemeral: true }); return true; }
+        const action = interaction.options.getSubcommand();
+        if (action === "leave") {
+            const connection = getVoiceConnection(interaction.guild.id);
+            if (!connection) { await interaction.reply({ content: "No estoy conectada a ningún canal de voz.", ephemeral: true }); return true; }
+            connection.destroy();
+            await interaction.reply({ content: "👋 Molly salió del canal de voz.", ephemeral: true });
+            return true;
+        }
+        const memberChannel = interaction.member?.voice?.channel;
+        if (!memberChannel) { await interaction.reply({ content: "Primero entra a un canal de voz.", ephemeral: true }); return true; }
+        const botMember = interaction.guild.members.me;
+        const permissions = memberChannel.permissionsFor(botMember);
+        if (!permissions?.has(["Connect", "ViewChannel"])) { await interaction.reply({ content: "No tengo permiso para entrar a ese canal.", ephemeral: true }); return true; }
+        joinVoiceChannel({ channelId: memberChannel.id, guildId: interaction.guild.id, adapterCreator: interaction.guild.voiceAdapterCreator, selfDeaf: true });
+        await interaction.reply({ content: "🔊 Molly se unió a **" + memberChannel.name + "**. Por ahora puedo permanecer conectada; no reproduce audio.", ephemeral: true });
+        return true;
+    }
     if (command === "invite") {
         const permissions = interaction.options.getString("permisos") === "admin" ? "8" : "274878221376";
         const inviteUrl = interaction.client.generateInvite({ scopes: ["bot", "applications.commands"], permissions });
