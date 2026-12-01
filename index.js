@@ -371,7 +371,7 @@ client.on(
 
         // Economía: comandos propios, separados del sistema de lógica general.
         if (!message.author.bot && message.guild && message.content.toLowerCase().startsWith("m;")) {
-            const economyContent = message.content.slice(2).trim().split(/\\s+/);
+            const economyContent = message.content.slice(2).trim().split(/\s+/);
             const economyCommand = (economyContent.shift() || "").toLowerCase();
             try { if (await handleEconomyPrefix(message, economyCommand, economyContent)) return; }
             catch (error) { console.error("[MOLLY] Error en economía con prefijo:", error); await message.reply("❌ No pude completar esa acción económica.").catch(() => {}); return; }
