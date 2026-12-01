@@ -98,7 +98,7 @@ function embedBuilderRows(userId) {
 }
 function makeEmbedModal(userId, field) {
     const modal = new ModalBuilder().setCustomId("molly_embed_modal:" + userId + ":" + field)
-        .setTitle(field === "linkbutton" ? "Añadir botón con enlace" : "Editar " + ({title:"título",description:"descripción",color:"color",image:"imagen"}[field] || field));
+        .setTitle(field === "save" ? "Guardar plantilla" : field === "linkbutton" ? "Añadir botón con enlace" : "Editar " + ({title:"título",description:"descripción",color:"color",image:"imagen"}[field] || field));
     if (field === "save") {
         modal.addComponents(new ActionRowBuilder().addComponents(
             new TextInputBuilder().setCustomId("name").setLabel("Nombre de la plantilla").setStyle(TextInputStyle.Short).setMaxLength(80).setRequired(true)
@@ -1674,6 +1674,10 @@ export async function handleEmbedModalSubmit(interaction) {
     if (!draft) { await interaction.reply({ content: "La sesión venció. Abrí /embed create otra vez.", ephemeral: true }); return true; }
     if (field === "save") {
         const name = interaction.fields.getTextInputValue("name").trim();
+        if (!draft.title && !draft.description && !draft.image) {
+            await interaction.reply({ content: "Agregá un título, una descripción o una imagen antes de guardar la plantilla.", ephemeral: true });
+            return true;
+        }
         const saved = saveEmbedTemplate(interaction.guildId, name, draft);
         if (!saved) {
             await interaction.reply({ content: "No pude guardar la plantilla. Puede que ya hayas alcanzado el límite de 50 embeds guardados.", ephemeral: true });
