@@ -30,6 +30,7 @@ const FILE_PATH =
 
 let dirty = false;
 let syncing = false;
+let profileRevision = 0;
 
 
 // =========================================================
@@ -156,8 +157,8 @@ export async function loadProfileFromGitHub() {
 // =========================================================
 
 export function markProfileDirty() {
-
     dirty = true;
+    profileRevision++;
 }
 
 
@@ -190,7 +191,7 @@ export async function flushProfileToGitHub() {
     }
 
     syncing = true;
-
+    const revisionAtStart = profileRevision;
 
     try {
 
@@ -280,7 +281,7 @@ export async function flushProfileToGitHub() {
         }
 
 
-        dirty = false;
+        dirty = profileRevision !== revisionAtStart;
 
 
         console.log(
