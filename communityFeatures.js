@@ -230,7 +230,7 @@ async function handleVerificationMessage(message) {
   if (submitted !== challenge.code) {
     challenge.attemptsLeft -= 1;
     if (challenge.attemptsLeft <= 0) {
-      verificationChallenges.delete(message.author.id);
+      verificationChallenges.delete(challengeKey);
       await deleteVerificationPrompt(message.client, challenge);
       await message.channel.send({ content: `❌ <@${message.author.id}>, agotaste los intentos. Pulsa **Verificarme** para comenzar de nuevo.`, allowedMentions: { users: [message.author.id] } }).catch(() => {});
     } else {
@@ -240,7 +240,7 @@ async function handleVerificationMessage(message) {
   }
 
   verificationChallenges.delete(message.author.id);
-  if (challenge.promptMessageId) await message.channel.messages.delete(challenge.promptMessageId).catch(() => {});
+  await deleteVerificationPrompt(message.client, challenge);
   try {
     const member = await message.guild.members.fetch(message.author.id);
     const role = await message.guild.roles.fetch(settings.roleId);
