@@ -556,7 +556,7 @@ export function recordExternalInteraction(message) {
         ["pat", /\b(pat|pats|patted|headpat|headpats|palmaditas|acaricia|acariciar)\b|acarici[oó]/i],
         ["boop", /\b(boop|boops|booped|boopea)\b|boope[oó]/i],
         ["poke", /\b(poke|pokes|poked|pokea)\b|poke[oó]/i],
-        ["cuddle", /\b(cuddle|cuddles|cuddled|acurruca)\b|acurruc[oó]/i],
+        ["cuddle", /\b(cuddle|cuddles|cuddled|acurruca)\b|acurruc[oó] con/i],
         ["meow", /\b(meow|meows|meowed|miau)\b|maull[oó]/i],
         ["wave", /\b(wave|waves|waved|saluda|saludar)\b|salud[oó]/i],
         ["highfive", /\b(high.?five|choca los cinco)\b|choc[oó] los cinco/i],
