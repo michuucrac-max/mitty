@@ -5,7 +5,7 @@
   },
   "0.15.0": {
     "title": "Honeypot silencioso, moderación y contadores sincronizados",
-    "description": "• El Honeypot ahora puede banear directamente y en silencio, o limitarse a borrar el mensaje. Se configura la acción y los días de historial que se eliminan.\\n• Se añadieron /purge y /purgeall para moderar mensajes del canal.\\n• Los comandos directos m;hug, m;kiss y similares fueron retirados. /interact muestra los contadores sincronizados de acciones dadas y recibidas, incluidas las respuestas.\\n• Se actualizaron la ayuda y la documentación."
+    "description": "• El Honeypot ahora puede banear directamente y en silencio, o limitarse a borrar el mensaje. Se configura la acción y los días de historial que se eliminan.\n• Se añadieron /purge y /purgeall para moderar mensajes del canal.\n• Los comandos directos m;hug, m;kiss y similares fueron retirados. /interact muestra los contadores sincronizados de acciones dadas y recibidas, incluidas las respuestas.\n• Se actualizaron la ayuda y la documentación."
   },
   "0.16.0": {
     "title": "Tickets, Honeypot con contador e interacciones externas",
@@ -14,5 +14,9 @@
   "0.17.0": {
     "title": "Sincronización de comandos y tickets reforzados",
     "description": "• Se retiran de forma explícita /interact y /interactions de los comandos globales y de cada servidor.\n• Se conserva el registro automático de interacciones publicadas por otros bots y sus estadísticas en /profile.\n• Se refuerza /tickets setup: panel por categorías, canales privados, un ticket abierto por usuario, cierre con permisos, conservación del canal y registros de apertura/cierre.\n• La sincronización de comandos ahora verifica qué comandos quedaron publicados y registra errores por servidor."
+  },
+  "0.18.0": {
+    "title": "Tickets personalizables",
+    "description": "• El panel incluye Alianzas, Afiliaciones, Reportes, Otro, Pedir rol y Reclamar recompensa; sus nombres y descripciones pueden editarse.\n• Antes de abrir un ticket, el usuario completa un formulario explicando su situación. Esa información aparece en el embed inicial y en los registros.\n• Se pueden elegir cuatro formatos para nombrar los canales y configurar la categoría de Discord donde se crean.\n• Se admiten hasta cinco roles de atención, mencionados al abrir el ticket y con acceso privado al canal.\n• Los embeds del panel y del ticket pueden reutilizar los guardados en la biblioteca de Molly."
   }
 }
