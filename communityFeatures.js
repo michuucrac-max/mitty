@@ -677,6 +677,31 @@ async function finishGiveaway(guild,messageId){
 
 export async function handleDashboardInteraction(interaction) {
 
+  if (interaction.isChatInputCommand() && interaction.commandName === "security") {
+    if (!interaction.guild) {
+      await interaction.reply({ content: "Este comando solo funciona dentro de un servidor.", ephemeral: true });
+      return true;
+    }
+    const settings = guildSettings("security", interaction.guild.id);
+    const trap = settings.trapChannelId ? await interaction.guild.channels.fetch(settings.trapChannelId).catch(() => null) : null;
+    const bot = await interaction.guild.members.fetchMe().catch(() => null);
+    const perms = trap && bot ? trap.permissionsFor(bot) : null;
+    const checks = [
+      ["Ver canal", perms?.has(PermissionFlagsBits.ViewChannel)],
+      ["Enviar aviso", perms?.has(PermissionFlagsBits.SendMessages)],
+      ["Borrar mensajes", perms?.has(PermissionFlagsBits.ManageMessages)],
+      ["Aplicar timeout", bot?.moderatable]
+    ];
+    const embed = new EmbedBuilder().setColor(0xE8A8D8).setTitle("🛡️ Molly · Estado de seguridad")
+      .setDescription("**Canal trampa:** " + (trap ? "<#" + trap.id + ">" : "Sin configurar") +
+        "\\n**Anti-spam:** " + (settings.antiSpamEnabled === false ? "Desactivado" : "Activado") +
+        "\\n**Límite:** " + (Number(settings.maxMessages) || 6) + " mensajes en 6 segundos" +
+        "\\n**Timeout anti-spam:** " + (Number(settings.timeoutMinutes) || 2) + " minutos")
+      .addFields({ name: "Permisos para el canal trampa", value: trap ? checks.map(([name, ok]) => (ok ? "✅ " : "❌ ") + name).join("\\n") : "Configura primero el canal trampa con /security-config set." });
+    await interaction.reply({ embeds: [embed], ephemeral: true });
+    return true;
+  }
+
   if (interaction.isChannelSelectMenu() && interaction.customId === "molly_dash_interaction_channel") {
     const channelId=interaction.values[0];
     await interaction.update({content:"Ahora elegí el rol que se asignará con la reacción.",embeds:[],components:[new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_interaction_role:"+channelId).setPlaceholder("Seleccioná un rol"))]});
