@@ -456,14 +456,14 @@ async function getGif(search, interactionName = "") {
     }
 
     const exclusions = {
-        hug: /\\b(kiss|kissing|makeout|make-out|slap|punch)\\b/i,
-        kiss: /\\b(hug|hugging|slap|punch)\\b/i,
-        pat: /\\b(slap|punch|kick|hit)\\b/i,
-        slap: /\\b(pat|pats|hug|hugging|kiss|kissing)\\b/i,
-        cuddle: /\\b(kiss|kissing|slap|punch)\\b/i,
-        snuggle: /\\b(kiss|kissing|slap|punch)\\b/i,
-        boop: /\\b(kiss|kissing|slap|punch)\\b/i,
-        wave: /\\b(kiss|hug|slap|punch)\\b/i
+        hug: /\b(kiss|kissing|makeout|make-out|slap|punch)\b/i,
+        kiss: /\b(hug|hugging|slap|punch)\b/i,
+        pat: /\b(slap|punch|kick|hit)\b/i,
+        slap: /\b(pat|pats|hug|hugging|kiss|kissing)\b/i,
+        cuddle: /\b(kiss|kissing|slap|punch)\b/i,
+        snuggle: /\b(kiss|kissing|slap|punch)\b/i,
+        boop: /\b(kiss|kissing|slap|punch)\b/i,
+        wave: /\b(kiss|hug|slap|punch)\b/i
     };
     const forbidden = exclusions[interactionName.toLowerCase()];
     const queries = [...new Set([search, `anime ${interactionName} gif`].filter(Boolean))];
@@ -1072,10 +1072,7 @@ async function executeInteraction(
     // =====================================================
 
     const gif =
-        await getGif(
-            config.gif?.search ||
-            `anime ${interactionName}`
-        );
+        await getGif(config.gif?.search || `anime ${interactionName}`, interactionName);
 
 
     if (!gif) {
@@ -1566,10 +1563,7 @@ export async function handleButton(
     // =====================================================
 
     const gif =
-        await getGif(
-            config.gif?.search ||
-            `anime ${interactionName}`
-        );
+        await getGif(config.gif?.search || `anime ${interactionName}`, interactionName);
 
 
     if (!gif) {
