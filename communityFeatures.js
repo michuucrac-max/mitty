@@ -144,7 +144,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
   );
   const commandSelect = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder().setCustomId("molly_dash_commands:"+category).setPlaceholder("2 · Elige un comando")
-      .addOptions((groups[category] || groups.general).map(([value,label]) => ({label, value, description:category==="commands" ? "Administrar disponibilidad de este comando" : "Ver qué hace este comando"})))
+      .addOptions((groups[category] || groups.general).map(([value,label]) => ({label, value, description:(category==="commands" || category==="commands2") ? "Administrar disponibilidad de este comando" : "Ver qué hace este comando"})))
   );
   const toggles = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("molly_dash_toggle:revival").setLabel(`Chat Revival: ${config.chatRevival.enabled ? "ON" : "OFF"}`).setStyle(config.chatRevival.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
@@ -155,7 +155,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     const commandName = target || "profile";
     const enabled = config.commandSettings?.[guildId]?.[commandName] !== false;
     const toggle = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_dash_command_toggle:" + commandName)
+      new ButtonBuilder().setCustomId("molly_dash_command_toggle:" + category + ":" + commandName)
         .setLabel((enabled ? "Desactivar " : "Activar ") + "/" + commandName)
         .setStyle(enabled ? ButtonStyle.Danger : ButtonStyle.Success)
         .setDisabled(["dashboard","help","ping","invite"].includes(commandName))
@@ -1119,14 +1119,14 @@ export async function handleDashboardInteraction(interaction) {
   }
   if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_dash_commands:")) {
     const command=interaction.values[0], category=interaction.customId.split(":")[1];
-    if (category === "commands") {
+    if (category === "commands" || category === "commands2") {
       const enabled = config.commandSettings?.[interaction.guild.id]?.[command] !== false;
       const label = ["dashboard","help","ping","invite"].includes(command)
         ? "Este comando es esencial y no se puede desactivar."
         : "Estado actual: **" + (enabled ? "activado" : "desactivado") + "**. El cambio se aplica solo a este servidor.";
       await interaction.update({
         embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("⚙️ Molly • /" + command).setDescription(label)],
-        components:dashboardRows(interaction.guild.id,"commands",command)
+        components:dashboardRows(interaction.guild.id,category,command)
       });
       return true;
     }
@@ -1171,7 +1171,7 @@ export async function handleDashboardInteraction(interaction) {
     return true;
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_dash_command_toggle:")) {
-    const commandName = interaction.customId.split(":")[1];
+    const [, category, commandName] = interaction.customId.split(":");
     if (["dashboard","help","ping","invite"].includes(commandName)) {
       await interaction.reply({content:"Este comando es esencial y no se puede desactivar desde el panel.",ephemeral:true});
       return true;
@@ -1184,7 +1184,7 @@ export async function handleDashboardInteraction(interaction) {
     await interaction.update({
       embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("⚙️ Molly • /" + commandName)
         .setDescription("Estado actual: **" + (nextEnabled ? "activado" : "desactivado") + "**. El cambio se aplica solo a este servidor.")],
-      components:dashboardRows(interaction.guild.id,"commands",commandName)
+      components:dashboardRows(interaction.guild.id,category,commandName)
     });
     return true;
   }
