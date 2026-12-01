@@ -49,6 +49,7 @@ import {
     sendRankupMessage,
     handleInteractionRoleReaction
 } from "./communityFeatures.js";
+import { handleTicketsInteraction } from "./ticketFeatures.js";
 
 
 // =========================================================
@@ -477,6 +478,8 @@ client.on(
                 await interaction.reply({ content: "⚙️ Este comando está desactivado en este servidor. Un administrador puede activarlo desde /dashboard.", ephemeral: true });
                 return;
             }
+            const ticketsHandled = await handleTicketsInteraction(interaction);
+            if (ticketsHandled) return;
             const socialHandled = await handleSocialInteraction(interaction);
             if (socialHandled) return;
             const embedModalHandled = await handleEmbedModalSubmit(interaction);
