@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { randomInt } from "node:crypto";
+import { setGuildLevel } from "./logic.js";
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -85,18 +86,13 @@ function getGuildState(guildId) {
 function applyPlaceholders(template, guild, channel, extra = {}) {
   const now = new Date();
   const values = {
-    server: guild?.name || "este servidor",
-    memberCount: String(guild?.memberCount ?? 0),
+    server: guild?.name || "este servidor", memberCount: String(guild?.memberCount ?? 0),
     channel: channel?.name ? "#" + channel.name : "este canal",
-    date: now.toLocaleDateString("es-CO"),
-    time: now.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }),
-    role: extra.role || "",
-    member: extra.member || "",
-    user: extra.member || "",
-    alliance: extra.alliance || "",
-    allianceLink: extra.allianceLink || ""
+    date: now.toLocaleDateString("es-CO"), time: now.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }),
+    role: "", member: "", user: "", alliance: "", allianceLink: "",
+    level: "", xp: "", nextLevel: "", username: "", userId: "", ...extra
   };
-  return String(template || "").replace(/\{(server|memberCount|channel|date|time|role|member|user|alliance|allianceLink)\}/gi, (match, key) => values[key] ?? match);
+  return String(template || "").replace(/\{(server|memberCount|channel|date|time|role|member|user|alliance|allianceLink|level|xp|nextLevel|username|userId)\}/gi, (match, key) => values[key] ?? match);
 }
 
 function isAdmin(member) {
@@ -631,9 +627,44 @@ export async function handleDashboardInteraction(interaction) {
 
   if (interaction.isChatInputCommand() && interaction.commandName === "rankup") {
     if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true}); return true; }
-    config.rankup ||= {};
-    if (interaction.options.getSubcommand()==="disable") { delete config.rankup[interaction.guild.id]; saveConfig(); await interaction.reply({content:"Anuncios de rankup desactivados.",ephemeral:true}); }
-    else { const channel=interaction.options.getChannel("canal",true); const message=interaction.options.getString("mensaje",true); config.rankup[interaction.guild.id]={channelId:channel.id,message:message.slice(0,1800)}; saveConfig(); await interaction.reply({content:"Rankup configurado. Placeholders: {server}, {member}, {level}, {xp}, {nextLevel}.",ephemeral:true}); }
+    const guildId=interaction.guild.id, action=interaction.options.getSubcommand();
+    config.rankup ||= {}; config.rankRewards ||= {}; config.xpSettings ||= {};
+    if(action==="disable"){delete config.rankup[guildId];saveConfig();await interaction.reply({content:"Anuncios de rankup desactivados. Las recompensas siguen activas.",ephemeral:true});}
+    else if(action==="set"){
+      const channel=interaction.options.getChannel("canal",true), message=interaction.options.getString("mensaje",true);
+      config.rankup[guildId]={channelId:channel.id,message:message.slice(0,1800),embedTitle:interaction.options.getString("titulo_embed")?.slice(0,256)||"",embedDescription:interaction.options.getString("descripcion_embed")?.slice(0,3500)||""};
+      saveConfig();await interaction.reply({content:"Rankup configurado. Placeholders en texto y embed: {server}, {member}, {level}, {xp}, {nextLevel}.",ephemeral:true});
+    } else if(action==="reward-add"){
+      const level=interaction.options.getInteger("nivel",true),role=interaction.options.getRole("rol",true),bot=interaction.guild.members.me;
+      if(role.managed||role.id===guildId||!bot||role.position>=bot.roles.highest.position){await interaction.reply({content:"No puedo asignar ese rol. Revisa la jerarquía de Molly.",ephemeral:true});return true;}
+      const list=config.rankRewards[guildId] ||= [], existing=list.find(x=>Number(x.level)===level);
+      if(existing)existing.roleId=role.id;else list.push({level,roleId:role.id});list.sort((a,b)=>a.level-b.level);saveConfig();
+      await interaction.reply({content:"Recompensa guardada: nivel **"+level+"** → "+role,ephemeral:true});
+    } else if(action==="reward-remove"){
+      const level=interaction.options.getInteger("nivel",true),list=config.rankRewards[guildId]||[];
+      config.rankRewards[guildId]=list.filter(x=>Number(x.level)!==level);saveConfig();await interaction.reply({content:"Recompensa del nivel "+level+" eliminada si existía.",ephemeral:true});
+    } else if(action==="multiplier"){
+      const value=interaction.options.getInteger("valor",true),minutes=interaction.options.getInteger("duracion_minutos",true);
+      config.xpSettings[guildId]={multiplier:value,multiplierExpiresAt:Date.now()+minutes*60000};saveConfig();
+      await interaction.reply({content:"✨ Multiplicador **x"+value+"** activado durante **"+minutes+" minutos**. Luego vuelve a x1.",ephemeral:true});
+    } else if(action==="multiplier-off"){
+      config.xpSettings[guildId]={multiplier:1,multiplierExpiresAt:0};saveConfig();await interaction.reply({content:"Multiplicador desactivado. XP vuelve a x1.",ephemeral:true});
+    } else if(action==="recover"){
+      const channel=interaction.options.getChannel("canal",true),messages=await channel.messages.fetch({limit:100}).catch(()=>null);
+      if(!messages){await interaction.reply({content:"No pude leer ese canal. Revisa permisos.",ephemeral:true});return true;}
+      let imported=0;
+      for(const oldMessage of messages.values()){
+        if(!oldMessage.author.bot)continue;
+        const text=[oldMessage.content,...oldMessage.embeds.map(e=>[e.title,e.description,...(e.fields||[]).map(x=>x.value)].join(" "))].join(" ");
+        const match=text.match(/(?:level|nivel|rank|rango)\s*[:#-]?\s*(\d{1,5})/i);if(!match)continue;
+        let target=oldMessage.mentions.users.first();
+        if(!target&&oldMessage.reference?.messageId){const replied=await oldMessage.channel.messages.fetch(oldMessage.reference.messageId).catch(()=>null);target=replied?.author?.bot?null:replied?.author||null;}
+        if(!target){const id=text.match(/<@!?(\d{17,20})>|\b(\d{17,20})\b/),userId=id?.[1]||id?.[2];if(userId)target=await interaction.client.users.fetch(userId).catch(()=>null);}
+        if(target&&!target.bot){setGuildLevel(guildId,target.id,Number(match[1]));imported++;}
+      }
+      config.rankupRecovery ||= {};config.rankupRecovery[guildId]={channelId:channel.id,lastImportedAt:Date.now()};saveConfig();
+      await interaction.reply({content:"Importación terminada: **"+imported+"** niveles recuperados. Se revisaron hasta 100 mensajes del bot anterior.",ephemeral:true});
+    }
     return true;
   }
   if (interaction.isChatInputCommand() && interaction.commandName === "alliance") {
