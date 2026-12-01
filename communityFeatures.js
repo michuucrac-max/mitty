@@ -76,9 +76,11 @@ function applyPlaceholders(template, guild, channel, extra = {}) {
     time: now.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }),
     role: extra.role || "",
     member: extra.member || "",
-    user: extra.member || ""
+    user: extra.member || "",
+    alliance: extra.alliance || "",
+    allianceLink: extra.allianceLink || ""
   };
-  return String(template || "").replace(/\{(server|memberCount|channel|date|time|role|member|user)\}/gi, (match, key) => values[key] ?? match);
+  return String(template || "").replace(/\{(server|memberCount|channel|date|time|role|member|user|alliance|allianceLink)\}/gi, (match, key) => values[key] ?? match);
 }
 
 function isAdmin(member) {
@@ -186,7 +188,7 @@ export async function handleGuildMemberUpdate(oldMember, newMember) {
   const before = oldMember.user?.primaryGuild || oldMember.user?.primary_guild || null;
   const after = newMember.user?.primaryGuild || newMember.user?.primary_guild || null;
   const roleId = config.serverTagRoles?.[newMember.guild.id];
-  if (roleId && after?.identity_guild_id === newMember.guild.id) {
+  if (roleId && (after?.identity_guild_id === newMember.guild.id || before?.identity_guild_id === newMember.guild.id)) {
     const hadTag = before?.identity_guild_id === newMember.guild.id && before?.identity_enabled === true;
     const hasTag = after.identity_enabled === true;
     if (hadTag !== hasTag) {
