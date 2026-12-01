@@ -33,7 +33,7 @@ import {
     recordExternalInteraction
 } from "./logic.js";
 
-import { handleEconomyPrefix, handleEconomySlash, handleEconomyComponent, startEconomyEvents } from "./economyFeatures.js";
+import { handleEconomyPrefix, handleEconomySlash, handleEconomyComponent, handleEconomyDashboardInteraction, startEconomyEvents } from "./economyFeatures.js";
 
 import {
     registerDashboard,
@@ -487,6 +487,8 @@ client.on(
             }
             const ticketsHandled = await handleTicketsInteraction(interaction);
             if (ticketsHandled) return;
+            const economyDashboardHandled = await handleEconomyDashboardInteraction(interaction);
+            if (economyDashboardHandled) return;
             const socialHandled = await handleSocialInteraction(interaction);
             if (socialHandled) return;
             const embedModalHandled = await handleEmbedModalSubmit(interaction);
