@@ -21,6 +21,6 @@
   },
   "0.19.0": {
     "title": "Dashboard unificado y documentación renovada",
-    "description": "• Se incorpora la configuración de tickets al dashboard: canales, categoría, roles de soporte, formato de nombre, embeds guardados y tipos de solicitud.\\n• Los cambios de tipos de ticket se reflejan al volver a publicar o actualizar el panel.\\n• Los embeds de tickets admiten variables para servidor, miembro y datos del ticket.\\n• Se renueva /help con secciones y descripciones de comandos más claras.\\n• /placeholders documenta las variables generales, de comunidad, XP, alianzas y tickets.\\n• Se amplían las opciones del dashboard para autorreacciones, acción y retención del Honeypot, ajustes CAPTCHA y mercado nocturno."
+    "description": "• Se incorpora la configuración de tickets al dashboard: canales, categoría, roles de soporte, formato de nombre, embeds guardados y tipos de solicitud.\\n• Los cambios de tipos de ticket se reflejan al volver a publicar o actualizar el panel.\\n• Los embeds de tickets admiten variables para servidor, miembro y datos del ticket.\\n• Se renueva /help con secciones y descripciones de comandos más claras.\\n• /placeholders documenta las variables generales, de comunidad, XP, alianzas y tickets.\\n• Se amplían las opciones del dashboard para autorreacciones, acción y retención del Honeypot, ajustes CAPTCHA y mercado nocturno.\\n• Chat Revival y Bump ahora permiten editar intervalos, mensajes y rol de aviso desde el dashboard."
   }
 }
