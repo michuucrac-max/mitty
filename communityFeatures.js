@@ -49,6 +49,7 @@ config.rankRewards ||= {};
 config.giveaways ||= {};
 const verificationChallenges = new Map();
 const spamWindows = new Map();
+const trapAttempts = new Map();
 let state = readJson(STATE_PATH, DEFAULT_STATE);
 let revivalInterval;
 
@@ -363,11 +364,17 @@ async function handleSecurityMessage(message) {
       content: noticeText,
       allowedMentions: { users: [message.author.id] }
     }).catch(() => null);
-    // Mantener la medida disciplinaria actual para que el canal trampa siga protegiendo al servidor.
+    // Las primeras dos detecciones son avisos; el timeout se reserva para reincidencias.
+    const trapKey = message.guild.id + ":" + message.author.id;
+    const recentAttempts = (trapAttempts.get(trapKey) || []).filter(time => Date.now() - time < 10 * 60_000);
+    recentAttempts.push(Date.now());
+    trapAttempts.set(trapKey, recentAttempts);
     const member = await message.guild.members.fetch(message.author.id).catch(() => null);
-    if (member?.moderatable) await member.timeout(10 * 60_000, "Canal trampa: mensaje en canal reservado").catch(() => {});
+    const timedOut = recentAttempts.length >= 3 && member?.moderatable
+      ? await member.timeout(10 * 60_000, "Reincidencia en canal trampa").then(() => true).catch(() => false)
+      : false;
     if (notice) setTimeout(() => notice.delete().catch(() => {}), 12000);
-    await sendConfiguredLog(message.guild, "🚨 Canal trampa: " + message.author.tag + " escribió en <#" + message.channel.id + ">.");
+    await sendConfiguredLog(message.guild, "🚨 Canal trampa: " + message.author.tag + " escribió en <#" + message.channel.id + "> (intento " + recentAttempts.length + (timedOut ? ", timeout aplicado" : "") + ").");
     return true;
   }
   if (settings.antiSpamEnabled === false) return false;
