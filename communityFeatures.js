@@ -186,10 +186,16 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       ? [{label:"Canal de bienvenida",value:"welcome"},{label:"Canal de despedida",value:"goodbye"},{label:"Canal de boosts",value:"boost"},{label:"Canal de logs",value:"logs"},{label:"Rol para bienvenida",value:"welcome_role"},{label:"Rol para despedida",value:"goodbye_role"},{label:"Rol para boosts",value:"boost_role"},{label:"Usar embed guardado en bienvenida",value:"welcome_embed"},{label:"Usar embed guardado en despedida",value:"goodbye_embed"},{label:"Usar embed guardado en boosts",value:"boost_embed"}]
       : category === "xp"
         ? [{label:"Canal de rankup",value:"rankup"},{label:"Canal de consejos",value:"thoughts"},{label:"Multiplicador XP",value:"multiplier"}]
-        : [{label:"Canal trampa",value:"trap"},{label:"Canal CAPTCHA",value:"verification_channel"},{label:"Rol CAPTCHA",value:"verification_role"},{label:"Rol por etiqueta",value:"tagrole_role"},{label:"Desactivar rol por etiqueta",value:"tagrole_disable"},{label:"Ajustes anti-spam",value:"antiSpam"}];
+        : [{label:"Canal trampa",value:"trap"},{label:"Acción Honeypot",value:"trap_action"},{label:"Días de historial al banear",value:"trap_days"},{label:"Ajustes CAPTCHA",value:"captcha_settings"},{label:"Canal CAPTCHA",value:"verification_channel"},{label:"Rol CAPTCHA",value:"verification_role"},{label:"Rol por etiqueta",value:"tagrole_role"},{label:"Desactivar rol por etiqueta",value:"tagrole_disable"},{label:"Ajustes anti-spam",value:"antiSpam"}];
     const targetRow = new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder().setCustomId("molly_dash_channel_target").setPlaceholder("3 · Qué querés configurar").addOptions(targets)
     );
+    if(target==="trap_action"){
+      const current=config.security?.[guildId]?.trapAction||"ban";
+      const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_trap_action").setPlaceholder("Elegí qué debe hacer el Honeypot")
+        .addOptions([{label:"Banear directamente",value:"ban",default:current==="ban"},{label:"Solo eliminar el mensaje",value:"delete",default:current==="delete"}]));
+      return [categorySelect,commandSelect,targetRow,row];
+    }
     const roleTarget = ["welcome_role","goodbye_role","boost_role"].includes(target);
     if (["welcome_embed","goodbye_embed","boost_embed"].includes(target)) {
       const saved = getSavedEmbeds(guildId);
@@ -206,9 +212,9 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     const eventRoleRow = new ActionRowBuilder().addComponents(
       new RoleSelectMenuBuilder().setCustomId("molly_dash_event_role:"+target).setPlaceholder("4 · Elegí el rol que se mencionará").setDisabled(!roleTarget)
     );
-    const canEditMessage = ["welcome","goodbye","boost","rankup","thoughts","multiplier","antiSpam"].includes(target);
+    const canEditMessage = ["welcome","goodbye","boost","rankup","thoughts","multiplier","antiSpam","trap_days","captcha_settings"].includes(target);
     const editRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_dash_edit_message:"+target).setLabel(["multiplier","thoughts","antiSpam"].includes(target)?"Editar ajustes":"Editar mensaje y embed").setStyle(ButtonStyle.Primary).setDisabled(!canEditMessage)
+      new ButtonBuilder().setCustomId("molly_dash_edit_message:"+target).setLabel(["multiplier","thoughts","antiSpam","trap_days","captcha_settings"].includes(target)?"Editar ajustes":"Editar mensaje y embed").setStyle(ButtonStyle.Primary).setDisabled(!canEditMessage)
     );
     if (category === "security") {
       if (target === "antiSpam") return [categorySelect, commandSelect, targetRow, channelRow, editRow];
@@ -995,6 +1001,19 @@ export async function handleDashboardInteraction(interaction) {
       config.xpSettings ||= {}; config.xpSettings[interaction.guild.id]={multiplier:value,multiplierExpiresAt:Date.now()+minutes*60000}; saveConfig();
       await interaction.reply({content:"✨ Multiplicador x"+value+" activado durante "+minutes+" minutos.",ephemeral:true}); return true;
     }
+    if(target==="trap_days"){
+      const days=Number(interaction.fields.getTextInputValue("days"));
+      if(!Number.isInteger(days)||days<0||days>7){await interaction.reply({content:"Los días deben estar entre 0 y 7.",ephemeral:true});return true;}
+      const settings=guildSettings("security",interaction.guild.id);settings.banDeleteDays=days;saveConfig();
+      await refreshHoneypotNotice(interaction.guild,settings);
+      await interaction.reply({content:"✅ Historial del Honeypot actualizado: "+days+" días.",ephemeral:true});return true;
+    }
+    if(target==="captcha_settings"){
+      const seconds=Number(interaction.fields.getTextInputValue("seconds")),attempts=Number(interaction.fields.getTextInputValue("attempts"));
+      if(!Number.isInteger(seconds)||seconds<60||seconds>1800||!Number.isInteger(attempts)||attempts<1||attempts>10){await interaction.reply({content:"Usa una vigencia de 60 a 1800 segundos y entre 1 y 10 intentos.",ephemeral:true});return true;}
+      config.verification ||= {};config.verification[interaction.guild.id] ||= {enabled:false};Object.assign(config.verification[interaction.guild.id],{expiresSeconds:seconds,maxAttempts:attempts});saveConfig();
+      await interaction.reply({content:"✅ Ajustes CAPTCHA guardados.",ephemeral:true});return true;
+    }
     if (target==="thoughts") {
       const interval=Number(interaction.fields.getTextInputValue("interval")), enabled=interaction.fields.getTextInputValue("enabled").trim().toLowerCase();
       if(!Number.isInteger(interval)||interval<30||interval>10080||!["true","false"].includes(enabled)){await interaction.reply({content:"El intervalo debe ser de 30 a 10080 minutos y activar debe ser true o false.",ephemeral:true});return true;}
@@ -1327,6 +1346,16 @@ export async function handleDashboardInteraction(interaction) {
       modal.addComponents(addInput("interval","Intervalo en minutos",current.intervalMinutes||180),addInput("enabled","Activar (true o false)",current.enabled===false?"false":"true",5));
       await interaction.showModal(modal); return true;
     }
+    if(target==="trap_days"){
+      const current=config.security?.[interaction.guild.id]||{};
+      modal.addComponents(addInput("days","Días de historial (0 a 7)",current.banDeleteDays??0,1));
+      await interaction.showModal(modal); return true;
+    }
+    if(target==="captcha_settings"){
+      const current=config.verification?.[interaction.guild.id]||{};
+      modal.addComponents(addInput("seconds","Vigencia del código en segundos (60 a 1800)",current.expiresSeconds||300,4),addInput("attempts","Intentos permitidos (1 a 10)",current.maxAttempts||5,2));
+      await interaction.showModal(modal); return true;
+    }
     if(target==="antiSpam"){
       const current=config.security?.[interaction.guild.id]||{};
       modal.addComponents(addInput("max","Mensajes por 6 segundos",current.maxMessages||6),addInput("timeout","Timeout en minutos",current.timeoutMinutes||2),addInput("enabled","Activar (true o false)",current.antiSpamEnabled===false?"false":"true",5));
@@ -1379,6 +1408,14 @@ export async function handleDashboardInteraction(interaction) {
     const embed=new EmbedBuilder().setColor(0xE8A8D8).setTitle("🤝 "+alliance.name).setDescription(desc).addFields({name:"Invitación",value:alliance.invite});
     await channel.send({embeds:[embed],allowedMentions:{roles:alliance.roleId?[alliance.roleId]:[]}});
     await interaction.update({content:"✅ Alianza **"+alliance.name+"** publicada en "+channel+".",embeds:[],components:[]});return true;
+  }
+
+  if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_trap_action") {
+    if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitas Gestionar servidor.",ephemeral:true}); return true; }
+    const settings=guildSettings("security",interaction.guild.id);
+    settings.trapAction=interaction.values[0];saveConfig();
+    await refreshHoneypotNotice(interaction.guild,settings);
+    await interaction.update({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","trap_action")});return true;
   }
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_channel_target") {
     const target = interaction.values[0];
