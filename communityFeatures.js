@@ -66,19 +66,32 @@ function dashboardRows() {
 export async function registerDashboard(client) {
   const guildId = config.guildId;
   if (!guildId || !process.env.TOKEN) return;
+
   try {
     const rest = new REST({ version: "10" }).setToken(process.env.TOKEN);
-    const route = Routes.applicationGuildCommands(client.user.id, guildId);
-    const current = await rest.get(route);
-    const commands = Array.isArray(current) ? current.filter(command => command.name !== "dashboard") : [];
-    commands.push({
-      name: "dashboard", description: "Abrir el panel de administración de Mitty",
+    const dashboardCommand = {
+      name: "dashboard",
+      description: "Abrir el panel de administración de Mitty",
       default_member_permissions: String(PermissionFlagsBits.ManageGuild)
-    });
-    await rest.put(route, { body: commands });
-    console.log("[MITTY] Panel /dashboard registrado.");
+    };
+
+    // Eliminar los comandos globales antiguos de esta aplicación.
+    // Mitty no declara actualmente comandos slash globales.
+    await rest.put(
+      Routes.applicationCommands(client.user.id),
+      { body: [] }
+    );
+
+    // Reemplazar la lista del servidor, no conservar comandos obsoletos.
+    await rest.put(
+      Routes.applicationGuildCommands(client.user.id, guildId),
+      { body: [dashboardCommand] }
+    );
+
+    console.log("[MITTY] Comandos slash sincronizados: solo /dashboard en el servidor.");
+    console.log("[MITTY] Comandos globales antiguos eliminados.");
   } catch (error) {
-    console.error("[MITTY] No se pudo registrar /dashboard:", error);
+    console.error("[MITTY] No se pudieron sincronizar los comandos slash:", error);
   }
 }
 
