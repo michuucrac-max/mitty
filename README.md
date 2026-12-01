@@ -108,8 +108,13 @@ Los archivos JSON de la raíz guardan configuración y datos locales de las func
 | `economy-config.json` | Parámetros de la economía. |
 | `economy-items.json` | Catálogo de objetos y herramientas. |
 | `economy-state.json` | Estado local de la economía. |
-| `profile.json` | Datos de perfiles y progresión. |\n| `social-profiles.json` | Biografías, apariencia y relaciones de seguimiento. |\n| `updates-state.json` | Borradores de novedades y suscripciones voluntarias. |\n| `release-notes.json` | Resúmenes públicos que se convierten en borradores al actualizar la versión. |
-| `interactions.json` | Configuración heredada de interacciones. |\n| `external-interactions.json` | Registro persistente de interacciones detectadas en mensajes de otros bots. |\n| `tickets-state.json` | Configuración y estado de los tickets abiertos y cerrados. |
+| `profile.json` | Datos de perfiles y progresión. |
+| `social-profiles.json` | Biografías, apariencia y relaciones de seguimiento. |
+| `updates-state.json` | Borradores de novedades y suscripciones voluntarias. |
+| `release-notes.json` | Resúmenes públicos que se convierten en borradores al actualizar la versión. |
+| `interactions.json` | Configuración heredada de interacciones. |
+| `external-interactions.json` | Registro persistente de interacciones detectadas en mensajes de otros bots. |
+| `tickets-state.json` | Configuración y estado de los tickets abiertos y cerrados. |
 | `status.json` | Estados rotativos de Molly. |
 
 No borres estos archivos mientras el bot esté funcionando. Si vas a modificar datos manualmente, hacé primero una copia de seguridad y respetá la estructura JSON.
@@ -227,14 +232,23 @@ Conservá `updates-state.json` para no duplicar borradores ni perder suscripcion
 ## Honeypot y estado de seguridad
 
 - Configurá el canal con `/security-config set`.
-- Al activar el Honeypot, Molly publica un aviso fijo dentro del canal protegido: no se debe escribir allí y los mensajes provocan un baneo automático (si la acción configurada es `ban`).\n- El aviso incluye un contador de usuarios baneados que se actualiza cada vez que Molly aplica un baneo correctamente. La persona atrapada no recibe una advertencia antes del baneo.
+- Al activar el Honeypot, Molly publica un aviso fijo dentro del canal protegido: no se debe escribir allí y los mensajes provocan un baneo automático (si la acción configurada es `ban`).
+- El aviso incluye un contador de usuarios baneados que se actualiza cada vez que Molly aplica un baneo correctamente. La persona atrapada no recibe una advertencia antes del baneo.
 - La acción se puede configurar como `ban` o `delete` (solo eliminar). También se puede elegir cuántos días de historial se eliminan al banear, entre 0 y 7.
 - Los miembros con permisos de moderación (`Gestionar mensajes` o `Administrador`) están exentos.
 - `/security` informa la acción seleccionada y comprueba los permisos de lectura del canal, borrado de mensajes y baneo.
 
 Para el baneo automático, Molly necesita **Banear miembros**. Para borrar el mensaje necesita **Ver canal**, **Leer historial** y **Gestionar mensajes**.
 
-## Sistema de tickets\n\n- `/tickets setup` publica el panel interactivo en el canal elegido.\n- Los miembros pueden seleccionar Soporte general, Reportar un usuario, Consulta u Otro.\n- Molly crea un canal privado para cada ticket, visible para quien lo abrió, Molly y el rol de soporte configurado. Cada miembro puede tener un ticket abierto a la vez.\n- El botón **Cerrar ticket** bloquea el acceso de quien lo abrió, renombra el canal y registra la apertura y el cierre en el canal de logs configurado. Los canales cerrados se conservan como historial.\n- El comando requiere **Gestionar servidor**. Para crear canales y ajustar permisos, Molly necesita **Gestionar canales** y los permisos de lectura y envío correspondientes.\n\n## Moderación: purge y purgeall
+## Sistema de tickets
+
+- `/tickets setup` publica el panel interactivo en el canal elegido.
+- Los miembros pueden seleccionar Soporte general, Reportar un usuario, Consulta u Otro.
+- Molly crea un canal privado para cada ticket, visible para quien lo abrió, Molly y el rol de soporte configurado. Cada miembro puede tener un ticket abierto a la vez.
+- El botón **Cerrar ticket** bloquea el acceso de quien lo abrió, renombra el canal y registra la apertura y el cierre en el canal de logs configurado. Los canales cerrados se conservan como historial.
+- El comando requiere **Gestionar servidor**. Para crear canales y ajustar permisos, Molly necesita **Gestionar canales** y los permisos de lectura y envío correspondientes.
+
+## Moderación: purge y purgeall
 
 - `/purge cantidad` elimina de 1 a 100 mensajes recientes del canal actual.
 - `/purgeall` recorre hasta 1000 mensajes y elimina los que tengan menos de 14 días.
