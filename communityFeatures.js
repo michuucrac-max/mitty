@@ -33,6 +33,9 @@ const DEFAULT_STATE = {
 let config = readJson(CONFIG_PATH, DEFAULT_CONFIG);
 config.autoReactions ||= {};
 config.verification ||= {};
+config.serverTagRoles ||= {};
+config.guildEvents ||= {};
+config.security ||= {};
 const verificationChallenges = new Map();
 let state = readJson(STATE_PATH, DEFAULT_STATE);
 let revivalInterval;
@@ -56,7 +59,8 @@ function getGuildState(guildId) {
       revivalSentForActivityAt: legacy.revivalSentForActivityAt ?? null,
       lastBumpAt: legacy.lastBumpAt ?? null,
       lastBumpChannelId: legacy.lastBumpChannelId ?? null,
-      bumpReminderSentFor: legacy.bumpReminderSentFor ?? null
+      bumpReminderSentFor: legacy.bumpReminderSentFor ?? null,
+      roleTransitions: legacy.roleTransitions ?? {}
     };
   }
   return state.guilds[guildId];
@@ -135,6 +139,120 @@ export async function registerDashboard(client) {
   }
 }
 
+
+function guildSettings(bucket, guildId) {
+  config[bucket][guildId] ||= {};
+  return config[bucket][guildId];
+}
+async function sendConfiguredLog(guild, content) {
+  const settings = guildSettings("guildEvents", guild.id);
+  if (!settings.logChannelId) return;
+  const channel = await guild.channels.fetch(settings.logChannelId).catch(() => null);
+  if (channel?.isTextBased()) await channel.send({ content }).catch(() => {});
+}
+function fillEventText(template, guild, channel, member) {
+  return applyPlaceholders(template, guild, channel, {
+    member: member ? "<@" + member.id + ">" : ""
+  }).replaceAll("{username}", member?.user?.username || "")
+    .replaceAll("{userId}", member?.id || "");
+}
+export async function handleGuildMemberAdd(member) {
+  if (!configuredGuildIds().includes(member.guild.id)) return;
+  const settings = guildSettings("guildEvents", member.guild.id);
+  if (settings.welcomeChannelId) {
+    const channel = await member.guild.channels.fetch(settings.welcomeChannelId).catch(() => null);
+    if (channel?.isTextBased()) await channel.send({
+      content: fillEventText(settings.welcomeMessage || "¡Bienvenido/a {member} a {server}!", member.guild, channel, member),
+      allowedMentions: { users: [member.id] }
+    }).catch(() => {});
+  }
+  await sendConfiguredLog(member.guild, "📥 Entró " + member.user.tag + " (" + member.id + ").");
+}
+export async function handleGuildMemberRemove(member) {
+  if (!configuredGuildIds().includes(member.guild.id)) return;
+  const settings = guildSettings("guildEvents", member.guild.id);
+  if (settings.goodbyeChannelId) {
+    const channel = await member.guild.channels.fetch(settings.goodbyeChannelId).catch(() => null);
+    if (channel?.isTextBased()) await channel.send({
+      content: fillEventText(settings.goodbyeMessage || "Hasta luego, {member}. ¡Gracias por formar parte de {server}!", member.guild, channel, member),
+      allowedMentions: { users: [] }
+    }).catch(() => {});
+  }
+  await sendConfiguredLog(member.guild, "📤 Salió " + member.user.tag + " (" + member.id + ").");
+}
+export async function handleGuildMemberUpdate(oldMember, newMember) {
+  if (!configuredGuildIds().includes(newMember.guild.id)) return;
+  const before = oldMember.user?.primaryGuild || oldMember.user?.primary_guild || null;
+  const after = newMember.user?.primaryGuild || newMember.user?.primary_guild || null;
+  const roleId = config.serverTagRoles?.[newMember.guild.id];
+  if (roleId && after?.identity_guild_id === newMember.guild.id) {
+    const hadTag = before?.identity_guild_id === newMember.guild.id && before?.identity_enabled === true;
+    const hasTag = after.identity_enabled === true;
+    if (hadTag !== hasTag) {
+      const role = await newMember.guild.roles.fetch(roleId).catch(() => null);
+      const botMember = newMember.guild.members.me;
+      if (role && botMember && role.position < botMember.roles.highest.position) {
+        if (hasTag && !newMember.roles.cache.has(roleId)) await newMember.roles.add(role, "Activó la etiqueta del servidor").catch(() => {});
+        if (!hasTag && newMember.roles.cache.has(roleId)) await newMember.roles.remove(role, "Desactivó la etiqueta del servidor").catch(() => {});
+      }
+    }
+  }
+  const settings = guildSettings("guildEvents", newMember.guild.id);
+  if (!oldMember.premiumSince && newMember.premiumSince) {
+    if (settings.boostChannelId) {
+      const channel = await newMember.guild.channels.fetch(settings.boostChannelId).catch(() => null);
+      if (channel?.isTextBased()) await channel.send({
+        content: fillEventText(settings.boostMessage || "¡Gracias {member} por impulsar {server}!", newMember.guild, channel, newMember),
+        allowedMentions: { users: [newMember.id] }
+      }).catch(() => {});
+    }
+    await sendConfiguredLog(newMember.guild, "🚀 " + newMember.user.tag + " impulsó el servidor.");
+  } else if (oldMember.premiumSince && !newMember.premiumSince) {
+    await sendConfiguredLog(newMember.guild, "↘️ " + newMember.user.tag + " dejó de impulsar el servidor.");
+  }
+}
+async function processRoleTransitions(client, guildId) {
+  const guildState = getGuildState(guildId);
+  const transitions = guildState.roleTransitions || {};
+  for (const [userId, task] of Object.entries(transitions)) {
+    if (Date.now() < Number(task.dueAt)) continue;
+    try {
+      const guild = await client.guilds.fetch(guildId);
+      const member = await guild.members.fetch(userId);
+      if (task.removeRoleId) await member.roles.remove(task.removeRoleId, "Terminó el rol temporal");
+      if (task.addRoleId) await member.roles.add(task.addRoleId, "Rol definitivo tras la verificación");
+    } catch (error) {
+      console.error("[MOLLY] No pude completar el cambio de rol temporal:", error.message);
+    }
+    delete transitions[userId];
+    saveState();
+  }
+}
+async function handleSecurityMessage(message) {
+  const settings = guildSettings("security", message.guild.id);
+  if (settings.trapChannelId === message.channel.id) {
+    await message.delete().catch(() => {});
+    const member = await message.guild.members.fetch(message.author.id).catch(() => null);
+    if (member?.moderatable) await member.timeout(10 * 60_000, "Canal trampa").catch(() => {});
+    await sendConfiguredLog(message.guild, "🚨 Canal trampa: " + message.author.tag + " escribió en <#" + message.channel.id + ">.");
+    return true;
+  }
+  if (settings.antiSpamEnabled === false) return false;
+  const key = message.guild.id + ":" + message.author.id;
+  const now = Date.now();
+  const recent = (spamWindows.get(key) || []).filter(time => now - time < 6000);
+  recent.push(now);
+  spamWindows.set(key, recent);
+  if (recent.length >= (Number(settings.maxMessages) || 6)) {
+    await message.delete().catch(() => {});
+    const member = await message.guild.members.fetch(message.author.id).catch(() => null);
+    if (member?.moderatable) await member.timeout((Number(settings.timeoutMinutes) || 2) * 60_000, "Anti-spam").catch(() => {});
+    await sendConfiguredLog(message.guild, "🛡️ Anti-spam: medida aplicada a " + message.author.tag + ".");
+    return true;
+  }
+  return false;
+}
+
 export function startCommunityFeatures(client) {
   if (revivalInterval) clearInterval(revivalInterval);
   revivalInterval = setInterval(async () => {
@@ -161,12 +279,14 @@ export function startCommunityFeatures(client) {
         }
       }
       await checkBumpReminder(client, guildId, guildState);
+      await processRoleTransitions(client, guildId);
     }
   }, 30_000);
 }
 
 export async function handleCommunityMessage(message) {
   if (!message.guild || !configuredGuildIds().includes(message.guild.id) || message.author.bot) return;
+  if (await handleSecurityMessage(message)) return;
   await handleVerificationMessage(message);
   const rules = config.autoReactions?.[message.guild.id] || [];
   for (const rule of rules) {
