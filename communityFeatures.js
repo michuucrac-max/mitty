@@ -148,7 +148,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       const roleRow = new ActionRowBuilder().addComponents(
         new RoleSelectMenuBuilder().setCustomId("molly_dash_role:tagrole").setPlaceholder("5 · Selecciona el rol automático")
       );
-      return [categorySelect, commandSelect, toggles, targetRow, channelRow, roleRow].slice(0,5);
+      return [categorySelect, commandSelect, targetRow, channelRow, roleRow];
     }
     return [categorySelect, commandSelect, targetRow, channelRow];
   }
