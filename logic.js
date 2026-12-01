@@ -1306,6 +1306,45 @@ export async function handleCommand(
     saveProfiles();
 
 
+    if (["imageurl", "imagen", "img"].includes(normalized)) {
+        let imageUrl = message.attachments.find(item => item.contentType?.startsWith("image/"))?.url || null;
+        if (!imageUrl && message.reference) {
+            try {
+                const replied = await message.fetchReference();
+                imageUrl = replied.attachments.find(item => item.contentType?.startsWith("image/"))?.url
+                    || replied.embeds.find(embed => embed.image?.url)?.image?.url
+                    || replied.embeds.find(embed => embed.thumbnail?.url)?.thumbnail?.url
+                    || null;
+            } catch {}
+        }
+        if (!imageUrl) {
+            await message.reply("📷 Adjuntá una imagen o respondé al mensaje que contiene la imagen y volvé a usar `m;imageurl`.");
+        } else {
+            await message.reply({ content: "🔗 Enlace directo de la imagen:\n" + imageUrl });
+        }
+        return;
+    }
+
+    if (["placeholders", "placeholder", "variables"].includes(normalized)) {
+        const embed = new EmbedBuilder()
+            .setTitle("🧩 Molly • Placeholders")
+            .setDescription("Podés usar estas variables en mensajes automáticos y textos compatibles. Molly las reemplaza al enviar el mensaje.")
+            .addFields(
+                { name: "{server}", value: "Nombre del servidor", inline: true },
+                { name: "{memberCount}", value: "Cantidad de miembros", inline: true },
+                { name: "{channel}", value: "Canal donde se envía el mensaje", inline: true },
+                { name: "{date}", value: "Fecha actual", inline: true },
+                { name: "{time}", value: "Hora actual", inline: true },
+                { name: "{role}", value: "Mención del rol configurado", inline: true },
+                { name: "{member}", value: "Miembro relacionado con la acción", inline: true },
+                { name: "{user}", value: "Alias de {member}", inline: true }
+            )
+            .setColor(0xE8A8D8)
+            .setFooter({ text: "Molly • Ayuda de configuración" });
+        await message.reply({ embeds: [embed] });
+        return;
+    }
+
     // =====================================================
     // 📖 HELP
     // =====================================================
@@ -1410,6 +1449,34 @@ export async function handleSlashCommand(interaction) {
     authorProfile.stats.commands++;
     saveProfiles();
 
+    if (command === "placeholders") {
+        const embed = new EmbedBuilder()
+            .setTitle("🧩 Molly • Placeholders")
+            .setDescription("Variables que podés usar en mensajes automáticos compatibles.")
+            .addFields(
+                { name: "{server}", value: "Nombre del servidor", inline: true },
+                { name: "{memberCount}", value: "Cantidad de miembros", inline: true },
+                { name: "{channel}", value: "Canal donde se envía", inline: true },
+                { name: "{date}", value: "Fecha actual", inline: true },
+                { name: "{time}", value: "Hora actual", inline: true },
+                { name: "{role}", value: "Mención del rol configurado", inline: true },
+                { name: "{member}", value: "Miembro relacionado", inline: true },
+                { name: "{user}", value: "Alias de {member}", inline: true }
+            ).setColor(0xE8A8D8);
+        await interaction.reply({ embeds: [embed], ephemeral: true });
+        return true;
+    }
+    if (command === "imageurl") {
+        const attachment = interaction.options.getAttachment("archivo");
+        const imageUrl = attachment?.contentType?.startsWith("image/") ? attachment.url : null;
+        if (!imageUrl) {
+            await interaction.reply({ content: "Adjuntá una imagen con el comando para obtener su enlace directo.", ephemeral: true });
+        } else {
+            await interaction.reply({ content: "🔗 " + imageUrl, ephemeral: true });
+        }
+        return true;
+    }
+
     if (command === "voice") {
         if (!interaction.guild) { await interaction.reply({ content: "Este comando solo funciona en un servidor.", ephemeral: true }); return true; }
         const action = interaction.options.getSubcommand();
@@ -1454,7 +1521,7 @@ export async function handleSlashCommand(interaction) {
             .map(([name, item]) => `${item.emoji || "🐾"} ` + `/interact ${name}`);
         const embed = new EmbedBuilder()
             .setTitle(utilityConfig.commands?.help?.title || "📖 Molly • Centro de Ayuda")
-            .setDescription("**Comandos principales**\n/help · /profile · /interactions · /ping\n/config · /dashboard · /embed create · /security · /bump · /invite · /voice · /autoreact\n\n**Interacciones**\n" + (enabled.join("\n") || "No hay interacciones activas."))
+            .setDescription("**Comandos principales**\n/help · /profile · /interactions · /ping\n/dashboard · /embed create · /security · /bump · /invite · /voice · /autoreact · /webpage · /placeholders · /imageurl\n\n**Interacciones**\n" + (enabled.join("\n") || "No hay interacciones activas."))
             .setColor(0xE8A8D8);
         await interaction.reply({ embeds: [embed], ephemeral: true });
         return true;
