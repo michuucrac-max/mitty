@@ -252,6 +252,7 @@ async function sendGuildEvent(channel, settings, prefix, fallback, guild, member
 function fillEventText(template, guild, channel, member, roleId = null) {
   return applyPlaceholders(template, guild, channel, {
     member: member ? "<@" + member.id + ">" : "",
+    user: member ? "<@" + member.id + ">" : "",
     role: roleId ? "<@&" + roleId + ">" : ""
   }).replaceAll("{username}", member?.user?.username || "")
     .replaceAll("{userId}", member?.id || "");
@@ -697,7 +698,7 @@ export async function handleDashboardInteraction(interaction) {
       if(!alliance||!channel?.send){await interaction.reply({content:"No encontré la alianza o el canal indicado.",ephemeral:true});return true;}
       const desc=applyPlaceholders(alliance.description||"¡Conocé a nuestra comunidad aliada!",interaction.guild,channel,{alliance:alliance.name,allianceLink:alliance.invite,role:alliance.roleId?"<@&"+alliance.roleId+">":""});
       const embed=new EmbedBuilder().setColor(0xE8A8D8).setTitle("🤝 "+alliance.name).setDescription(desc).addFields({name:"Invitación",value:alliance.invite});
-      await channel.send({embeds:[embed]});await interaction.reply({content:"Alianza publicada en "+channel+".",ephemeral:true});return true;
+      await channel.send({embeds:[embed],allowedMentions:{roles:alliance.roleId?[alliance.roleId]:[]}});await interaction.reply({content:"Alianza publicada en "+channel+".",ephemeral:true});return true;
     }
     if(action==="allianceAdd"||action==="allianceRemove"){
       config.alliances ||= {};const list=config.alliances[guildId] ||= [],name=val("name").slice(0,80);
