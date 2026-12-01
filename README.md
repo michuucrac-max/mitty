@@ -227,8 +227,22 @@ Conservá `updates-state.json` para no duplicar borradores ni perder suscripcion
 ## Honeypot y estado de seguridad
 
 - Configurá el canal con `/security-config set`.
-- Cuando un miembro sin permisos de moderación escriba allí, Molly intenta borrar el mensaje, muestra un aviso temporal y registra el incidente en el canal de logs si está configurado.
-- Los dos primeros intentos generan un aviso; a partir del tercer intento dentro de 10 minutos se aplica un timeout de 10 minutos si Molly tiene permisos.
-- `/security` informa el estado del Honeypot, anti-spam y los permisos del bot en el canal protegido.
+- El Honeypot actúa en silencio: elimina el mensaje y, por defecto, banea inmediatamente al autor sin enviar advertencias públicas.
+- La acción se puede configurar como `ban` o `delete` (solo eliminar). También se puede elegir cuántos días de historial se eliminan al banear, entre 0 y 7.
+- Los miembros con permisos de moderación (`Gestionar mensajes` o `Administrador`) están exentos.
+- `/security` informa la acción seleccionada y comprueba los permisos de lectura del canal, borrado de mensajes y baneo.
 
-Para que funcione completamente, Molly necesita ver el canal, enviar mensajes y administrar mensajes. El timeout requiere además el permiso **Moderar miembros** y que el rol del bot esté por encima del miembro afectado.
+Para el baneo automático, Molly necesita **Banear miembros**. Para borrar el mensaje necesita **Ver canal**, **Leer historial** y **Gestionar mensajes**.
+
+## Moderación: purge y purgeall
+
+- `/purge cantidad` elimina de 1 a 100 mensajes recientes del canal actual.
+- `/purgeall` recorre hasta 1000 mensajes y elimina los que tengan menos de 14 días.
+- Discord no permite eliminar mensajes antiguos en bloque; los mensajes de más de 14 días se conservan y se indican en el resultado.
+- Ambos comandos requieren **Gestionar mensajes** para quien los ejecuta y los permisos correspondientes para Molly.
+
+## Contadores de interacciones
+
+- Los comandos directos de prefijo como `m;hug` y `m;kiss` ya no ejecutan acciones.
+- Se conserva el comando general `/interact`, con selector de acción y usuario objetivo.
+- Cada acción incrementa simultáneamente el contador de interacciones dadas por quien la inicia y el de interacciones recibidas por quien la recibe. La respuesta muestra ambos totales; si el destinatario responde con el botón, se actualizan también los contadores de esa acción inversa.
