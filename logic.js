@@ -20,6 +20,7 @@ import {
     loadProfileFromGitHub,
     markProfileDirty
 } from "./githubStorage.js";
+import { saveEmbedTemplate } from "./embedStorage.js";
 
 // =========================================================
 // 📁 ARCHIVOS
@@ -90,6 +91,7 @@ function embedBuilderRows(userId) {
         ),
         new ActionRowBuilder().addComponents(
             new ButtonBuilder().setCustomId("molly_embed:" + userId + ":preview").setLabel("Vista previa").setStyle(ButtonStyle.Secondary),
+            new ButtonBuilder().setCustomId("molly_embed:" + userId + ":save").setLabel("Guardar plantilla").setStyle(ButtonStyle.Primary),
             new ButtonBuilder().setCustomId("molly_embed:" + userId + ":publish").setLabel("Publicar embed").setStyle(ButtonStyle.Success)
         )
     ];
@@ -97,7 +99,11 @@ function embedBuilderRows(userId) {
 function makeEmbedModal(userId, field) {
     const modal = new ModalBuilder().setCustomId("molly_embed_modal:" + userId + ":" + field)
         .setTitle(field === "linkbutton" ? "Añadir botón con enlace" : "Editar " + ({title:"título",description:"descripción",color:"color",image:"imagen"}[field] || field));
-    if (field === "linkbutton") {
+    if (field === "save") {
+        modal.addComponents(new ActionRowBuilder().addComponents(
+            new TextInputBuilder().setCustomId("name").setLabel("Nombre de la plantilla").setStyle(TextInputStyle.Short).setMaxLength(80).setRequired(true)
+        ));
+    } else if (field === "linkbutton") {
         modal.addComponents(
             new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("label").setLabel("Texto del botón").setStyle(TextInputStyle.Short).setMaxLength(80).setRequired(true)),
             new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("url").setLabel("Enlace HTTPS").setStyle(TextInputStyle.Short).setRequired(true))
@@ -985,165 +991,54 @@ async function interactions(
 // 👤 COMANDO PROFILE
 // =========================================================
 
-async function profile(
-    message,
-    target
-) {
-
-    const user =
-        target ||
-        message.author;
-
-
-    const data =
-        ensureProfile(
-            user.id
-        );
-
-
-    const givenTotal =
-        getInteractionTotal(
-            data.interactions.given
-        );
-
-
-    const receivedTotal =
-        getInteractionTotal(
-            data.interactions.received
-        );
-
-
-    // =====================================================
-    // 🪪 PERFIL
-    // =====================================================
-
-    const embed =
-        new EmbedBuilder()
-
-            .setTitle(
-                `🐾 Perfil de ${user.username}`
-            )
-
-            .setThumbnail(
-                user.displayAvatarURL({
-                    size: 512
-                })
-            )
-
-            .addFields(
-
-                {
-                    name: "⭐ Stars",
-
-                    value:
-                        `${data.stars}`,
-
-                    inline: true
-                },
-                {
-                    name: "⭐ Nivel",
-                    value: String(data.guildStats?.[message.guild?.id]?.level ?? 0),
-                    inline: true
-                },
-                {
-                    name: "✨ XP",
-                    value: String(data.guildStats?.[message.guild?.id]?.xp ?? 0),
-                    inline: true
-                },
-
-                {
-                    name: "💭 Estado",
-
-                    value:
-                        data.social.status,
-
-                    inline: true
-                },
-
-                {
-                    name: "📤 Interacciones dadas",
-
-                    value:
-                        `${givenTotal}`,
-
-                    inline: true
-                },
-
-                {
-                    name: "📥 Interacciones recibidas",
-
-                    value:
-                        `${receivedTotal}`,
-
-                    inline: true
-                },
-
-                {
-                    name: "🎞️ GIF enviados",
-
-                    value:
-                        `${data.gifs.sent}`,
-
-                    inline: true
-                },
-
-                {
-                    name: "🎞️ GIF recibidos",
-
-                    value:
-                        `${data.gifs.received}`,
-
-                    inline: true
-                },
-
-                {
-                    name: "💬 Mensajes",
-
-                    value:
-                        `${data.stats.messages}`,
-
-                    inline: true
-                },
-
-                {
-                    name: "⚙️ Comandos",
-
-                    value:
-                        `${data.stats.commands}`,
-
-                    inline: true
-                },
-
-                {
-                    name: "📝 Resúmenes",
-
-                    value:
-                        `${data.stats.summaries}`,
-
-                    inline: true
-                }
-            );
-
-
-    const sent =
-        await message.reply({
-            embeds: [embed]
-        });
-
-
-    deleteAfter(
-        sent,
-        300000
+function profilePageEmbed(user, data, guildId, page = 0) {
+    const pages = [
+        { title: "Resumen", fields: [
+            { name: "⭐ Stars", value: String(data.stars), inline: true },
+            { name: "💭 Estado", value: String(data.social.status || "Sin estado"), inline: true },
+            { name: "🏆 Nivel", value: String(data.guildStats?.[guildId]?.level ?? 0), inline: true },
+            { name: "✨ XP", value: String(data.guildStats?.[guildId]?.xp ?? 0), inline: true }
+        ]},
+        { title: "Interacciones", fields: [
+            { name: "📤 Interacciones dadas", value: String(getInteractionTotal(data.interactions.given)), inline: true },
+            { name: "📥 Interacciones recibidas", value: String(getInteractionTotal(data.interactions.received)), inline: true },
+            { name: "📤 Detalle", value: Object.entries(data.interactions.given || {}).filter(([,n]) => n > 0).map(([name,n]) => "• **"+name+"**: "+n).join("\n").slice(0,1000) || "Todavía no hay interacciones.", inline: false },
+            { name: "📥 Detalle", value: Object.entries(data.interactions.received || {}).filter(([,n]) => n > 0).map(([name,n]) => "• **"+name+"**: "+n).join("\n").slice(0,1000) || "Todavía no hay interacciones.", inline: false }
+        ]},
+        { title: "Multimedia", fields: [
+            { name: "🎞️ GIF enviados", value: String(data.gifs.sent), inline: true },
+            { name: "🎞️ GIF recibidos", value: String(data.gifs.received), inline: true }
+        ]},
+        { title: "Actividad", fields: [
+            { name: "💬 Mensajes", value: String(data.stats.messages), inline: true },
+            { name: "⚙️ Comandos", value: String(data.stats.commands), inline: true },
+            { name: "📝 Resúmenes", value: String(data.stats.summaries), inline: true }
+        ]}
+    ];
+    const index = Math.max(0, Math.min(pages.length - 1, Number(page) || 0));
+    return new EmbedBuilder().setTitle("🐾 Perfil de " + user.username + " • " + pages[index].title)
+        .setThumbnail(user.displayAvatarURL({ size: 512 })).addFields(pages[index].fields)
+        .setColor(0xE8A8D8).setFooter({ text: "Molly • Categoría " + (index + 1) + " de " + pages.length });
+}
+function profileRows(ownerId, targetId, page = 0) {
+    const options = ["Resumen","Interacciones","Multimedia","Actividad"].map((label,index) => ({ label, value: String(index), default: index === page }));
+    const select = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
+        .setCustomId("molly_profile_select:"+ownerId+":"+targetId).setPlaceholder("Elegí una categoría del perfil").addOptions(options));
+    const nav = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page-1)).setLabel("Anterior").setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
+        new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page+1)).setLabel("Siguiente").setStyle(ButtonStyle.Primary).setDisabled(page >= 3)
     );
-
-
-    deleteAfter(
-        message,
-        300000
-    );
+    return [select, nav];
+}
+async function profile(message, target) {
+    const user = target || message.author;
+    const data = ensureProfile(user.id);
+    const guildId = message.guild?.id || "";
+    const sent = await message.reply({ embeds: [profilePageEmbed(user, data, guildId, 0)], components: profileRows(message.author.id, user.id, 0) });
+    deleteAfter(sent, 300000);
+    deleteAfter(message, 300000);
 }
 
-// =========================================================
 // 🐾 MOLLY • MOTOR UNIVERSAL
 // PARTE 3/3
 // =========================================================
@@ -1650,34 +1545,24 @@ export async function handleSlashCommand(interaction) {
         const target = interaction.options.getUser("usuario") || user;
         const data = ensureProfile(target.id);
         const total = values => Object.values(values || {}).reduce((sum, value) => sum + Number(value || 0), 0);
-        const embed = command === "profile"
-            ? new EmbedBuilder().setTitle(`🐾 Perfil de ${target.username}`).setThumbnail(target.displayAvatarURL({ size: 512 })).addFields(
-                { name: "⭐ Stars", value: String(data.stars), inline: true },
-                { name: "⭐ Nivel", value: String(data.guildStats?.[interaction.guildId]?.level ?? 0), inline: true },
-                { name: "✨ XP", value: String(data.guildStats?.[interaction.guildId]?.xp ?? 0), inline: true },
-                { name: "💭 Estado", value: data.social.status, inline: true },
-                { name: "📤 Interacciones dadas", value: String(total(data.interactions.given)), inline: true },
-                { name: "📥 Interacciones recibidas", value: String(total(data.interactions.received)), inline: true },
-                { name: "🎞️ GIF enviados", value: String(data.gifs.sent), inline: true },
-                { name: "🎞️ GIF recibidos", value: String(data.gifs.received), inline: true },
-                { name: "💬 Mensajes", value: String(data.stats.messages), inline: true },
-                { name: "⚙️ Comandos", value: String(data.stats.commands), inline: true },
-                { name: "📝 Resúmenes", value: String(data.stats.summaries), inline: true }
-            ).setColor(0xE8A8D8)
-            : new EmbedBuilder().setTitle(`📊 Interacciones • ${target.username}`).setThumbnail(target.displayAvatarURL({ size: 256 })).addFields(
-                { name: "📤 Ha dado", value: Object.entries(data.interactions.given || {}).filter(([,n]) => n > 0).map(([name,n]) => `🐾 **${n}** de **${name}**`).join("\n") || "Ninguna todavía.", inline: true },
-                { name: "📥 Ha recibido", value: Object.entries(data.interactions.received || {}).filter(([,n]) => n > 0).map(([name,n]) => `🐾 **${n}** de **${name}**`).join("\n") || "Ninguna todavía.", inline: true },
+        if (command === "profile") {
+            await interaction.reply({ embeds: [profilePageEmbed(target, data, interaction.guildId || "", 0)], components: profileRows(user.id, target.id, 0), ephemeral: true });
+        } else {
+            const embed = new EmbedBuilder().setTitle("📊 Interacciones • " + target.username).setThumbnail(target.displayAvatarURL({ size: 256 })).addFields(
+                { name: "📤 Ha dado", value: Object.entries(data.interactions.given || {}).filter(([,n]) => n > 0).map(([name,n]) => "🐾 **"+n+"** de **"+name+"**").join("\n") || "Ninguna todavía.", inline: true },
+                { name: "📥 Ha recibido", value: Object.entries(data.interactions.received || {}).filter(([,n]) => n > 0).map(([name,n]) => "🐾 **"+n+"** de **"+name+"**").join("\n") || "Ninguna todavía.", inline: true },
                 { name: "Total dadas", value: String(total(data.interactions.given)), inline: true },
                 { name: "Total recibidas", value: String(total(data.interactions.received)), inline: true }
             ).setColor(0xE8A8D8);
-        await interaction.reply({ embeds: [embed] });
+            await interaction.reply({ embeds: [embed], ephemeral: true });
+        }
         return true;
     }
 
     if (command === "embed") {
         const subcommand = interaction.options.getSubcommand(false) || "create";
         if (subcommand === "create") {
-            const draft = { title: "", description: "", color: "E8A8D8", image: "", buttons: [] };
+            const draft = { title: "", description: "", color: "E8A8D8", image: "", buttons: [], guildId: interaction.guildId };
             embedDrafts.set(user.id, draft);
             await interaction.reply({
                 content: "🧩 **Creador de embeds de Molly**\nElegí qué querés editar con los botones. La vista previa se actualiza acá mismo; después tocá **Publicar embed**.",
@@ -1787,6 +1672,16 @@ export async function handleEmbedModalSubmit(interaction) {
     if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Este creador no es tuyo.", ephemeral: true }); return true; }
     const draft = embedDrafts.get(ownerId);
     if (!draft) { await interaction.reply({ content: "La sesión venció. Abrí /embed create otra vez.", ephemeral: true }); return true; }
+    if (field === "save") {
+        const name = interaction.fields.getTextInputValue("name").trim();
+        const saved = saveEmbedTemplate(interaction.guildId, name, draft);
+        if (!saved) {
+            await interaction.reply({ content: "No pude guardar la plantilla. Puede que ya hayas alcanzado el límite de 50 embeds guardados.", ephemeral: true });
+            return true;
+        }
+        await interaction.update({ content: "✅ Plantilla **" + saved.name + "** guardada. Ya podés seleccionarla desde /dashboard → Comunidad.", embeds: [buildDraftEmbed(draft)], components: embedBuilderRows(ownerId) });
+        return true;
+    }
     if (field === "linkbutton") {
         const label = interaction.fields.getTextInputValue("label").trim();
         const url = interaction.fields.getTextInputValue("url").trim();
@@ -1819,6 +1714,24 @@ export async function handleButton(
     interaction
 ) {
 
+    if ((interaction.isButton() && interaction.customId.startsWith("molly_profile_page:")) ||
+        (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_profile_select:"))) {
+        const isSelect = interaction.isStringSelectMenu();
+        const parts = interaction.customId.split(":");
+        const ownerId = parts[1], targetId = parts[2];
+        if (interaction.user.id !== ownerId) {
+            await interaction.reply({ content: "Este perfil lo abrió otra persona. Ejecutá /profile para abrir el tuyo.", ephemeral: true });
+            return;
+        }
+        const page = isSelect ? Number(interaction.values[0]) : Number(parts[3]);
+        const safePage = Math.max(0, Math.min(3, Number.isFinite(page) ? page : 0));
+        const target = await interaction.client.users.fetch(targetId).catch(() => null);
+        if (!target) { await interaction.reply({ content: "No pude recuperar ese usuario.", ephemeral: true }); return; }
+        const data = ensureProfile(targetId);
+        await interaction.update({ embeds: [profilePageEmbed(target, data, interaction.guildId || "", safePage)], components: profileRows(ownerId, targetId, safePage) });
+        return;
+    }
+
     if ((interaction.isButton() && interaction.customId.startsWith("molly_help_page:")) ||
         (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_help_select:"))) {
         const isSelect = interaction.isStringSelectMenu();
@@ -1839,7 +1752,7 @@ export async function handleButton(
         if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Este creador no es tuyo.", ephemeral: true }); return; }
         const draft = embedDrafts.get(ownerId);
         if (!draft) { await interaction.reply({ content: "La sesión venció. Abrí /embed create otra vez.", ephemeral: true }); return; }
-        if (["title","description","color","image","linkbutton"].includes(action)) { await interaction.showModal(makeEmbedModal(ownerId, action)); return; }
+        if (["title","description","color","image","linkbutton","save"].includes(action)) { await interaction.showModal(makeEmbedModal(ownerId, action)); return; }
         if (action === "preview") { await interaction.reply({ embeds: [buildDraftEmbed(draft)], ephemeral: true }); return; }
         if (action === "publish") {
             if (!draft.title && !draft.description) { await interaction.reply({ content: "Agregá al menos un título o una descripción antes de publicar.", ephemeral: true }); return; }
