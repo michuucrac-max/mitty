@@ -73,12 +73,12 @@ function dashboardEmbed(section = "general") {
 function dashboardRows() {
   const pages = [["general","General"],["revival","Chat Revival"],["bump","Bump"],["interactions","Interactions"],["security","Security"],["appearance","Appearance"]];
   const navRows = [
-    new ActionRowBuilder().addComponents(...pages.slice(0, 5).map(([key,label]) => new ButtonBuilder().setCustomId(`mitty_dash_page:${key}`).setLabel(label).setStyle(ButtonStyle.Secondary))),
-    new ActionRowBuilder().addComponents(...pages.slice(5).map(([key,label]) => new ButtonBuilder().setCustomId(`mitty_dash_page:${key}`).setLabel(label).setStyle(ButtonStyle.Secondary)))
+    new ActionRowBuilder().addComponents(...pages.slice(0, 5).map(([key,label]) => new ButtonBuilder().setCustomId(`molly_dash_page:${key}`).setLabel(label).setStyle(ButtonStyle.Secondary))),
+    new ActionRowBuilder().addComponents(...pages.slice(5).map(([key,label]) => new ButtonBuilder().setCustomId(`molly_dash_page:${key}`).setLabel(label).setStyle(ButtonStyle.Secondary)))
   ];
   const toggles = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("mitty_dash_toggle:revival").setLabel(`Chat Revival: ${config.chatRevival.enabled ? "ON" : "OFF"}`).setStyle(config.chatRevival.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
-    new ButtonBuilder().setCustomId("mitty_dash_toggle:bump").setLabel(`Bump: ${config.bump.enabled ? "ON" : "OFF"}`).setStyle(config.bump.enabled ? ButtonStyle.Success : ButtonStyle.Danger)
+    new ButtonBuilder().setCustomId("molly_dash_toggle:revival").setLabel(`Chat Revival: ${config.chatRevival.enabled ? "ON" : "OFF"}`).setStyle(config.chatRevival.enabled ? ButtonStyle.Success : ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId("molly_dash_toggle:bump").setLabel(`Bump: ${config.bump.enabled ? "ON" : "OFF"}`).setStyle(config.bump.enabled ? ButtonStyle.Success : ButtonStyle.Danger)
   );
   return [...navRows, toggles];
 }
@@ -166,17 +166,17 @@ export async function handleDashboardInteraction(interaction) {
     await interaction.reply({ embeds: [dashboardEmbed()], components: dashboardRows(), ephemeral: true });
     return true;
   }
-  if (!interaction.isButton() || !interaction.customId.startsWith("mitty_dash_")) return false;
+  if (!interaction.isButton() || !interaction.customId.startsWith("mitty_dash_") && !interaction.customId.startsWith("molly_dash_")) return false;
   if (!isAdmin(interaction.member)) {
     await interaction.reply({ content: "No tienes permiso para modificar este panel.", ephemeral: true });
     return true;
   }
-  if (interaction.customId.startsWith("mitty_dash_page:")) {
+  if (interaction.customId.startsWith("molly_dash_page:")) {
     const page = interaction.customId.split(":")[1];
     await interaction.update({ embeds: [dashboardEmbed(page)], components: dashboardRows() });
     return true;
   }
-  if (interaction.customId.startsWith("mitty_dash_toggle:")) {
+  if (interaction.customId.startsWith("molly_dash_toggle:")) {
     const feature = interaction.customId.split(":")[1];
     if (feature === "revival") config.chatRevival.enabled = !config.chatRevival.enabled;
     if (feature === "bump") config.bump.enabled = !config.bump.enabled;
