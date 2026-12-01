@@ -14,7 +14,7 @@
 
 ## 🧭 Panel de administración
 
-Abrí `/dashboard` en tu servidor para acceder al panel privado de Molly. Es la interfaz principal para administrar las funciones del servidor: comunidad, XP y rangos, seguridad, disponibilidad de comandos Slash y tickets. Los selectores permiten elegir canales, roles y embeds; los botones abren formularios o aplican cambios. Los comandos de configuración individuales se mantienen como alternativa cuando están disponibles.
+Abrí `/dashboard` en tu servidor para acceder al panel privado de Molly. Es la interfaz principal para administrar las funciones del servidor: comunidad, XP y rangos, seguridad, herramientas, tickets, economía y disponibilidad de comandos Slash. Los selectores permiten elegir canales, roles y embeds; los botones abren formularios o aplican cambios. Los comandos de configuración individuales se mantienen como alternativa cuando están disponibles.
 
 La configuración de comandos se aplica por servidor. Los comandos esenciales del panel y de ayuda permanecen disponibles para que no pierdas el acceso a la administración.
 
