@@ -14,6 +14,7 @@ const CONFIG_PATH = path.resolve("./community-config.json");
 const STATE_PATH = path.resolve("./community-state.json");
 const DEFAULT_CONFIG = {
   guildId: "1570198645440127119",
+  guildIds: ["1570198645440127119", "1567006531738804224"],
   chatRevival: { enabled: true, roleId: "1570462906192232591", inactiveMinutes: 90,
     message: "Mmmm, parece que este servidor está un poco tranquilo... ¡Necesitamos revivir el chat! {role}" },
   bump: { enabled: true, botId: "302050872383242240", reminderMinutes: 120,
@@ -21,6 +22,7 @@ const DEFAULT_CONFIG = {
   dashboard: { enabled: true }
 };
 const DEFAULT_STATE = {
+  guilds: {},
   lastActivityAt: null, lastActivityChannelId: null, revivalSentForActivityAt: null,
   lastBumpAt: null, lastBumpChannelId: null, bumpReminderSentFor: null
 };
@@ -34,6 +36,24 @@ function readJson(file, fallback) {
 }
 function saveConfig() { fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2)); }
 function saveState() { fs.writeFileSync(STATE_PATH, JSON.stringify(state, null, 2)); }
+function configuredGuildIds() {
+  return [...new Set([...(Array.isArray(config.guildIds) ? config.guildIds : []), config.guildId].filter(Boolean).map(String))];
+}
+function getGuildState(guildId) {
+  if (!state.guilds || typeof state.guilds !== "object") state.guilds = {};
+  if (!state.guilds[guildId]) {
+    const legacy = String(guildId) === String(config.guildId) ? state : {};
+    state.guilds[guildId] = {
+      lastActivityAt: legacy.lastActivityAt ?? null,
+      lastActivityChannelId: legacy.lastActivityChannelId ?? null,
+      revivalSentForActivityAt: legacy.revivalSentForActivityAt ?? null,
+      lastBumpAt: legacy.lastBumpAt ?? null,
+      lastBumpChannelId: legacy.lastBumpChannelId ?? null,
+      bumpReminderSentFor: legacy.bumpReminderSentFor ?? null
+    };
+  }
+  return state.guilds[guildId];
+}
 function isAdmin(member) {
   return Boolean(member?.permissions?.has(PermissionFlagsBits.ManageGuild));
 }
@@ -64,16 +84,22 @@ function dashboardRows() {
 }
 
 export async function registerDashboard(client) {
-  const guildId = config.guildId;
-  if (!guildId || !process.env.TOKEN) return;
+  const guildIds = configuredGuildIds();
+  if (!guildIds.length || !process.env.TOKEN) return;
   try {
     const rest = new REST({ version: "10" }).setToken(process.env.TOKEN);
     const commands = [{"name":"help","description":"Mostrar la ayuda y los comandos de Mitty"},{"name":"config","description":"Abrir la configuración de Mitty","default_member_permissions":"32"},{"name":"dashboard","description":"Abrir el panel de administración de Mitty","default_member_permissions":"32"},{"name":"embed","description":"Enviar un embed personalizado","default_member_permissions":"8192","options":[{"type":3,"name":"titulo","description":"Título del embed","required":true},{"type":3,"name":"descripcion","description":"Texto del embed","required":true}]},{"name":"security","description":"Consultar el estado de seguridad del servidor","default_member_permissions":"32"},{"name":"bump","description":"Consultar el estado del recordatorio de bump"},{"name":"profile","description":"Consultar un perfil","options":[{"type":6,"name":"usuario","description":"Usuario que quieres consultar","required":false}]},{"name":"interactions","description":"Consultar estadísticas de interacciones","options":[{"type":6,"name":"usuario","description":"Usuario que quieres consultar","required":false}]},{"name":"ping","description":"Comprobar la latencia de Mitty"},{"name":"interact","description":"Usar una interacción con otro miembro","options":[{"type":3,"name":"accion","description":"Tipo de interacción","required":true,"choices":[{"name":"hug","value":"hug"},{"name":"pat","value":"pat"},{"name":"boop","value":"boop"},{"name":"cuddle","value":"cuddle"},{"name":"poke","value":"poke"},{"name":"meow","value":"meow"},{"name":"wave","value":"wave"},{"name":"highfive","value":"highfive"},{"name":"dance","value":"dance"},{"name":"happy","value":"happy"},{"name":"bonk","value":"bonk"},{"name":"snuggle","value":"snuggle"},{"name":"blep","value":"blep"},{"name":"spin","value":"spin"},{"name":"sleep","value":"sleep"},{"name":"nom","value":"nom"}]},{"type":6,"name":"usuario","description":"Usuario objetivo","required":true}]}];
     // Quitar registros globales antiguos; los comandos activos se publican en el servidor.
     await rest.put(Routes.applicationCommands(client.user.id), { body: [] });
-    // PUT sustituye la lista completa del servidor por los comandos vigentes.
-    await rest.put(Routes.applicationGuildCommands(client.user.id, guildId), { body: commands });
-    console.log("[MITTY] Slash sincronizados: " + commands.map(command => "/" + command.name).join(", "));
+    // Publicar la misma lista de comandos en cada servidor autorizado.
+    for (const guildId of guildIds) {
+      try {
+        await rest.put(Routes.applicationGuildCommands(client.user.id, guildId), { body: commands });
+        console.log(`[MITTY] Slash sincronizados en ${guildId}: ` + commands.map(command => "/" + command.name).join(", "));
+      } catch (error) {
+        console.error(`[MITTY] No se pudieron sincronizar los comandos en ${guildId}:`, error);
+      }
+    }
   } catch (error) {
     console.error("[MITTY] No se pudieron sincronizar los comandos slash:", error);
   }
@@ -82,43 +108,51 @@ export async function registerDashboard(client) {
 export function startCommunityFeatures(client) {
   if (revivalInterval) clearInterval(revivalInterval);
   revivalInterval = setInterval(async () => {
-    if (config.chatRevival.enabled && state.lastActivityAt && state.lastActivityChannelId) {
-      const activityAt = Number(state.lastActivityAt);
-      const dueAt = activityAt + config.chatRevival.inactiveMinutes * 60_000;
-      if (Date.now() >= dueAt && state.revivalSentForActivityAt !== activityAt) {
-        try {
-          const channel = await client.channels.fetch(state.lastActivityChannelId);
-          if (channel?.isTextBased()) {
-            await channel.send({
-              content: config.chatRevival.message.replace("{role}", `<@&${config.chatRevival.roleId}>`),
-              allowedMentions: { roles: [config.chatRevival.roleId] }
-            });
-            state.revivalSentForActivityAt = activityAt;
-            saveState();
-          }
-        } catch (error) { console.error("[MITTY] Error enviando Chat Revival:", error); }
+    for (const guildId of configuredGuildIds()) {
+      const guildState = getGuildState(guildId);
+      if (config.chatRevival.enabled && guildState.lastActivityAt && guildState.lastActivityChannelId) {
+        const activityAt = Number(guildState.lastActivityAt);
+        const dueAt = activityAt + config.chatRevival.inactiveMinutes * 60_000;
+        if (Date.now() >= dueAt && guildState.revivalSentForActivityAt !== activityAt) {
+          try {
+            const channel = await client.channels.fetch(guildState.lastActivityChannelId);
+            if (channel?.isTextBased()) {
+              const guild = channel.guild;
+              const roleId = guild?.roles?.cache?.has(config.chatRevival.roleId) ? config.chatRevival.roleId : null;
+              const roleMention = roleId ? `<@&${roleId}>` : "";
+              await channel.send({
+                content: config.chatRevival.message.replace("{role}", roleMention).trim(),
+                allowedMentions: { roles: roleId ? [roleId] : [] }
+              });
+              guildState.revivalSentForActivityAt = activityAt;
+              saveState();
+            }
+          } catch (error) { console.error(`[MITTY] Error enviando Chat Revival en ${guildId}:`, error); }
+        }
       }
+      await checkBumpReminder(client, guildId, guildState);
     }
-    await checkBumpReminder(client);
   }, 30_000);
 }
 
 export async function handleCommunityMessage(message) {
-  if (!message.guild || message.guild.id !== config.guildId || message.author.bot) return;
-  state.lastActivityAt = Date.now();
-  state.lastActivityChannelId = message.channel.id;
-  state.revivalSentForActivityAt = null;
+  if (!message.guild || !configuredGuildIds().includes(message.guild.id) || message.author.bot) return;
+  const guildState = getGuildState(message.guild.id);
+  guildState.lastActivityAt = Date.now();
+  guildState.lastActivityChannelId = message.channel.id;
+  guildState.revivalSentForActivityAt = null;
   saveState();
 }
 
 export async function handleBumpMessage(message) {
-  if (!message.guild || message.guild.id !== config.guildId || message.author.id !== config.bump.botId) return false;
+  if (!message.guild || !configuredGuildIds().includes(message.guild.id) || message.author.id !== config.bump.botId) return false;
   const text = [message.content, ...message.embeds.map(embed => [embed.title, embed.description, ...(embed.fields || []).map(field => field.value)].filter(Boolean).join(" "))].join(" ").toLowerCase();
   const confirmed = /bump done|bump successful|successfully bumped|has been bumped|bump realizado|bump completado/.test(text);
   if (!confirmed) return false;
-  state.lastBumpAt = Date.now();
-  state.lastBumpChannelId = message.channel.id;
-  state.bumpReminderSentFor = null;
+  const guildState = getGuildState(message.guild.id);
+  guildState.lastBumpAt = Date.now();
+  guildState.lastBumpChannelId = message.channel.id;
+  guildState.bumpReminderSentFor = null;
   saveState();
   return true;
 }
@@ -153,17 +187,17 @@ export async function handleDashboardInteraction(interaction) {
   return false;
 }
 
-export async function checkBumpReminder(client) {
-  if (!config.bump.enabled || !state.lastBumpAt || !state.lastBumpChannelId) return;
-  const dueAt = Number(state.lastBumpAt) + config.bump.reminderMinutes * 60_000;
-  if (Date.now() < dueAt || state.bumpReminderSentFor === state.lastBumpAt) return;
+export async function checkBumpReminder(client, guildId, guildState = getGuildState(guildId)) {
+  if (!config.bump.enabled || !guildState.lastBumpAt || !guildState.lastBumpChannelId) return;
+  const dueAt = Number(guildState.lastBumpAt) + config.bump.reminderMinutes * 60_000;
+  if (Date.now() < dueAt || guildState.bumpReminderSentFor === guildState.lastBumpAt) return;
   try {
-    const channel = await client.channels.fetch(state.lastBumpChannelId);
+    const channel = await client.channels.fetch(guildState.lastBumpChannelId);
     if (!channel?.isTextBased()) return;
     await channel.send(config.bump.message);
-    state.bumpReminderSentFor = state.lastBumpAt;
+    guildState.bumpReminderSentFor = guildState.lastBumpAt;
     saveState();
-  } catch (error) { console.error("[MITTY] Error enviando recordatorio de bump:", error); }
+  } catch (error) { console.error(`[MITTY] Error enviando recordatorio de bump en ${guildId}:`, error); }
 }
 
 export function getCommunityConfig() { return structuredClone(config); }
