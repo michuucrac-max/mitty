@@ -3,6 +3,7 @@ import { economySlashCommands } from "./economyFeatures.js";
 import path from "node:path";
 import { randomInt } from "node:crypto";
 import { setGuildLevel } from "./logic.js";
+import { getSavedEmbeds, getSavedEmbed } from "./embedStorage.js";
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -164,7 +165,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
   }
   if (category === "community" || category === "xp" || category === "security") {
     const targets = category === "community"
-      ? [{label:"Canal de bienvenida",value:"welcome"},{label:"Canal de despedida",value:"goodbye"},{label:"Canal de boosts",value:"boost"},{label:"Canal de logs",value:"logs"},{label:"Rol para bienvenida",value:"welcome_role"},{label:"Rol para despedida",value:"goodbye_role"},{label:"Rol para boosts",value:"boost_role"}]
+      ? [{label:"Canal de bienvenida",value:"welcome"},{label:"Canal de despedida",value:"goodbye"},{label:"Canal de boosts",value:"boost"},{label:"Canal de logs",value:"logs"},{label:"Rol para bienvenida",value:"welcome_role"},{label:"Rol para despedida",value:"goodbye_role"},{label:"Rol para boosts",value:"boost_role"},{label:"Usar embed guardado en bienvenida",value:"welcome_embed"},{label:"Usar embed guardado en despedida",value:"goodbye_embed"},{label:"Usar embed guardado en boosts",value:"boost_embed"}]
       : category === "xp"
         ? [{label:"Canal de rankup",value:"rankup"},{label:"Canal de consejos",value:"thoughts"},{label:"Multiplicador XP",value:"multiplier"}]
         : [{label:"Canal trampa",value:"trap"},{label:"Canal CAPTCHA",value:"verification_channel"},{label:"Rol CAPTCHA",value:"verification_role"},{label:"Rol por etiqueta",value:"tagrole_role"},{label:"Desactivar rol por etiqueta",value:"tagrole_disable"},{label:"Ajustes anti-spam",value:"antiSpam"}];
@@ -172,6 +173,15 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       new StringSelectMenuBuilder().setCustomId("molly_dash_channel_target").setPlaceholder("3 · Qué querés configurar").addOptions(targets)
     );
     const roleTarget = ["welcome_role","goodbye_role","boost_role"].includes(target);
+    if (["welcome_embed","goodbye_embed","boost_embed"].includes(target)) {
+      const saved = getSavedEmbeds(guildId);
+      const options = [{label:"Quitar embed guardado",value:"none",description:"Volver al mensaje o embed manual"}];
+      options.push(...saved.slice(0,24).map(item=>({label:item.name.slice(0,100),value:item.id,description:(item.title||item.description||"Plantilla guardada").slice(0,100)})));
+      const row = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
+        .setCustomId("molly_dash_saved_embed:"+target).setPlaceholder(saved.length?"Elegí un embed guardado":"No hay embeds guardados todavía")
+        .addOptions(options).setDisabled(!saved.length));
+      return [categorySelect, commandSelect, targetRow, row];
+    }
     const channelRow = new ActionRowBuilder().addComponents(
       new ChannelSelectMenuBuilder().setCustomId("molly_dash_channel:"+target).setPlaceholder("4 · Elegí el canal").setChannelTypes(ChannelType.GuildText).setDisabled(roleTarget || !["welcome","goodbye","boost","logs","rankup","thoughts","trap","verification_channel"].includes(target))
     );
@@ -239,6 +249,16 @@ async function sendConfiguredLog(guild, content) {
 async function sendGuildEvent(channel, settings, prefix, fallback, guild, member, allowedUsers = []) {
   const title=settings[prefix+"EmbedTitle"]||"", description=settings[prefix+"EmbedDescription"]||"";
   const roleId=settings[prefix+"RoleId"];
+  const templateId=settings[prefix+"EmbedTemplateId"];
+  const savedTemplate=templateId?getSavedEmbed(guild.id,templateId):null;
+  if(savedTemplate){
+    const embed=new EmbedBuilder().setColor(Number.parseInt(savedTemplate.color||"E8A8D8",16)||0xE8A8D8);
+    if(savedTemplate.title)embed.setTitle(fillEventText(savedTemplate.title,guild,channel,member,roleId).slice(0,256));
+    if(savedTemplate.description)embed.setDescription(fillEventText(savedTemplate.description,guild,channel,member,roleId).slice(0,4096));
+    if(savedTemplate.image)embed.setImage(savedTemplate.image);
+    await channel.send({embeds:[embed],allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}}).catch(()=>{});
+    return;
+  }
   if(title||description){
     const embed=new EmbedBuilder().setColor(0xE8A8D8);
     if(title)embed.setTitle(fillEventText(title,guild,channel,member,roleId).slice(0,256));
@@ -1034,6 +1054,36 @@ export async function handleDashboardInteraction(interaction) {
     await interaction.showModal(modal);
     return true;
   }
+  if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_dash_pick:")) {
+    const action=interaction.customId.split(":")[1], value=interaction.values[0], guildId=interaction.guild.id;
+    if(action==="allianceremove"){
+      config.alliances ||= {};config.alliances[guildId]=(config.alliances[guildId]||[]).filter(item=>item.name!==value);saveConfig();
+      await interaction.update({content:"🗑️ Alianza eliminada: **"+value+"**.",embeds:[],components:[]});return true;
+    }
+    if(action==="allianceannounce"){
+      await interaction.update({content:"Elegí el canal donde querés publicar **"+value+"**.",embeds:[],components:[new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_announce_channel:"+encodeURIComponent(value)).setPlaceholder("Seleccioná el canal de publicación").setChannelTypes(ChannelType.GuildText))]});return true;
+    }
+    if(action==="interactionremove"){
+      const rules=config.interactionRoles?.[guildId]||[],index=Number(value);
+      if(!Number.isInteger(index)||!rules[index]){await interaction.reply({content:"Esa regla ya no está disponible.",ephemeral:true});return true;}
+      rules.splice(index,1);saveConfig();
+      await interaction.update({content:"🗑️ Interaction role eliminado.",embeds:[],components:[]});return true;
+    }
+    if(action==="giveawayend"){
+      const result=await finishGiveaway(interaction.guild,value);
+      await interaction.update({content:result||"Ese sorteo ya no está activo.",embeds:[],components:[]});return true;
+    }
+  }
+  if (interaction.isChannelSelectMenu() && interaction.customId.startsWith("molly_dash_announce_channel:")) {
+    const name=decodeURIComponent(interaction.customId.split(":").slice(1).join(":"));
+    const channel=await interaction.guild.channels.fetch(interaction.values[0]).catch(()=>null);
+    const alliance=(config.alliances?.[interaction.guild.id]||[]).find(item=>item.name===name);
+    if(!channel?.isTextBased()||!alliance){await interaction.reply({content:"No encontré el canal o la alianza seleccionada.",ephemeral:true});return true;}
+    const desc=applyPlaceholders(alliance.description||"¡Conocé a nuestra comunidad aliada!",interaction.guild,channel,{alliance:alliance.name,allianceLink:alliance.invite,role:alliance.roleId?"<@&"+alliance.roleId+">":""});
+    const embed=new EmbedBuilder().setColor(0xE8A8D8).setTitle("🤝 "+alliance.name).setDescription(desc).addFields({name:"Invitación",value:alliance.invite});
+    await channel.send({embeds:[embed],allowedMentions:{roles:alliance.roleId?[alliance.roleId]:[]}});
+    await interaction.update({content:"✅ Alianza **"+alliance.name+"** publicada en "+channel+".",embeds:[],components:[]});return true;
+  }
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_channel_target") {
     const target = interaction.values[0];
     if (target === "tagrole_disable") {
@@ -1041,8 +1091,17 @@ export async function handleDashboardInteraction(interaction) {
       await interaction.update({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","tagrole_role")});
       return true;
     }
-    const category = ["welcome","goodbye","boost","logs","welcome_role","goodbye_role","boost_role","welcome_role","goodbye_role","boost_role"].includes(target) ? "community" : ["rankup","thoughts","multiplier"].includes(target) ? "xp" : "security";
+    const category = ["welcome","goodbye","boost","logs","welcome_role","goodbye_role","boost_role","welcome_embed","goodbye_embed","boost_embed"].includes(target) ? "community" : ["rankup","thoughts","multiplier"].includes(target) ? "xp" : "security";
     await interaction.update({embeds:[dashboardEmbed(category,interaction.guild.id)],components:dashboardRows(interaction.guild.id,category,target)});
+    return true;
+  }
+  if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_dash_saved_embed:")) {
+    const target=interaction.customId.split(":")[1], value=interaction.values[0];
+    const prefix=target.replace("_embed","");
+    const settings=guildSettings("guildEvents",interaction.guild.id);
+    settings[prefix+"EmbedTemplateId"]=value==="none"?null:value;
+    saveConfig();
+    await interaction.update({embeds:[dashboardEmbed("community",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"community",target)});
     return true;
   }
   if (interaction.isChannelSelectMenu() && interaction.customId.startsWith("molly_dash_channel:")) {
@@ -1072,7 +1131,7 @@ export async function handleDashboardInteraction(interaction) {
       await interaction.reply({content:"Ese selector no corresponde a un canal.",ephemeral:true}); return true;
     }
     saveConfig();
-    const category = ["welcome","goodbye","boost","logs","welcome_role","goodbye_role","boost_role"].includes(target) ? "community" : ["rankup","thoughts","multiplier"].includes(target) ? "xp" : "security";
+    const category = ["welcome","goodbye","boost","logs","welcome_role","goodbye_role","boost_role","welcome_embed","goodbye_embed","boost_embed"].includes(target) ? "community" : ["rankup","thoughts","multiplier"].includes(target) ? "xp" : "security";
     await interaction.update({embeds:[dashboardEmbed(category,interaction.guild.id)],components:dashboardRows(interaction.guild.id,category,target)});
     return true;
   }
@@ -1146,6 +1205,21 @@ export async function handleDashboardInteraction(interaction) {
         embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("⚙️ Molly • /" + command).setDescription(label)],
         components:dashboardRows(interaction.guild.id,category,command)
       });
+      return true;
+    }
+    if (["allianceremove","allianceannounce","interactionremove","giveawayend"].includes(command)) {
+      const guildId=interaction.guild.id;
+      let options=[];
+      if(command==="allianceremove"||command==="allianceannounce"){
+        options=(config.alliances?.[guildId]||[]).slice(0,25).map(item=>({label:item.name.slice(0,100),value:item.name,description:(item.invite||"Alianza guardada").slice(0,100)}));
+      } else if(command==="interactionremove"){
+        options=(config.interactionRoles?.[guildId]||[]).slice(0,25).map((item,index)=>({label:(item.emoji+" · "+item.roleId).slice(0,100),value:String(index),description:"Canal "+item.channelId+" · mensaje "+item.messageId}));
+      } else {
+        options=(config.giveaways?.[guildId]||[]).filter(item=>!item.ended).slice(0,25).map(item=>({label:(item.prize||"Sorteo").slice(0,100),value:item.messageId,description:"Finaliza "+new Date(item.endsAt).toLocaleString("es-CO")}));
+      }
+      if(!options.length){await interaction.reply({content:"Todavía no hay elementos guardados para seleccionar.",ephemeral:true});return true;}
+      const menu=new StringSelectMenuBuilder().setCustomId("molly_dash_pick:"+command).setPlaceholder("Elegí un elemento de la lista").addOptions(options);
+      await interaction.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🌷 Molly • "+({allianceremove:"Eliminar alianza",allianceannounce:"Publicar alianza",interactionremove:"Eliminar interaction role",giveawayend:"Finalizar sorteo"}[command])).setDescription("Seleccioná un elemento de la lista para continuar.")],components:[new ActionRowBuilder().addComponents(menu)]});
       return true;
     }
     const actionForms={
