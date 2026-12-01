@@ -161,6 +161,15 @@ function fillEventText(template, guild, channel, member) {
 }
 export async function handleGuildMemberAdd(member) {
   if (!configuredGuildIds().includes(member.guild.id)) return;
+  const primaryGuild = member.user?.primaryGuild || member.user?.primary_guild || null;
+  const tagRoleId = config.serverTagRoles?.[member.guild.id];
+  if (tagRoleId && primaryGuild?.identity_guild_id === member.guild.id && primaryGuild.identity_enabled === true) {
+    const tagRole = await member.guild.roles.fetch(tagRoleId).catch(() => null);
+    const botMember = member.guild.members.me;
+    if (tagRole && botMember && tagRole.position < botMember.roles.highest.position && !member.roles.cache.has(tagRoleId)) {
+      await member.roles.add(tagRole, "Ya tenía activa la etiqueta del servidor al entrar").catch(() => {});
+    }
+  }
   const settings = guildSettings("guildEvents", member.guild.id);
   if (settings.welcomeChannelId) {
     const channel = await member.guild.channels.fetch(settings.welcomeChannelId).catch(() => null);
@@ -190,7 +199,7 @@ export async function handleGuildMemberUpdate(oldMember, newMember) {
   const roleId = config.serverTagRoles?.[newMember.guild.id];
   if (roleId && (after?.identity_guild_id === newMember.guild.id || before?.identity_guild_id === newMember.guild.id)) {
     const hadTag = before?.identity_guild_id === newMember.guild.id && before?.identity_enabled === true;
-    const hasTag = after.identity_enabled === true;
+    const hasTag = after?.identity_enabled === true;
     if (hadTag !== hasTag) {
       const role = await newMember.guild.roles.fetch(roleId).catch(() => null);
       const botMember = newMember.guild.members.me;
