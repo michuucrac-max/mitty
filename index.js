@@ -32,8 +32,7 @@ import {
     handleBumpMessage,
     handleDashboardInteraction,
     handleAutoReactInteraction,
-    handleVerificationInteraction,
-    getWebPage
+    handleVerificationInteraction
 } from "./communityFeatures.js";
 
 
@@ -225,24 +224,6 @@ const app = express();
 
 app.get("/", (req, res) => {
     res.status(200).send("🐾 Molly está online.");
-});
-
-app.get("/page/:guildId", (req, res) => {
-    const page = getWebPage(req.params.guildId);
-    if (!page) return res.status(404).send("Esta comunidad todavía no publicó una página.");
-    const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    }[char]));
-    const color = /^#[0-9a-fA-F]{6}$/.test(page.color || "") ? page.color : "#E8A8D8";
-    res.status(200).type("html").send(`<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="${color}"><title>${escapeHtml(page.title)}</title>
-<style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at top,#29243a,#111018 65%);font-family:system-ui,sans-serif;color:#f7f3fb}
-main{width:min(720px,100%);padding:clamp(24px,5vw,48px);border:1px solid #ffffff20;border-radius:24px;background:#ffffff0d;box-shadow:0 20px 70px #0006}
-h1{margin:0 0 20px;color:${color};font-size:clamp(2rem,6vw,3.2rem)}p{white-space:pre-wrap;line-height:1.8;font-size:1.05rem;color:#e6dfed}
-footer{margin-top:32px;color:#a99eb4;font-size:.85rem}
-</style></head><body><main><h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.description)}</p><footer>Una página de la comunidad · Molly</footer></main></body></html>`);
 });
 
 app.get("/health", (req, res) => {
