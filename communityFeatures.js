@@ -307,6 +307,10 @@ export function startCommunityFeatures(client) {
       }
       await checkBumpReminder(client, guildId, guildState);
       await processRoleTransitions(client, guildId);
+      for (const giveaway of (config.giveaways?.[guildId] || []).filter(item => !item.ended && Date.now() >= item.endsAt)) {
+        const guild = client.guilds.cache.get(guildId);
+        if (guild) await finishGiveaway(guild, giveaway.messageId).catch(() => {});
+      }
     }
   }, 30_000);
 }
@@ -538,6 +542,22 @@ export async function handleAutoReactInteraction(interaction) {
   return true;
 }
 
+async function finishGiveaway(guild,messageId){
+  const list=config.giveaways?.[guild.id]||[], giveaway=list.find(x=>x.messageId===messageId&&!x.ended);
+  if(!giveaway)return null;
+  giveaway.ended=true;saveConfig();
+  const channel=await guild.channels.fetch(giveaway.channelId).catch(()=>null);
+  const message=await channel?.messages.fetch(messageId).catch(()=>null);
+  if(!message)return "El sorteo se cerró en la base de datos, pero no encontré su mensaje.";
+  const entrants=[...new Set(giveaway.entrants||[])], winners=[];
+  while(entrants.length&&winners.length<Math.min(giveaway.winners||1,entrants.length))winners.push(entrants.splice(randomInt(entrants.length),1)[0]);
+  const embed=new EmbedBuilder().setColor(0xE8A8D8).setTitle("🎉 Sorteo finalizado: "+giveaway.prize)
+    .setDescription(winners.length?"Ganador(es): "+winners.map(id=>"<@"+id+">").join(", ")+"\nParticipantes: **"+giveaway.entrants.length+"**":"No hubo participantes.\nParticipantes: **0**");
+  await message.edit({embeds:[embed],components:[]});
+  if(winners.length)await channel.send({content:"🎊 Felicidades "+winners.map(id=>"<@"+id+">").join(", ")+" — ganaste **"+giveaway.prize+"**.",allowedMentions:{users:winners}});
+  return "Sorteo finalizado. Ganadores: "+(winners.map(id=>"<@"+id+">").join(", ")||"ninguno");
+}
+
 export async function handleDashboardInteraction(interaction) {
 
   if (interaction.isChatInputCommand() && interaction.commandName === "community") {
@@ -685,6 +705,26 @@ export async function handleDashboardInteraction(interaction) {
     } else { await interaction.reply({content:list.length?list.map(x=>"• "+x.name+" — "+x.invite).join("\n"):"Todavía no hay alianzas.",ephemeral:true}); }
     return true;
   }
+  if (interaction.isChatInputCommand() && interaction.commandName === "giveaway") {
+    if(!interaction.guild||!isAdmin(interaction.member)){await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true});return true;}
+    config.giveaways ||= {}; const list=config.giveaways[interaction.guild.id] ||= [];
+    if(interaction.options.getSubcommand()==="start"){
+      const channel=interaction.options.getChannel("canal",true), prize=interaction.options.getString("premio",true);
+      const minutes=interaction.options.getInteger("duracion_minutos",true), winners=interaction.options.getInteger("ganadores")||1;
+      const endsAt=Date.now()+minutes*60000;
+      const embed=new EmbedBuilder().setColor(0xE8A8D8).setTitle("🎉 Sorteo: "+prize).setDescription("Pulsa el botón para participar.\nGanadores: **"+winners+"**\nFinaliza: <t:"+Math.floor(endsAt/1000)+":R>\nParticipantes: **0**");
+      const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_giveaway_join:pending").setLabel("Participar (0)").setEmoji("🎟️").setStyle(ButtonStyle.Success));
+      const sent=await channel.send({embeds:[embed],components:[row]});
+      row.components[0].setCustomId("molly_giveaway_join:"+sent.id); await sent.edit({components:[row]});
+      list.push({messageId:sent.id,channelId:channel.id,prize,endsAt,winners,entrants:[],ended:false});saveConfig();
+      await interaction.reply({content:"Sorteo publicado en "+channel+". ID: `"+sent.id+"`.",ephemeral:true});
+    } else {
+      const messageId=interaction.options.getString("mensaje_id",true), result=await finishGiveaway(interaction.guild,messageId);
+      await interaction.reply({content:result||"No encontré ese sorteo activo.",ephemeral:true});
+    }
+    return true;
+  }
+
   if (interaction.isChatInputCommand() && interaction.commandName === "interactionrole") {
     if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true}); return true; }
     config.interactionRoles ||= {}; const rules=config.interactionRoles[interaction.guild.id] ||= []; const action=interaction.options.getSubcommand();
@@ -706,6 +746,16 @@ export async function handleDashboardInteraction(interaction) {
     }
     await interaction.reply({ embeds: [dashboardEmbed("general", interaction.guild.id)], components: dashboardRows(interaction.guild.id), ephemeral: true });
     return true;
+  }
+  if (interaction.isButton() && interaction.customId.startsWith("molly_giveaway_join:")) {
+    const messageId=interaction.customId.split(":")[1],list=config.giveaways?.[interaction.guild?.id]||[];
+    const giveaway=list.find(x=>x.messageId===messageId&&!x.ended);
+    if(!giveaway||Date.now()>=giveaway.endsAt){await interaction.reply({content:"Este sorteo ya terminó.",ephemeral:true});return true;}
+    if(giveaway.entrants.includes(interaction.user.id)){await interaction.reply({content:"Ya estás participando.",ephemeral:true});return true;}
+    giveaway.entrants.push(interaction.user.id);saveConfig();
+    const embed=EmbedBuilder.from(interaction.message.embeds[0]).setDescription("Pulsa el botón para participar.\nGanadores: **"+giveaway.winners+"**\nFinaliza: <t:"+Math.floor(giveaway.endsAt/1000)+":R>\nParticipantes: **"+giveaway.entrants.length+"**");
+    const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_giveaway_join:"+messageId).setLabel("Participar ("+giveaway.entrants.length+")").setEmoji("🎟️").setStyle(ButtonStyle.Success));
+    await interaction.update({embeds:[embed],components:[row]});return true;
   }
   if (!(interaction.isButton() || interaction.isChannelSelectMenu() || interaction.isRoleSelectMenu()) || !interaction.customId.startsWith("mitty_dash_") && !interaction.customId.startsWith("molly_dash_")) return false;
   if (!isAdmin(interaction.member)) {
