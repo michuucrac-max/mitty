@@ -2,5 +2,9 @@
   "0.14.0": {
     "title": "Perfiles sociales, personalización y seguridad",
     "description": "• El canal trampa avisa cuando retira un mensaje, detiene su procesamiento y aplica timeout solo ante reincidencias.\n• /security muestra el estado del Honeypot, el anti-spam y los permisos necesarios.\n• Molly puede personalizar su apodo, avatar y banner por servidor.\n• Los perfiles públicos incorporan biografía, estado, tema visual, seguidores y una categoría de economía.\n• Se añadió la suscripción voluntaria a las novedades y la publicación de borradores automáticos."
+  },
+  "0.15.0": {
+    "title": "Honeypot silencioso, moderación y contadores sincronizados",
+    "description": "• El Honeypot ahora puede banear directamente y en silencio, o limitarse a borrar el mensaje. Se configura la acción y los días de historial que se eliminan.\\n• Se añadieron /purge y /purgeall para moderar mensajes del canal.\\n• Los comandos directos m;hug, m;kiss y similares fueron retirados. /interact muestra los contadores sincronizados de acciones dadas y recibidas, incluidas las respuestas.\\n• Se actualizaron la ayuda y la documentación."
   }
 }
