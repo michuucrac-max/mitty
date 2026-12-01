@@ -30,6 +30,27 @@ const UTILITY_PATH = "./utility.json";
 const embedDrafts = new Map();
 
 
+function buildHelpEmbed(category = "general") {
+    const activeInteractions = Object.entries(interactionsConfig.commands || {})
+        .filter(([, item]) => item.enabled)
+        .map(([name, item]) => `${item.emoji || "🐾"} ` + `/interact ${name}`);
+    const sections = {
+        general: ["📚 Comandos generales", "/help — Ver esta ayuda\n/profile — Consultar un perfil\n/interactions — Ver estadísticas\n/ping — Ver latencia\n/invite — Invitar a Molly\n/leaderboard — Ranking de XP\n/voice join o /voice leave — Conectar o salir de voz"],
+        admin: ["🛠️ Administración", "/dashboard — Abrir el panel único de configuración\n/embed create — Crear un embed con vista previa\n/embed edit — Editar un embed de Molly\n/embed delete — Eliminar un embed de Molly\n/autoreact — Configurar autorreacciones\n/verification — Configurar verificación\n/security — Consultar seguridad\n/webpage — Editar la página web"],
+        interactions: ["🐾 Interacciones", activeInteractions.join("\n") || "No hay interacciones activas."]
+    };
+    const [title, description] = sections[category] || sections.general;
+    return new EmbedBuilder().setTitle("📖 Molly • " + title).setDescription(description).setColor(0xE8A8D8)
+        .setFooter({ text: "Elegí una categoría con los botones de abajo." });
+}
+function helpRows(userId) {
+    return [new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId("molly_help:" + userId + ":general").setLabel("Generales").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("molly_help:" + userId + ":admin").setLabel("Administración").setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId("molly_help:" + userId + ":interactions").setLabel("Interacciones").setStyle(ButtonStyle.Secondary)
+    )];
+}
+
 function buildDraftEmbed(draft) {
     const embed = new EmbedBuilder().setColor(Number.parseInt((draft.color || "E8A8D8").replace(/^#/, ""), 16) || 0xE8A8D8);
     embed.setTitle((draft.title || "Tu título").slice(0, 256));
@@ -696,85 +717,13 @@ function getInteractionTotal(data) {
 // =========================================================
 
 async function help(message) {
-
-    const config =
-        utilityConfig.commands?.help;
-
-
-    if (
-        !config ||
-        !config.enabled
-    ) {
-
-        return;
-    }
-
-
-    const commands = [];
-
-
-    // =====================================================
-    // 🐾 INTERACCIONES
-    // =====================================================
-
-    for (
-        const [name, command]
-        of Object.entries(
-            interactionsConfig.commands || {}
-        )
-    ) {
-
-        if (!command.enabled) continue;
-
-
-        commands.push(
-            `${command.emoji || "🐾"} \`m;${name}\``
-        );
-    }
-
-
-    // =====================================================
-    // 📋 LISTA DE COMANDOS
-    // =====================================================
-
-    const embed =
-        new EmbedBuilder()
-
-            .setTitle(
-                config.title ||
-                "📖 Molly • Centro de Ayuda"
-            )
-
-            .setDescription(
-                `${config.description || ""}\n\n` +
-                commands.join("\n")
-            );
-
-
-    const sent =
-        await message.reply({
-            embeds: [embed]
-        });
-
-
-    const deleteTime =
-        config.deleteAfter ??
-        utilityConfig.settings?.deleteAfter ??
-        300000;
-
-
-    deleteAfter(
-        sent,
-        deleteTime
-    );
-
-
-    deleteAfter(
-        message,
-        deleteTime
-    );
+    const config = utilityConfig.commands?.help;
+    if (!config || !config.enabled) return;
+    const sent = await message.reply({ embeds: [buildHelpEmbed("general")], components: helpRows(message.author.id) });
+    const deleteTime = config.deleteAfter ?? utilityConfig.settings?.deleteAfter ?? 300000;
+    deleteAfter(sent, deleteTime);
+    deleteAfter(message, deleteTime);
 }
-
 
 // =========================================================
 // 📊 COMANDO INTERACTIONS
@@ -1562,14 +1511,7 @@ export async function handleSlashCommand(interaction) {
     }
 
     if (command === "help") {
-        const enabled = Object.entries(interactionsConfig.commands || {})
-            .filter(([, item]) => item.enabled)
-            .map(([name, item]) => `${item.emoji || "🐾"} ` + `/interact ${name}`);
-        const embed = new EmbedBuilder()
-            .setTitle(utilityConfig.commands?.help?.title || "📖 Molly • Centro de Ayuda")
-            .setDescription("**Comandos principales**\n/help · /profile · /interactions · /ping\n/dashboard · /embed create · /security · /bump · /invite · /voice · /autoreact · /webpage · /placeholders · /imageurl\n\n**Interacciones**\n" + (enabled.join("\n") || "No hay interacciones activas."))
-            .setColor(0xE8A8D8);
-        await interaction.reply({ embeds: [embed], ephemeral: true });
+        await interaction.reply({ embeds: [buildHelpEmbed("general")], components: helpRows(user.id), ephemeral: true });
         return true;
     }
 
@@ -1741,6 +1683,16 @@ export async function handleEmbedModalSubmit(interaction) {
 export async function handleButton(
     interaction
 ) {
+
+    if (interaction.isButton() && interaction.customId.startsWith("molly_help:")) {
+        const [, ownerId, category] = interaction.customId.split(":");
+        if (interaction.user.id !== ownerId) {
+            await interaction.reply({ content: "Este menú de ayuda no es tuyo.", ephemeral: true });
+            return;
+        }
+        await interaction.update({ embeds: [buildHelpEmbed(category)], components: helpRows(ownerId) });
+        return;
+    }
 
     if (interaction.isButton() && interaction.customId.startsWith("molly_embed:")) {
         const [, ownerId, action] = interaction.customId.split(":");
