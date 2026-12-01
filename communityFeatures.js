@@ -652,7 +652,7 @@ export async function handleDashboardInteraction(interaction) {
   if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_dash_action:")) {
     if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true}); return true; }
     const action=interaction.customId.split(":")[1], guildId=interaction.guild.id;
-    const val=id=>interaction.fields.getTextInputValue(id).trim();
+    const val=id=>{try{return interaction.fields.getTextInputValue(id).trim();}catch{return "";}};
     const num=id=>Number(val(id));
     if(action==="rewardAdd"||action==="rewardRemove"){
       const level=num("level");
