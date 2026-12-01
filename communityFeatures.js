@@ -9,6 +9,9 @@ import {
   ChannelSelectMenuBuilder,
   RoleSelectMenuBuilder,
   StringSelectMenuBuilder,
+  ModalBuilder,
+  TextInputBuilder,
+  TextInputStyle,
   ChannelType,
   EmbedBuilder,
   PermissionFlagsBits,
@@ -146,13 +149,17 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     const channelRow = new ActionRowBuilder().addComponents(
       new ChannelSelectMenuBuilder().setCustomId("molly_dash_channel:"+target).setPlaceholder("4 · Selecciona el canal").setChannelTypes(ChannelType.GuildText)
     );
+    const canEditMessage = ["welcome","goodbye","boost","rankup"].includes(target);
+    const editRow = new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId("molly_dash_edit_message:"+target).setLabel("Editar mensaje y embed").setStyle(ButtonStyle.Primary).setDisabled(!canEditMessage)
+    );
     if (category === "security") {
       const roleRow = new ActionRowBuilder().addComponents(
         new RoleSelectMenuBuilder().setCustomId("molly_dash_role:tagrole").setPlaceholder("5 · Selecciona el rol automático")
       );
       return [categorySelect, commandSelect, targetRow, channelRow, roleRow];
     }
-    return [categorySelect, commandSelect, targetRow, channelRow];
+    return [categorySelect, commandSelect, targetRow, channelRow, editRow];
   }
   return [categorySelect, commandSelect, toggles];
 }
@@ -601,6 +608,28 @@ async function finishGiveaway(guild,messageId){
 
 export async function handleDashboardInteraction(interaction) {
 
+  if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_dash_message:")) {
+    if (!interaction.guild || !isAdmin(interaction.member)) {
+      await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true}); return true;
+    }
+    const target=interaction.customId.split(":")[1];
+    const message=interaction.fields.getTextInputValue("message").trim();
+    const title=interaction.fields.getTextInputValue("title").trim();
+    const description=interaction.fields.getTextInputValue("description").trim();
+    if (target==="rankup") {
+      config.rankup ||= {}; config.rankup[interaction.guild.id] ||= {};
+      Object.assign(config.rankup[interaction.guild.id],{message:message.slice(0,1800),embedTitle:title.slice(0,256),embedDescription:description.slice(0,3500)});
+    } else {
+      const settings=guildSettings("guildEvents",interaction.guild.id);
+      const keys={welcome:["welcomeMessage","welcomeEmbedTitle","welcomeEmbedDescription"],goodbye:["goodbyeMessage","goodbyeEmbedTitle","goodbyeEmbedDescription"],boost:["boostMessage","boostEmbedTitle","boostEmbedDescription"]}[target];
+      if (!keys) { await interaction.reply({content:"Esta opción no permite editar mensajes.",ephemeral:true}); return true; }
+      settings[keys[0]]=message.slice(0,1800); settings[keys[1]]=title.slice(0,256); settings[keys[2]]=description.slice(0,1800);
+    }
+    saveConfig();
+    await interaction.reply({content:"✅ Mensaje y embed guardados. Puedes seguir ajustando el canal desde el dashboard.",ephemeral:true});
+    return true;
+  }
+
   if (interaction.isChatInputCommand() && interaction.commandName === "community") {
     if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true}); return true; }
     const settings = guildSettings("guildEvents", interaction.guild.id);
@@ -817,6 +846,27 @@ export async function handleDashboardInteraction(interaction) {
   if (!(interaction.isButton() || interaction.isChannelSelectMenu() || interaction.isRoleSelectMenu() || interaction.isStringSelectMenu()) || !interaction.customId.startsWith("mitty_dash_") && !interaction.customId.startsWith("molly_dash_")) return false;
   if (!isAdmin(interaction.member)) {
     await interaction.reply({ content: "No tienes permiso para modificar este panel.", ephemeral: true });
+    return true;
+  }
+  if (interaction.isButton() && interaction.customId.startsWith("molly_dash_edit_message:")) {
+    const target=interaction.customId.split(":")[1];
+    const modal=new ModalBuilder().setCustomId("molly_dash_message:"+target).setTitle("Editar mensaje de Molly");
+    const existing=target==="rankup"?(config.rankup?.[interaction.guild.id]||{}):(()=>{
+      const e=guildSettings("guildEvents",interaction.guild.id);
+      const keys={welcome:["welcomeMessage","welcomeEmbedTitle","welcomeEmbedDescription"],goodbye:["goodbyeMessage","goodbyeEmbedTitle","goodbyeEmbedDescription"],boost:["boostMessage","boostEmbedTitle","boostEmbedDescription"]}[target]||[];
+      return {message:e[keys[0]]||"",embedTitle:e[keys[1]]||"",embedDescription:e[keys[2]]||""};
+    })();
+    const addField=(id,label,value,max,style=TextInputStyle.Short)=>{
+      const input=new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(false).setMaxLength(max);
+      if(value) input.setValue(String(value).slice(0,max));
+      return new ActionRowBuilder().addComponents(input);
+    };
+    modal.addComponents(
+      addField("message","Mensaje normal (opcional)",existing.message||"",1800,TextInputStyle.Paragraph),
+      addField("title","Título del embed (opcional)",existing.embedTitle||"",256),
+      addField("description","Descripción del embed (opcional)",existing.embedDescription||"",1800,TextInputStyle.Paragraph)
+    );
+    await interaction.showModal(modal);
     return true;
   }
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_channel_target") {
