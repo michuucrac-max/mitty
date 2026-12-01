@@ -169,9 +169,13 @@ export async function handleSocialInteraction(interaction) {
         await interaction.reply({ content: "No hay borradores pendientes. Se crean automáticamente al detectar una nueva versión.", ephemeral: true });
         return true;
       }
+      const recipients = [...new Set(updates.subscribers)];
+      if (!recipients.length) {
+        await interaction.reply({ content: "Todavía no hay suscriptores. El borrador sigue pendiente; los usuarios pueden activar los avisos con /updates subscribe.", ephemeral: true });
+        return true;
+      }
       await interaction.deferReply({ ephemeral: true });
       let sent = 0, failed = 0;
-      const recipients = [...new Set(updates.subscribers)];
       for (let i = 0; i < recipients.length; i += 5) {
         const batch = recipients.slice(i, i + 5);
         const results = await Promise.all(batch.map(async id => {
@@ -212,11 +216,14 @@ export async function handleSocialInteraction(interaction) {
       await interaction.reply({ content: "Este panel solo funciona en un servidor.", ephemeral: true });
       return true;
     }
-    if (!interaction.memberPermissions?.has("ManageGuild") && !interaction.memberPermissions?.has("ManageNicknames")) {
-      await interaction.reply({ content: "Necesitás Gestionar servidor o Gestionar apodos para cambiar el perfil de Molly.", ephemeral: true });
+    const field = interaction.customId.split(":")[1];
+    const canManageGuild = interaction.memberPermissions?.has("ManageGuild");
+    const canManageNicknames = interaction.memberPermissions?.has("ManageNicknames");
+    if (field === "nick" ? (!canManageGuild && !canManageNicknames) : !canManageGuild) {
+      await interaction.reply({ content: field === "nick" ? "Necesitás Gestionar apodos o Gestionar servidor." : "Necesitás Gestionar servidor para cambiar el avatar o banner.", ephemeral: true });
       return true;
     }
-    await interaction.showModal(guildEditModal(interaction.customId.split(":")[1]));
+    await interaction.showModal(guildEditModal(field));
     return true;
   }
   if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_social_edit:")) {
@@ -244,11 +251,14 @@ export async function handleSocialInteraction(interaction) {
     return true;
   }
   if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_guild_profile_submit:")) {
-    if (!interaction.guild || (!interaction.memberPermissions?.has("ManageGuild") && !interaction.memberPermissions?.has("ManageNicknames"))) {
-      await interaction.reply({ content: "Necesitás permisos de administración para cambiar el perfil de Molly.", ephemeral: true });
+    const field = interaction.customId.split(":")[1];
+    const canManageGuild = interaction.memberPermissions?.has("ManageGuild");
+    const canManageNicknames = interaction.memberPermissions?.has("ManageNicknames");
+    if (!interaction.guild || (field === "nick" ? (!canManageGuild && !canManageNicknames) : !canManageGuild)) {
+      await interaction.reply({ content: "No tenés permisos para modificar este elemento del perfil de Molly.", ephemeral: true });
       return true;
     }
-    const field = interaction.customId.split(":")[1], value = interaction.fields.getTextInputValue("value").trim();
+    const value = interaction.fields.getTextInputValue("value").trim();
     try {
       if (field === "nick") {
         await interaction.guild.members.editMe({ nick: value || null, reason: "Personalización del perfil de Molly por servidor" });
