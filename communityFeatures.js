@@ -392,7 +392,8 @@ export async function handleDashboardInteraction(interaction) {
       }
       config.webPages[interaction.guild.id] = { title, description, color: "#" + color, updatedAt: Date.now() };
       saveConfig();
-      const base = String(process.env.PUBLIC_URL || "").replace(/\/$/, "");
+      const rawBase = String(process.env.PUBLIC_URL || "").trim();
+      const base = rawBase.startsWith("https://") ? rawBase.replace(/\/$/, "") : "";
       const url = base ? base + "/page/" + interaction.guild.id : "/page/" + interaction.guild.id;
       await interaction.reply({ content: "✅ Página actualizada. " + (base ? "Podés verla en " + url : "Configurá PUBLIC_URL en el hosting con tu dominio HTTPS para compartirla: ruta /page/" + interaction.guild.id), ephemeral: true });
       return true;
@@ -403,7 +404,8 @@ export async function handleDashboardInteraction(interaction) {
       await interaction.reply({ content: "🗑️ La página personalizada fue eliminada.", ephemeral: true });
       return true;
     }
-    const base = String(process.env.PUBLIC_URL || "").replace(/\/$/, "");
+    const rawBase = String(process.env.PUBLIC_URL || "").trim();
+      const base = rawBase.startsWith("https://") ? rawBase.replace(/\/$/, "") : "";
     const url = base ? base + "/page/" + interaction.guild.id : "Configurá PUBLIC_URL en el hosting para obtener el enlace público HTTPS.";
     await interaction.reply({ content: config.webPages[interaction.guild.id] ? "🌐 Tu página está publicada: " + url : "Todavía no creaste una página. Usá /webpage set.", ephemeral: true });
     return true;
