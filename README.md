@@ -228,7 +228,7 @@ Conservá `updates-state.json` para no duplicar borradores ni perder suscripcion
 
 - Configurá el canal con `/security-config set`.
 - Cuando un miembro sin permisos de moderación escriba allí, Molly intenta borrar el mensaje, muestra un aviso temporal y registra el incidente en el canal de logs si está configurado.
-- El sistema conserva el timeout de 10 minutos que ya aplicaba el canal trampa.
+- Los dos primeros intentos generan un aviso; a partir del tercer intento dentro de 10 minutos se aplica un timeout de 10 minutos si Molly tiene permisos.
 - `/security` informa el estado del Honeypot, anti-spam y los permisos del bot en el canal protegido.
 
 Para que funcione completamente, Molly necesita ver el canal, enviar mensajes y administrar mensajes. El timeout requiere además el permiso **Moderar miembros** y que el rol del bot esté por encima del miembro afectado.
