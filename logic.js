@@ -1410,9 +1410,10 @@ export async function handleSlashCommand(interaction) {
             await interaction.reply({ content: "👋 Molly salió del canal de voz.", ephemeral: true });
             return true;
         }
-        const memberChannel = interaction.member?.voice?.channel;
+        const guildMember = await interaction.guild.members.fetch(user.id);
+        const memberChannel = guildMember.voice.channel;
         if (!memberChannel) { await interaction.reply({ content: "Primero entra a un canal de voz.", ephemeral: true }); return true; }
-        const botMember = interaction.guild.members.me;
+        const botMember = await interaction.guild.members.fetchMe();
         const permissions = memberChannel.permissionsFor(botMember);
         if (!permissions?.has(["Connect", "ViewChannel"])) { await interaction.reply({ content: "No tengo permiso para entrar a ese canal.", ephemeral: true }); return true; }
         joinVoiceChannel({ channelId: memberChannel.id, guildId: interaction.guild.id, adapterCreator: interaction.guild.voiceAdapterCreator, selfDeaf: true });
