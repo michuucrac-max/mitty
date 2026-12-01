@@ -355,12 +355,14 @@ async function handleSecurityMessage(message) {
   const authorMember = await message.guild.members.fetch(message.author.id).catch(() => null);
   if (authorMember?.permissions.has(PermissionFlagsBits.ManageMessages) || authorMember?.permissions.has(PermissionFlagsBits.Administrator)) return false;
   if (settings.trapChannelId === message.channel.id) {
-    // Avisar antes de borrar el mensaje original: el canal está reservado y no debe usarse.
+    const deleted = await message.delete().then(() => true).catch(() => false);
+    const noticeText = deleted
+      ? "🚫 <@" + message.author.id + "> Este canal está reservado y no permite mensajes. Por favor, no escribas aquí. Tu mensaje fue retirado automáticamente."
+      : "🚫 <@" + message.author.id + "> Este canal está reservado y no permite mensajes. No pude retirar tu mensaje; el equipo de moderación fue notificado.";
     const notice = await message.channel.send({
-      content: "🚫 <@" + message.author.id + "> Este canal está reservado y no permite mensajes. Por favor, no escribas aquí. Tu mensaje fue retirado automáticamente.",
+      content: noticeText,
       allowedMentions: { users: [message.author.id] }
     }).catch(() => null);
-    await message.delete().catch(() => {});
     // Mantener la medida disciplinaria actual para que el canal trampa siga protegiendo al servidor.
     const member = await message.guild.members.fetch(message.author.id).catch(() => null);
     if (member?.moderatable) await member.timeout(10 * 60_000, "Canal trampa: mensaje en canal reservado").catch(() => {});
