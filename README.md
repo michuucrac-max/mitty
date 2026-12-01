@@ -209,7 +209,7 @@ Este proyecto se distribuye bajo la licencia MIT. Consultá el archivo de licenc
 - `/profile` muestra cinco categorías: resumen, interacciones, multimedia, actividad y economía.
 - `/profile-customize` permite editar la biografía, el estado, el color, el avatar y el banner del perfil público de Molly. Los cambios se guardan por usuario.
 - En los perfiles públicos se muestran los seguidores y las cuentas seguidas. El botón **Seguir / Dejar de seguir** permite gestionar la relación desde el perfil.
-- `/molly-customize` permite a miembros con **Gestionar servidor** o **Gestionar apodos** cambiar el apodo, avatar y banner de Molly únicamente en el servidor actual. Discord puede rechazar una imagen si el formato, tamaño o las condiciones de la cuenta no son compatibles.
+- `/molly-customize` permite a miembros con **Gestionar apodos** o **Gestionar servidor** cambiar el apodo de Molly; para cambiar el avatar o banner se requiere **Gestionar servidor**. Los cambios afectan únicamente al servidor actual. Discord puede rechazar una imagen si el formato, tamaño o las condiciones de la cuenta no son compatibles.
 
 Los datos sociales se guardan en `social-profiles.json`. Conservá este archivo en el almacenamiento persistente del hosting.
 
