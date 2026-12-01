@@ -1368,6 +1368,12 @@ export async function handleSlashCommand(interaction) {
     authorProfile.stats.commands++;
     saveProfiles();
 
+    if (command === "invite") {
+        const permissions = interaction.options.getString("permisos") === "admin" ? "8" : "274878221376";
+        const inviteUrl = interaction.client.generateInvite({ scopes: ["bot", "applications.commands"], permissions });
+        await interaction.reply({ content: "🐾 ¡Invita a Molly a tu servidor!\\n" + inviteUrl, ephemeral: true });
+        return true;
+    }
     if (command === "ping") {
         await interaction.reply({ content: `🏓 Pong: ${Math.round(interaction.client.ws.ping)} ms`, ephemeral: true });
         return true;
