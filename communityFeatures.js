@@ -703,10 +703,10 @@ export async function handleDashboardInteraction(interaction) {
     ];
     const embed = new EmbedBuilder().setColor(0xE8A8D8).setTitle("🛡️ Molly · Estado de seguridad")
       .setDescription("**Canal trampa:** " + (trap ? "<#" + trap.id + ">" : "Sin configurar") +
-        "\\n**Anti-spam:** " + (settings.antiSpamEnabled === false ? "Desactivado" : "Activado") +
-        "\\n**Límite:** " + (Number(settings.maxMessages) || 6) + " mensajes en 6 segundos" +
-        "\\n**Timeout anti-spam:** " + (Number(settings.timeoutMinutes) || 2) + " minutos")
-      .addFields({ name: "Permisos para el canal trampa", value: trap ? checks.map(([name, ok]) => (ok ? "✅ " : "❌ ") + name).join("\\n") : "Configura primero el canal trampa con /security-config set." });
+        "\n**Anti-spam:** " + (settings.antiSpamEnabled === false ? "Desactivado" : "Activado") +
+        "\n**Límite:** " + (Number(settings.maxMessages) || 6) + " mensajes en 6 segundos" +
+        "\n**Timeout anti-spam:** " + (Number(settings.timeoutMinutes) || 2) + " minutos")
+      .addFields({ name: "Permisos para el canal trampa", value: trap ? checks.map(([name, ok]) => (ok ? "✅ " : "❌ ") + name).join("\n") : "Configura primero el canal trampa con /security-config set." });
     await interaction.reply({ embeds: [embed], ephemeral: true });
     return true;
   }
