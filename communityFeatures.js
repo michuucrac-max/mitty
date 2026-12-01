@@ -66,30 +66,14 @@ function dashboardRows() {
 export async function registerDashboard(client) {
   const guildId = config.guildId;
   if (!guildId || !process.env.TOKEN) return;
-
   try {
     const rest = new REST({ version: "10" }).setToken(process.env.TOKEN);
-    const dashboardCommand = {
-      name: "dashboard",
-      description: "Abrir el panel de administración de Mitty",
-      default_member_permissions: String(PermissionFlagsBits.ManageGuild)
-    };
-
-    // Eliminar los comandos globales antiguos de esta aplicación.
-    // Mitty no declara actualmente comandos slash globales.
-    await rest.put(
-      Routes.applicationCommands(client.user.id),
-      { body: [] }
-    );
-
-    // Reemplazar la lista del servidor, no conservar comandos obsoletos.
-    await rest.put(
-      Routes.applicationGuildCommands(client.user.id, guildId),
-      { body: [dashboardCommand] }
-    );
-
-    console.log("[MITTY] Comandos slash sincronizados: solo /dashboard en el servidor.");
-    console.log("[MITTY] Comandos globales antiguos eliminados.");
+    const commands = [{"name":"help","description":"Mostrar la ayuda y los comandos de Mitty"},{"name":"config","description":"Abrir la configuración de Mitty","default_member_permissions":"32"},{"name":"dashboard","description":"Abrir el panel de administración de Mitty","default_member_permissions":"32"},{"name":"embed","description":"Enviar un embed personalizado","default_member_permissions":"8192","options":[{"type":3,"name":"titulo","description":"Título del embed","required":true},{"type":3,"name":"descripcion","description":"Texto del embed","required":true}]},{"name":"security","description":"Consultar el estado de seguridad del servidor","default_member_permissions":"32"},{"name":"bump","description":"Consultar el estado del recordatorio de bump"},{"name":"profile","description":"Consultar un perfil","options":[{"type":6,"name":"usuario","description":"Usuario que quieres consultar","required":false}]},{"name":"interactions","description":"Consultar estadísticas de interacciones","options":[{"type":6,"name":"usuario","description":"Usuario que quieres consultar","required":false}]},{"name":"ping","description":"Comprobar la latencia de Mitty"},{"name":"interact","description":"Usar una interacción con otro miembro","options":[{"type":3,"name":"accion","description":"Tipo de interacción","required":true,"choices":[{"name":"hug","value":"hug"},{"name":"pat","value":"pat"},{"name":"boop","value":"boop"},{"name":"cuddle","value":"cuddle"},{"name":"poke","value":"poke"},{"name":"meow","value":"meow"},{"name":"wave","value":"wave"},{"name":"highfive","value":"highfive"},{"name":"dance","value":"dance"},{"name":"happy","value":"happy"},{"name":"bonk","value":"bonk"},{"name":"snuggle","value":"snuggle"},{"name":"blep","value":"blep"},{"name":"spin","value":"spin"},{"name":"sleep","value":"sleep"},{"name":"nom","value":"nom"}]},{"type":6,"name":"usuario","description":"Usuario objetivo","required":true}]}];
+    // Quitar registros globales antiguos; los comandos activos se publican en el servidor.
+    await rest.put(Routes.applicationCommands(client.user.id), { body: [] });
+    // PUT sustituye la lista completa del servidor por los comandos vigentes.
+    await rest.put(Routes.applicationGuildCommands(client.user.id, guildId), { body: commands });
+    console.log("[MITTY] Slash sincronizados: " + commands.map(command => "/" + command.name).join(", "));
   } catch (error) {
     console.error("[MITTY] No se pudieron sincronizar los comandos slash:", error);
   }
@@ -140,7 +124,7 @@ export async function handleBumpMessage(message) {
 }
 
 export async function handleDashboardInteraction(interaction) {
-  if (interaction.isChatInputCommand() && interaction.commandName === "dashboard") {
+  if (interaction.isChatInputCommand() && ["dashboard", "config"].includes(interaction.commandName)) {
     if (!isAdmin(interaction.member)) {
       await interaction.reply({ content: "No tienes permiso para usar este panel.", ephemeral: true });
       return true;
