@@ -303,31 +303,32 @@ function ticketDashboardRows(guildId, target = "panel") {
     { label: "Embed dentro del ticket", value: "ticket_embed" },
     { label: "Editar tipos de ticket", value: "types" }
   ];
-  const rows = [new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
-    .setCustomId("molly_ticket_dash_target").setPlaceholder("1 · Qué quieres configurar")
+  const rows = [new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_category").setPlaceholder("1 · Cambiar sección del dashboard")
+    .addOptions([{label:"General",value:"general"},{label:"XP y rangos",value:"xp"},{label:"Comunidad",value:"community"},{label:"Seguridad y moderación",value:"security"},{label:"Herramientas",value:"tools"},{label:"Tickets",value:"tickets",default:true},{label:"Economía",value:"economy"},{label:"Comandos Slash · 1",value:"commands"},{label:"Comandos Slash · 2",value:"commands2"}])),new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
+    .setCustomId("molly_ticket_dash_target").setPlaceholder("2 · Qué quieres configurar")
     .addOptions(targets.map(x => ({ ...x, default: x.value === target }))))];
   if (["panel","logs"].includes(target)) {
     rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder()
-      .setCustomId("molly_ticket_dash_channel:" + target).setPlaceholder("2 · Selecciona un canal de texto").setChannelTypes(ChannelType.GuildText)));
+      .setCustomId("molly_ticket_dash_channel:" + target).setPlaceholder("3 · Selecciona un canal de texto").setChannelTypes(ChannelType.GuildText)));
   } else if (target === "category") {
     rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder()
-      .setCustomId("molly_ticket_dash_channel:category").setPlaceholder("2 · Selecciona una categoría").setChannelTypes(ChannelType.GuildCategory)));
+      .setCustomId("molly_ticket_dash_channel:category").setPlaceholder("3 · Selecciona una categoría").setChannelTypes(ChannelType.GuildCategory)));
   } else if (target.startsWith("role_")) {
     rows.push(new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder()
-      .setCustomId("molly_ticket_dash_role:" + target).setPlaceholder("2 · Selecciona un rol de soporte")));
+      .setCustomId("molly_ticket_dash_role:" + target).setPlaceholder("3 · Selecciona un rol de soporte")));
   } else if (target === "format") {
     rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_ticket_dash_format")
-      .setPlaceholder("2 · Formato del nombre").addOptions(NAME_FORMATS.map(x => ({ label: x.name, value: x.value, default: cfg.nameFormat === x.value })))));
+      .setPlaceholder("3 · Formato del nombre").addOptions(NAME_FORMATS.map(x => ({ label: x.name, value: x.value, default: cfg.nameFormat === x.value })))));
   } else if (target === "panel_embed" || target === "ticket_embed") {
     const saved = getSavedEmbeds(guildId);
     const current = target === "panel_embed" ? cfg.panelEmbedKey : cfg.ticketEmbedKey;
     const options = [{ label: "Usar embed predeterminado", value: "none" }, ...saved.slice(0,24).map(x => ({ label: x.name.slice(0,100), value: x.id, description: (x.title || x.description || "Embed guardado").slice(0,100) }))];
     rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_ticket_dash_embed:" + target)
-      .setPlaceholder(saved.length ? "2 · Selecciona un embed guardado" : "No hay embeds guardados")
+      .setPlaceholder(saved.length ? "3 · Selecciona un embed guardado" : "No hay embeds guardados")
       .addOptions(options.map(x => ({ ...x, default: x.value === (current || "none") })))));
   } else if (target === "types") {
     rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_ticket_dash_type")
-      .setPlaceholder("2 · Selecciona el tipo que quieres editar")
+      .setPlaceholder("3 · Selecciona el tipo que quieres editar")
       .addOptions(Object.entries(cfg.types).map(([key, x]) => ({ label: String(x.label || key).slice(0,100), value: key, description: String(x.description || "Tipo de ticket").slice(0,100) })))));
   }
   rows.push(new ActionRowBuilder().addComponents(
