@@ -1,0 +1,172 @@
+# Molly
+
+**Molly** es un bot de Discord pensado para darle vida a tu comunidad: reúne herramientas de administración, funciones sociales, progresión por experiencia y una economía interactiva, todo en un mismo lugar.
+
+> Una compañera para tu servidor: configurable, práctica y con personalidad propia.
+
+## ✨ Funciones principales
+
+- **Comunidad:** mensajes de bienvenida, despedida y boosts, registros, recordatorios de bump y reactivación del chat.
+- **Experiencia y niveles:** XP por mensajes y actividad en voz, rangos, recompensas por nivel, multiplicadores temporales y clasificación.
+- **Herramientas de administración:** panel de configuración, embeds, autorreacciones, verificación CAPTCHA, anti-spam, canal trampa, moderación, sorteos y roles por reacción.
+- **Economía:** trabajos interactivos, minería, pesca, recolección, tienda, inventario, venta de objetos, recompensas especiales y mercado nocturno.
+- **Comandos de usuario:** sistema de prefijo `m;` para las funciones que corresponden a los miembros.
+
+## 🧭 Panel de administración
+
+Abrí `/dashboard` en tu servidor para acceder al panel privado de Molly. Desde allí podés configurar las funciones disponibles, elegir canales y roles, editar mensajes y gestionar la disponibilidad de los comandos Slash.
+
+La configuración de comandos se aplica por servidor. Los comandos esenciales del panel y de ayuda permanecen disponibles para que no pierdas el acceso a la administración.
+
+El panel requiere el permiso **Gestionar servidor**.
+
+## 💬 Sistemas de comandos
+
+Molly mantiene dos sistemas separados:
+
+| Sistema | Uso |
+| --- | --- |
+| Slash | Comandos que empiezan con `/` y aparecen en Discord. |
+| Prefijo | Comandos de usuario que empiezan con `m;`. |
+
+Algunos ejemplos del sistema de prefijo:
+
+- `m;afk [motivo]` — activa el estado AFK.
+- `m;back` — quita el estado AFK.
+- `m;rank [@usuario]` — consulta un nivel.
+- `m;top` — muestra la clasificación de experiencia.
+- `m;work` — inicia un trabajo.
+- `m;inventory` — consulta el inventario.
+- `m;shop` — muestra la tienda.
+
+La lista de comandos puede variar según las funciones habilitadas y la versión instalada.
+
+## 🚀 Instalación
+
+### Requisitos
+
+- Node.js 20 o superior.
+- Una aplicación y un bot creados en el [Portal de desarrolladores de Discord](https://discord.com/developers/applications).
+- Permisos y acceso al servidor donde quieras instalar Molly.
+
+### 1. Cloná el repositorio
+
+```bash
+git clone https://github.com/michuucrac-max/mitty.git
+cd mitty
+```
+
+### 2. Instalá las dependencias
+
+```bash
+npm install
+```
+
+### 3. Configurá las variables de entorno
+
+Creá un archivo `.env` en la carpeta principal:
+
+```env
+TOKEN=TOKEN_DE_TU_BOT
+PORT=3000
+OWNER_ID=ID_DEL_PROPIETARIO
+GIF_TOKEN=TOKEN_DEL_PROVEEDOR_DE_GIFS
+GITHUB_TOKEN=TOKEN_DE_GITHUB_OPCIONAL
+```
+
+- `TOKEN` es obligatorio.
+- `PORT` es opcional; por defecto se usa el puerto `3000`.
+- `OWNER_ID` y `GIF_TOKEN` se usan si las funciones correspondientes están configuradas.
+- `GITHUB_TOKEN` es opcional y se utiliza para la sincronización de perfiles con GitHub.
+
+**Importante:** no subas el archivo `.env` ni compartas tus tokens. Si un token se filtra, regeneralo desde el servicio correspondiente.
+
+### 4. Invitá a Molly
+
+Desde el Portal de desarrolladores, generá un enlace OAuth2 para instalar el bot en tu servidor. Concedé únicamente los permisos que necesite para las funciones que vayas a utilizar. Algunas funciones —como administrar roles, moderar miembros o publicar embeds— requieren permisos específicos y una jerarquía de roles correcta.
+
+### 5. Iniciá el bot
+
+```bash
+npm start
+```
+
+Para desarrollo:
+
+```bash
+npm run dev
+```
+
+## ⚙️ Configuración y datos
+
+Los archivos JSON de la raíz guardan configuración y datos locales de las funciones. Entre ellos:
+
+| Archivo | Uso |
+| --- | --- |
+| `community-config.json` | Ajustes de comunidad, panel, seguridad y configuración por servidor. |
+| `community-state.json` | Estado de recordatorios y eventos de comunidad. |
+| `economy-config.json` | Parámetros de la economía. |
+| `economy-items.json` | Catálogo de objetos y herramientas. |
+| `economy-state.json` | Estado local de la economía. |
+| `profile.json` | Datos de perfiles y progresión. |
+| `interactions.json` | Configuración de interacciones. |
+| `status.json` | Estados rotativos de Molly. |
+
+No borres estos archivos mientras el bot esté funcionando. Si vas a modificar datos manualmente, hacé primero una copia de seguridad y respetá la estructura JSON.
+
+**Persistencia:** los archivos JSON se guardan en el entorno donde se ejecuta Molly. Si el hosting utiliza almacenamiento efímero, configurá un volumen persistente o una estrategia de copias de seguridad. La sincronización de perfiles con GitHub no implica que todos los archivos de la economía y la comunidad se sincronicen automáticamente.
+
+## 🌐 Comprobación de estado
+
+Molly incluye dos rutas HTTP:
+
+- `/` — respuesta sencilla para comprobar que el servidor web está activo.
+- `/health` — devuelve el estado de conexión de Discord y el tiempo de actividad en formato JSON.
+
+Estas rutas pueden utilizarse desde un monitor externo o un servicio de hosting compatible con comprobaciones HTTP.
+
+## 🏡 Servidores configurados
+
+El proyecto contempla estos servidores de trabajo:
+
+- Servidor principal: `1570198645440127119`.
+- Servidor de pruebas: `156700653173880422`.
+
+Para añadir o quitar servidores autorizados, revisá la configuración de comunidad y la lista de servidores utilizada por el proyecto.
+
+## 🧩 Estructura del proyecto
+
+- `index.js` — punto de entrada, cliente de Discord y servidor HTTP.
+- `logic.js` — lógica principal de comandos, perfiles, XP e interacciones.
+- `communityFeatures.js` — dashboard y herramientas de comunidad.
+- `economyFeatures.js` — módulo independiente de economía.
+- `githubStorage.js` — sincronización de perfiles con GitHub.
+- `*.json` — configuración, catálogos y datos persistidos.
+
+## 🛠️ Solución de problemas
+
+**Molly no inicia**
+- Comprobá que estés usando Node.js 20 o superior.
+- Revisá que `TOKEN` esté definido correctamente.
+- Ejecutá `npm install` y comprobá los mensajes de error de la consola.
+
+**No aparecen los comandos Slash**
+- Esperá a que Molly termine de iniciar y sincronizar los comandos del servidor.
+- Comprobá que la aplicación esté instalada en ese servidor y tenga los permisos necesarios.
+- Revisá la consola por si Discord rechazó el registro de algún comando.
+
+**Una función no puede asignar un rol**
+- Asegurate de que Molly tenga permiso para administrar roles.
+- Subí el rol de Molly por encima del rol que debe asignar.
+
+**Los datos desaparecen al reiniciar**
+- Verificá que el hosting conserve los archivos JSON entre despliegues.
+- Usá almacenamiento persistente o copias de seguridad programadas.
+
+## 📄 Licencia
+
+Este proyecto se distribuye bajo la licencia MIT. Consultá el archivo de licencia del repositorio para ver sus condiciones.
+
+---
+
+**Molly** · Hecha para comunidades que quieren compartir, jugar y crecer juntas.
