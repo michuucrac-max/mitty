@@ -318,7 +318,7 @@ export async function handleVerificationInteraction(interaction) {
     code, guildId: guild.id, channelId: interaction.channelId,
     promptMessageId: prompt.id, expiresAt, attemptsLeft: 5
   });
-  await interaction.reply({ content: "Te he publicado un código en este canal. Escríbelo aquí para completar la verificación.", ephemeral: true });
+  await interaction.reply({ content: "El código no se envía por privado. Revisa el mensaje público que Molly acaba de publicar en este canal y escribe aquí sus seis dígitos.", ephemeral: true });
   setTimeout(async () => {
     const current = verificationChallenges.get(interaction.user.id);
     if (current?.promptMessageId === prompt.id && Date.now() >= current.expiresAt) {
