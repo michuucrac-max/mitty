@@ -147,28 +147,21 @@ function loadJSON(filePath, fallback = {}) {
 // =========================================================
 
 function saveJSON(filePath, data) {
-
+    const tempPath = filePath + ".tmp";
+    const backupPath = filePath + ".bak";
     try {
-
-        fs.writeFileSync(
-            filePath,
-            JSON.stringify(
-                data,
-                null,
-                4
-            ),
-            "utf8"
-        );
-
+        const serialized = JSON.stringify(data, null, 4);
+        fs.writeFileSync(tempPath, serialized, "utf8");
+        if (fs.existsSync(filePath)) {
+            const backupIsOld = !fs.existsSync(backupPath) ||
+                Date.now() - fs.statSync(backupPath).mtimeMs > 24 * 60 * 60 * 1000;
+            if (backupIsOld) fs.copyFileSync(filePath, backupPath);
+        }
+        fs.renameSync(tempPath, filePath);
         return true;
-
     } catch (error) {
-
-        console.error(
-            `[MOLLY] ❌ Error guardando ${filePath}:`,
-            error
-        );
-
+        try { if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath); } catch {}
+        console.error(`[MOLLY] ❌ Error guardando ${filePath}:`, error);
         return false;
     }
 }
