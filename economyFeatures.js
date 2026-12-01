@@ -53,6 +53,7 @@ export const economySlashCommands=[
  new SlashCommandBuilder().setName("work").setDescription("Iniciar un trabajo interactivo"),
  new SlashCommandBuilder().setName("mine").setDescription("Minar (requiere un pico)"),
  new SlashCommandBuilder().setName("fish").setDescription("Pescar (requiere una caña)"),
+ new SlashCommandBuilder().setName("gather").setDescription("Recolectar recursos (requiere una bolsa)"),
  new SlashCommandBuilder().setName("shop").setDescription("Visitar la tienda de objetos"),
  new SlashCommandBuilder().setName("buy").setDescription("Comprar un objeto").addStringOption(o=>o.setName("objeto").setDescription("Objeto").setRequired(true).addChoices(...Object.entries(items).filter(([,v])=>v.price>0).map(([k,v])=>({name:v.name,value:k})))),
  new SlashCommandBuilder().setName("sell").setDescription("Ofrecer objetos al vendedor"),
@@ -64,7 +65,7 @@ export const economySlashCommands=[
 
 export async function handleEconomySlash(i){
  if(!i.isChatInputCommand())return false;
- const n=i.commandName;if(!["balance","inventory","work","mine","fish","shop","buy","sell","crime","daily","economy-top","market"].includes(n))return false;
+ const n=i.commandName;if(!["balance","inventory","work","mine","fish","gather","shop","buy","sell","crime","daily","economy-top","market"].includes(n))return false;
  if(!i.guild){await i.reply({content:"La economía solo funciona en servidores.",ephemeral:true});return true;}
  const g=i.guild.id,uid=i.user.id,u=user(g,uid);
  if(n==="balance")await i.reply({embeds:[embed("🪙 Tu saldo","Tienes **"+fmt(u.coins)+" monedas**.")]});
@@ -74,8 +75,8 @@ export async function handleEconomySlash(i){
  else if(n==="work"||n==="mine"||n==="fish"){
   const tool=n==="mine"?"rusty_pickaxe":n==="fish"?"willow_rod":null;
   if(tool&&!count(u,tool))await i.reply({content:"Necesitas "+items[tool].emoji+" **"+items[tool].name+"**. Consíguelo en /shop.",ephemeral:true});
-  else if(n!=="work"&&cooldown(u,n))await i.reply({content:"⏳ Podrás volver <t:"+Math.ceil((Date.now()+cooldown(u,n))/1000)+":R>.",ephemeral:true});
-  else{const title=n==="work"?"🧰 Turno de trabajo":n==="mine"?"⛏️ Mina de cristal":"🎣 Río de los sauces";const desc=n==="work"?"Completa tres decisiones en el taller para conseguir un objeto.":n==="mine"?"Busca una veta estable entre las formaciones de cristal.":"Observa la corriente y elige dónde lanzar la caña.";const pool=n==="work"?["iron_ingot","forest_herb","sealed_letter"]:n==="mine"?["copper_ore","silver_ore","moonstone"]:["river_fish","golden_koi","moonstone"];const s=start(g,uid,n,title,desc,pool);await i.reply({embeds:[sessionEmbed(s)],components:[row(uid,"step",[["a","Opción A"],["b","Opción B"]])]});}
+  else if(cooldown(u,n))await i.reply({content:"⏳ Podrás volver <t:"+Math.ceil((Date.now()+cooldown(u,n))/1000)+":R>.",ephemeral:true});
+  else{const title=n==="work"?"🧰 Turno de trabajo":n==="mine"?"⛏️ Mina de cristal":n==="fish"?"🎣 Río de los sauces":"🌿 Bosque de los susurros";const desc=n==="work"?"Completa tres decisiones en el taller para conseguir un objeto.":n==="mine"?"Busca una veta estable entre las formaciones de cristal.":n==="fish"?"Observa la corriente y elige dónde lanzar la caña.":"Encuentra recursos en el bosque. La bolsa es obligatoria.";const pool=n==="work"?["iron_ingot","forest_herb","sealed_letter"]:n==="mine"?["copper_ore","silver_ore","moonstone"]:n==="fish"?["river_fish","golden_koi","moonstone"]:["forest_herb","sealed_letter","moonstone"];const s=start(g,uid,n,title,desc,pool);await i.reply({embeds:[sessionEmbed(s)],components:[row(uid,"step",[["a","Opción A"],["b","Opción B"]])]});}
  }
  else if(n==="crime"){
   if(cooldown(u,"crime"))await i.reply({content:"⏳ Esta aventura estará disponible <t:"+Math.ceil((Date.now()+cooldown(u,"crime"))/1000)+":R>.",ephemeral:true});
@@ -84,12 +85,12 @@ export async function handleEconomySlash(i){
  else if(n==="sell"){const a=stacks(u).filter(s=>items[s.id]?.sell>0);if(!a.length)await i.reply({content:"No tienes objetos para vender.",ephemeral:true});else{const opts=a.slice(0,25).map(s=>({label:items[s.id].name+" ×"+s.amount,value:s.id+":"+s.condition,description:conditionName(s.condition)+" · "+fmt(price(items[s.id].sell,s.condition))+" monedas"}));await i.reply({embeds:[embed("💰 Vendedor ambulante","Selecciona un objeto. El vendedor tiene sus propios gustos y puede rechazar objetos malditos.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":sell:select").setPlaceholder("Ofrecer un objeto").addOptions(opts))]});}}
  else if(n==="daily"){const left=86400000-(Date.now()-u.dailyAt);if(left>0)await i.reply({content:"🎁 Ya reclamaste tu recompensa. Vuelve <t:"+Math.ceil((Date.now()+left)/1000)+":R>.",ephemeral:true});else{const coins=180+Math.floor(Math.random()*171);u.coins+=coins;u.dailyAt=Date.now();let extra="";if(Math.random()<.12){extra="\n✨ "+reward(u,"starlight_relic");}await i.reply({embeds:[embed("🎁 Recompensa diaria","Recibiste **"+fmt(coins)+" monedas**."+extra)]});}}
  else if(n==="economy-top"){const a=Object.entries(guild(g).users).sort((x,y)=>y[1].coins-x[1].coins).slice(0,10);await i.reply({embeds:[embed("🏆 Clasificación económica",a.map(([id,v],k)=>"**"+(k+1)+".** <@"+id+"> — "+fmt(v.coins)).join("\n")||"Aún no hay datos.")]});}
- else if(n==="market"){if(i.options.getSubcommand()==="channel"){if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))await i.reply({content:"Necesitas Administrar servidor.",ephemeral:true});else{const ch=i.options.getChannel("canal");guild(g).marketChannelId=ch.id;await i.reply({content:"✅ Canal del mercado configurado: "+ch,ephemeral:true});}}else{const m=guild(g).market;if(!m||m.endsAt<Date.now())await i.reply({content:"🌙 El mercado negro está cerrado. Puede aparecer durante la noche.",ephemeral:true});else{const opts=m.stock.map(id=>({label:items[id].name,value:id,description:fmt(items[id].price*1.4)+" monedas"}));await i.reply({embeds:[embed("🌑 Mercado negro","El vendedor se irá <t:"+Math.ceil(m.endsAt/1000)+":R>.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":blackmarket:select").setPlaceholder("Comprar un objeto raro").addOptions(opts))],ephemeral:true});}}}
+ else if(n==="market"){if(i.options.getSubcommand()==="channel"){if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))await i.reply({content:"Necesitas Administrar servidor.",ephemeral:true});else{const ch=i.options.getChannel("canal");guild(g).marketChannelId=ch.id;await i.reply({content:"✅ Canal del mercado configurado: "+ch,ephemeral:true});}}else{const m=guild(g).market;if(!m||m.endsAt<Date.now())await i.reply({content:"🌙 El mercado negro está cerrado. Puede aparecer durante la noche.",ephemeral:true});else{const opts=m.stock.map(id=>({label:items[id].name,value:id,description:fmt(({mystery_crate:850,moonstone:720,lucky_charm:900,starlight_relic:2500})[id]||items[id].price*1.4)+" monedas"}));await i.reply({embeds:[embed("🌑 Mercado negro","El vendedor se irá <t:"+Math.ceil(m.endsAt/1000)+":R>.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":blackmarket:select").setPlaceholder("Comprar un objeto raro").addOptions(opts))],ephemeral:true});}}}
  save();return true;
 }
 
 export async function handleEconomyPrefix(message,command,args=[]){
- const aliases=["balance","bal","inventory","inv","work","mine","minar","fish","pescar","shop","tienda","buy","comprar","sell","vender","crime","crimen","daily","diario","market","mercado","economy-top","topmoney"];
+ const aliases=["balance","bal","inventory","inv","work","mine","minar","fish","pescar","gather","recolectar","shop","tienda","buy","comprar","sell","vender","crime","crimen","daily","diario","market","mercado","economy-top","topmoney"];
  if(!aliases.includes(command))return false;
  if(!message.guild){await message.reply("La economía solo funciona en servidores.");return true;}
  const g=message.guild.id,uid=message.author.id,u=user(g,uid);
@@ -121,8 +122,8 @@ export async function handleEconomyComponent(i){
  if(i.isButton()&&action==="step"){
   const s=sessions.get(i.guild.id+":"+uid);if(!s||Date.now()-s.createdAt>180000){sessions.delete(i.guild.id+":"+uid);await i.reply({content:"La actividad expiró. Inicia otra.",ephemeral:true});return true;}
   s.step++;const ok=Math.random()<.75;if(s.step<3){await i.update({embeds:[sessionEmbed(s)],components:[row(uid,"step",[["a","Elegir A"],["b","Elegir B"]])]});return true;}
-  sessions.delete(i.guild.id+":"+uid);if(!ok&&Math.random()<.55){if(s.type!=="work")setCooldown(u,s.type);save();await i.update({embeds:[embed("🌧️ Actividad terminada","Esta vez no conseguiste un objeto. Puedes intentarlo cuando termine el descanso.")],components:[]});return true;}
-  const id=s.pool[Math.floor(Math.random()*s.pool.length)];let desc="Conseguiste "+reward(u,id)+".";if(s.type==="work"){u.coins+=90;u.stats.jobs++;desc+="\nTambién ganaste **90 monedas**.";}if(s.type==="mine"){u.stats.mined++;setCooldown(u,"mine");}if(s.type==="fish"){u.stats.fished++;setCooldown(u,"fish");}if(s.type==="crime"){u.stats.crimes++;setCooldown(u,"crime");if(Math.random()<.15){u.coins=Math.max(0,u.coins-30);desc+="\nLa aventura tuvo un pequeño coste de 30 monedas.";}}
+  sessions.delete(i.guild.id+":"+uid);if(!ok&&Math.random()<.55){setCooldown(u,s.type);save();await i.update({embeds:[embed("🌧️ Actividad terminada","Esta vez no conseguiste un objeto. Puedes intentarlo cuando termine el descanso.")],components:[]});return true;}
+  const id=s.pool[Math.floor(Math.random()*s.pool.length)];let desc="Conseguiste "+reward(u,id)+".";if(s.type==="work"){u.coins+=90;u.stats.jobs++;setCooldown(u,"work");desc+="\nTambién ganaste **90 monedas**.";}if(s.type==="mine"){u.stats.mined++;setCooldown(u,"mine");}if(s.type==="fish"){u.stats.fished++;setCooldown(u,"fish");}if(s.type==="gather"){setCooldown(u,"gather");}if(s.type==="crime"){u.stats.crimes++;setCooldown(u,"crime");if(Math.random()<.15){u.coins=Math.max(0,u.coins-30);desc+="\nLa aventura tuvo un pequeño coste de 30 monedas.";}}
   save();await i.update({embeds:[embed("🎉 Actividad completada",desc)],components:[]});return true;
  }
  return true;
@@ -135,7 +136,7 @@ export function startEconomyEvents(client){
   if(hour<20&&hour>=5)return;
   for(const g of client.guilds.cache.values()){
    const d=guild(g.id);if(d.market&&d.market.endsAt<=Date.now()){d.market=null;save();}
-   if(!d.marketChannelId||d.market||Date.now()-d.lastMarketCheck<600000)continue;
+   if(!config.market?.enabled||!d.marketChannelId||d.market||Date.now()-d.lastMarketCheck<600000)continue;
    d.lastMarketCheck=Date.now();if(Math.random()>(config.market?.chancePerCheck??.002))continue;
    const ch=await g.channels.fetch(d.marketChannelId).catch(()=>null);if(!ch?.isTextBased())continue;
    const stock=["mystery_crate","moonstone","lucky_charm","starlight_relic"].sort(()=>Math.random()-.5).slice(0,3);
