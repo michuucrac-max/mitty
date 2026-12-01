@@ -1391,7 +1391,11 @@ export async function handleCommand(
                 { name: "{time}", value: "Hora actual", inline: true },
                 { name: "{role}", value: "Mención del rol configurado", inline: true },
                 { name: "{member}", value: "Miembro relacionado con la acción", inline: true },
-                { name: "{user}", value: "Alias de {member}", inline: true },\n                { name: "{alliance}", value: "Nombre de la alianza", inline: true },\n                { name: "{allianceLink}", value: "Invitación de la alianza", inline: true },\n                { name: "{target}", value: "Usuario objetivo de la interacción", inline: true },\n                { name: "{targetName}", value: "Nombre del usuario objetivo", inline: true }
+                { name: "{user}", value: "Alias de {member}", inline: true },
+                { name: "{alliance}", value: "Nombre de la alianza", inline: true },
+                { name: "{allianceLink}", value: "Invitación de la alianza", inline: true },
+                { name: "{target}", value: "Usuario objetivo de la interacción", inline: true },
+                { name: "{targetName}", value: "Nombre del usuario objetivo", inline: true }
             )
             .setColor(0xE8A8D8)
             .setFooter({ text: "Molly • Ayuda de configuración" });
