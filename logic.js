@@ -544,7 +544,7 @@ function addXpToProfile(profile, guildId, amount, source) {
         stats.level = (Number(stats.level) || 0) + 1;
     }
     saveProfiles();
-    return { gained, level: stats.level, leveledUp: stats.level > oldLevel, levelsGained: stats.level - oldLevel, xp: stats.xp, next: 100 };
+    return { gained, oldLevel, level: stats.level, leveledUp: stats.level > oldLevel, levelsGained: stats.level - oldLevel, xp: stats.xp, next: 100 };
 }
 
 export function grantMessageXp(message) {
