@@ -1444,7 +1444,7 @@ export async function handleSlashCommand(interaction) {
             .map(([name, item]) => `${item.emoji || "🐾"} ` + `/interact ${name}`);
         const embed = new EmbedBuilder()
             .setTitle(utilityConfig.commands?.help?.title || "📖 Molly • Centro de Ayuda")
-            .setDescription("**Comandos principales**\n/help · /profile · /interactions · /ping\n/config · /dashboard · /embed create · /security · /bump\n\n**Interacciones**\n" + (enabled.join("\n") || "No hay interacciones activas."))
+            .setDescription("**Comandos principales**\n/help · /profile · /interactions · /ping\n/config · /dashboard · /embed create · /security · /bump · /invite · /voice · /autoreact\n\n**Interacciones**\n" + (enabled.join("\n") || "No hay interacciones activas."))
             .setColor(0xE8A8D8);
         await interaction.reply({ embeds: [embed], ephemeral: true });
         return true;
