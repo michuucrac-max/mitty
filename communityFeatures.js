@@ -890,21 +890,24 @@ export function getCommunityConfig() { return structuredClone(config); }
 export async function sendRankupMessage(guild, member, xpResult) {
   if(!xpResult?.leveledUp)return;
   const oldLevel=Number(xpResult.oldLevel ?? (xpResult.level-xpResult.levelsGained))||0;
-  for(const reward of (config.rankRewards?.[guild.id]||[]).filter(x=>Number(x.level)>oldLevel&&Number(x.level)<=xpResult.level)){
-    const role=await guild.roles.fetch(reward.roleId).catch(()=>null),bot=guild.members.me;
-    if(role&&!role.managed&&bot&&role.position<bot.roles.highest.position&&!member.roles.cache.has(role.id))await member.roles.add(role,"Recompensa por alcanzar nivel "+reward.level).catch(()=>{});
+  const settings=config.rankup?.[guild.id];
+  const channel=settings?.channelId?await guild.channels.fetch(settings.channelId).catch(()=>null):null;
+  for(let level=oldLevel+1;level<=Number(xpResult.level);level++){
+    for(const reward of (config.rankRewards?.[guild.id]||[]).filter(x=>Number(x.level)===level)){
+      const role=await guild.roles.fetch(reward.roleId).catch(()=>null),bot=guild.members.me;
+      if(role&&!role.managed&&bot&&role.position<bot.roles.highest.position&&!member.roles.cache.has(role.id))await member.roles.add(role,"Recompensa por alcanzar nivel "+level).catch(()=>{});
+    }
+    if(!channel?.isTextBased())continue;
+    const extra={member:"<@"+member.id+">",username:member.user.username,userId:member.id,level:String(level),xp:String(xpResult.xp),nextLevel:String(xpResult.next)};
+    const payload={allowedMentions:{users:[member.id]}};
+    if(settings.embedTitle||settings.embedDescription){
+      const embed=new EmbedBuilder().setColor(0xE8A8D8);
+      if(settings.embedTitle)embed.setTitle(applyPlaceholders(settings.embedTitle,guild,channel,extra).slice(0,256));
+      if(settings.embedDescription)embed.setDescription(applyPlaceholders(settings.embedDescription,guild,channel,extra).slice(0,4096));
+      payload.embeds=[embed];
+    }else payload.content=applyPlaceholders(settings.message,guild,channel,extra).slice(0,1900);
+    await channel.send(payload).catch(()=>{});
   }
-  const settings=config.rankup?.[guild.id];if(!settings?.channelId)return;
-  const channel=await guild.channels.fetch(settings.channelId).catch(()=>null);if(!channel?.isTextBased())return;
-  const extra={member:"<@"+member.id+">",username:member.user.username,userId:member.id,level:String(xpResult.level),xp:String(xpResult.xp),nextLevel:String(xpResult.next)};
-  const payload={allowedMentions:{users:[member.id]}};
-  if(settings.embedTitle||settings.embedDescription){
-    const embed=new EmbedBuilder().setColor(0xE8A8D8);
-    if(settings.embedTitle)embed.setTitle(applyPlaceholders(settings.embedTitle,guild,channel,extra).slice(0,256));
-    if(settings.embedDescription)embed.setDescription(applyPlaceholders(settings.embedDescription,guild,channel,extra).slice(0,4096));
-    payload.embeds=[embed];
-  }else payload.content=applyPlaceholders(settings.message,guild,channel,extra).slice(0,1900);
-  await channel.send(payload).catch(()=>{});
 }
 export async function handleInteractionRoleReaction(reaction,user,add) {
   if(user.bot)return; if(reaction.partial) await reaction.fetch().catch(()=>null);
