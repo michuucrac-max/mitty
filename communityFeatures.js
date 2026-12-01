@@ -233,6 +233,8 @@ async function processRoleTransitions(client, guildId) {
 }
 async function handleSecurityMessage(message) {
   const settings = guildSettings("security", message.guild.id);
+  const authorMember = await message.guild.members.fetch(message.author.id).catch(() => null);
+  if (authorMember?.permissions.has(PermissionFlagsBits.ManageMessages) || authorMember?.permissions.has(PermissionFlagsBits.Administrator)) return false;
   if (settings.trapChannelId === message.channel.id) {
     await message.delete().catch(() => {});
     const member = await message.guild.members.fetch(message.author.id).catch(() => null);
@@ -246,7 +248,8 @@ async function handleSecurityMessage(message) {
   const recent = (spamWindows.get(key) || []).filter(time => now - time < 6000);
   recent.push(now);
   spamWindows.set(key, recent);
-  if (recent.length >= (Number(settings.maxMessages) || 6)) {
+  const mentionSpam = message.mentions.users.size + message.mentions.roles.size >= (Number(settings.maxMentions) || 5);
+  if (mentionSpam || recent.length >= (Number(settings.maxMessages) || 6)) {
     await message.delete().catch(() => {});
     const member = await message.guild.members.fetch(message.author.id).catch(() => null);
     if (member?.moderatable) await member.timeout((Number(settings.timeoutMinutes) || 2) * 60_000, "Anti-spam").catch(() => {});
@@ -620,7 +623,8 @@ export async function handleDashboardInteraction(interaction) {
     } else if(action==="announce") {
       const name=interaction.options.getString("nombre",true).toLowerCase(); const alliance=list.find(x=>x.name.toLowerCase()===name); const channel=interaction.options.getChannel("canal",true);
       if(!alliance){await interaction.reply({content:"No encontré esa alianza.",ephemeral:true});return true;}
-      const embed=new EmbedBuilder().setColor(0xE8A8D8).setTitle("🤝 "+alliance.name).setDescription(alliance.description||"¡Conocé a nuestra comunidad aliada!").addFields({name:"Invitación",value:alliance.invite});
+      const allianceDescription=applyPlaceholders(alliance.description||"¡Conocé a nuestra comunidad aliada!",interaction.guild,channel,{alliance:alliance.name,allianceLink:alliance.invite});
+      const embed=new EmbedBuilder().setColor(0xE8A8D8).setTitle("🤝 "+alliance.name).setDescription(allianceDescription).addFields({name:"Invitación",value:alliance.invite});
       await channel.send({embeds:[embed]}); await interaction.reply({content:"Alianza publicada en "+channel+".",ephemeral:true});
     } else { await interaction.reply({content:list.length?list.map(x=>"• "+x.name+" — "+x.invite).join("\n"):"Todavía no hay alianzas.",ephemeral:true}); }
     return true;
