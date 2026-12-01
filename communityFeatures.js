@@ -244,6 +244,32 @@ function guildSettings(bucket, guildId) {
   config[bucket][guildId] ||= {};
   return config[bucket][guildId];
 }
+async function publishHoneypotNotice(guild, settings) {
+  if (!settings?.trapChannelId) return;
+  const channel = await guild.channels.fetch(settings.trapChannelId).catch(() => null);
+  if (!channel?.isTextBased()) return;
+  const embed = new EmbedBuilder().setColor(0xE7A1A1).setTitle("⚠️ Canal protegido por Honeypot")
+    .setDescription("No escribas mensajes en este canal. Cualquier miembro que envíe un mensaje aquí será baneado automáticamente.")
+    .addFields({ name: "Usuarios baneados", value: String(Number(getGuildState(guild.id).honeypotBans) || 0), inline: true })
+    .setFooter({ text: "Molly • Seguridad del servidor" });
+  const notice = await channel.send({ embeds: [embed] }).catch(() => null);
+  if (notice) {
+    settings.trapNoticeChannelId = channel.id;
+    settings.trapNoticeMessageId = notice.id;
+    saveConfig();
+  }
+}
+async function refreshHoneypotNotice(guild, settings) {
+  if (!settings?.trapNoticeChannelId || !settings?.trapNoticeMessageId) return;
+  const channel = await guild.channels.fetch(settings.trapNoticeChannelId).catch(() => null);
+  const notice = channel?.messages ? await channel.messages.fetch(settings.trapNoticeMessageId).catch(() => null) : null;
+  if (!notice) return;
+  const count = Number(getGuildState(guild.id).honeypotBans) || 0;
+  const embed = notice.embeds?.[0]
+    ? EmbedBuilder.from(notice.embeds[0]).setFields({ name: "Usuarios baneados", value: String(count), inline: true })
+    : new EmbedBuilder().setTitle("⚠️ Canal protegido por Honeypot").setDescription("No escribas mensajes en este canal. Cualquier miembro que envíe un mensaje aquí será baneado automáticamente.").addFields({ name: "Usuarios baneados", value: String(count), inline: true });
+  await notice.edit({ embeds: [embed] }).catch(() => {});
+}
 async function sendConfiguredLog(guild, content) {
   const settings = guildSettings("guildEvents", guild.id);
   if (!settings.logChannelId) return;
@@ -373,6 +399,7 @@ async function handleSecurityMessage(message) {
         const guildState = getGuildState(message.guild.id);
         guildState.honeypotBans = (Number(guildState.honeypotBans) || 0) + 1;
         saveState();
+        await refreshHoneypotNotice(message.guild, settings);
       }
       await sendConfiguredLog(message.guild, "🚨 Honeypot: " + message.author.tag + " (" + message.author.id + ") escribió en <#" + message.channel.id + ">. Mensaje eliminado: " + (deleted ? "sí" : "no") + ". Baneo: " + (banned ? "aplicado" : "fallido") + ". Total baneados: " + (Number(getGuildState(message.guild.id).honeypotBans) || 0) + ". Historial eliminado: " + deleteDays + " días.");
     } else {
@@ -941,8 +968,7 @@ export async function handleDashboardInteraction(interaction) {
       if(deleteDays!==null) settings.banDeleteDays=deleteDays;
       saveConfig();
       if (settings.trapChannelId && (settings.trapChannelId !== previousTrapId || ((settings.trapAction || "ban") === "ban" && previousAction !== "ban"))) {
-        const warningChannel = await interaction.guild.channels.fetch(settings.trapChannelId).catch(() => null);
-        if (warningChannel?.isTextBased()) await warningChannel.send("⚠️ **Canal protegido por Honeypot**\\nNo escribas mensajes en este canal. Cualquier miembro que envíe un mensaje aquí será baneado automáticamente.").catch(() => {});
+        await publishHoneypotNotice(interaction.guild, settings);
       }
       await interaction.reply({content:"🛡️ Configuración guardada. Honeypot: "+(settings.trapAction||"ban")+" · historial al banear: "+(settings.banDeleteDays||0)+" días · usuarios baneados: "+(Number(getGuildState(interaction.guild.id).honeypotBans)||0)+" · anti-spam: "+(settings.antiSpamEnabled===false?"desactivado":"activado")+".",ephemeral:true});
     } else {
@@ -1294,9 +1320,7 @@ export async function handleDashboardInteraction(interaction) {
       const settings = guildSettings("security", interaction.guild.id);
       const previousTrapId = settings.trapChannelId || null;
       settings.trapChannelId = channelId;
-      if (previousTrapId !== channelId && (settings.trapAction || "ban") === "ban") {
-        await channel.send("⚠️ **Canal protegido por Honeypot**\\nNo escribas mensajes en este canal. Cualquier miembro que envíe un mensaje aquí será baneado automáticamente.").catch(() => {});
-      }
+      if (previousTrapId !== channelId && (settings.trapAction || "ban") === "ban") await publishHoneypotNotice(interaction.guild, settings);
     } else if (target === "verification_channel") {
       config.verification[interaction.guild.id] ||= {enabled:false,expiresSeconds:300,maxAttempts:5};
       config.verification[interaction.guild.id].channelId = channelId;
