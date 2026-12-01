@@ -102,7 +102,8 @@ async function closeTicket(interaction, channelId) {
   const record = cfg.records?.[channel.id];
   if (!record) { await interaction.reply({ content: "No encontré el registro de este ticket.", ephemeral: true }); return; }
   const isOwner = record.userId === interaction.user.id;
-  const isSupport = Boolean(cfg.supportRoleId && interaction.member.roles?.cache?.has(cfg.supportRoleId));
+  const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
+  const isSupport = Boolean(cfg.supportRoleId && member?.roles?.cache?.has(cfg.supportRoleId));
   const isManager = interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
   if (!isOwner && !isSupport && !isManager) {
     await interaction.reply({ content: "Solo quien abrió el ticket o el equipo de soporte puede cerrarlo.", ephemeral: true }); return;
