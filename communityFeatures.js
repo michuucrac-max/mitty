@@ -101,7 +101,8 @@ function applyPlaceholders(template, guild, channel, extra = {}) {
     role: "", member: "", user: "", alliance: "", allianceLink: "",
     level: "", xp: "", nextLevel: "", username: "", userId: "", ...extra
   };
-  return String(template || "").replace(/\{(server|memberCount|channel|date|time|role|member|user|alliance|allianceLink|level|xp|nextLevel|username|userId)\}/gi, (match, key) => values[String(key).toLowerCase()] ?? match).replace(/@\(\s*rol\s*\)/gi, values.role || "");
+  const lookup = Object.fromEntries(Object.entries(values).map(([key, value]) => [key.toLowerCase(), value]));
+  return String(template || "").replace(/\{(server|memberCount|channel|date|time|role|member|user|alliance|allianceLink|level|xp|nextLevel|username|userId)\}/gi, (match, key) => lookup[String(key).toLowerCase()] ?? match).replace(/@\(\s*rol\s*\)/gi, values.role || "");
 }
 
 function isAdmin(member) {
