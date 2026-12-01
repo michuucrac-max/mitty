@@ -669,6 +669,58 @@ async function finishGiveaway(guild,messageId){
 
 export async function handleDashboardInteraction(interaction) {
 
+  if (interaction.isChannelSelectMenu() && interaction.customId === "molly_dash_interaction_channel") {
+    const channelId=interaction.values[0];
+    await interaction.update({content:"Ahora elegí el rol que se asignará con la reacción.",embeds:[],components:[new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_interaction_role:"+channelId).setPlaceholder("Seleccioná un rol"))]});
+    return true;
+  }
+  if (interaction.isRoleSelectMenu() && interaction.customId.startsWith("molly_dash_interaction_role:")) {
+    const channelId=interaction.customId.split(":")[1], roleId=interaction.values[0];
+    const role=await interaction.guild.roles.fetch(roleId).catch(()=>null),bot=interaction.guild.members.me;
+    if(!role||role.managed||role.id===interaction.guild.id||!bot||role.position>=bot.roles.highest.position){await interaction.reply({content:"Ese rol no se puede asignar. Revisá la jerarquía de Molly.",ephemeral:true});return true;}
+    const modal=new ModalBuilder().setCustomId("molly_dash_interaction_details:"+channelId+":"+roleId).setTitle("Detalles del interaction role");
+    modal.addComponents(
+      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("message").setLabel("ID del mensaje").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(20)),
+      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("emoji").setLabel("Emoji de reacción").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(50))
+    );
+    await interaction.showModal(modal);return true;
+  }
+  if (interaction.isChannelSelectMenu() && interaction.customId === "molly_dash_giveaway_channel") {
+    const channelId=interaction.values[0];
+    const modal=new ModalBuilder().setCustomId("molly_dash_giveaway_form:"+channelId).setTitle("Configurar sorteo");
+    modal.addComponents(
+      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("prize").setLabel("Premio").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(200)),
+      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("minutes").setLabel("Duración en minutos").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(5)),
+      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("winners").setLabel("Cantidad de ganadores").setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(2))
+    );
+    await interaction.showModal(modal);return true;
+  }
+  if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_dash_interaction_details:")) {
+    const [,channelId,roleId]=interaction.customId.split(":");
+    const channel=await interaction.guild.channels.fetch(channelId).catch(()=>null);
+    const role=await interaction.guild.roles.fetch(roleId).catch(()=>null);
+    const messageId=interaction.fields.getTextInputValue("message").trim(),emoji=interaction.fields.getTextInputValue("emoji").trim();
+    if(!channel?.messages||!/^[0-9]{17,20}$/.test(messageId)||!role){await interaction.reply({content:"Revisá el mensaje y el canal seleccionados.",ephemeral:true});return true;}
+    try{
+      const target=await channel.messages.fetch(messageId);await target.react(emoji);
+      config.interactionRoles ||= {};const rules=config.interactionRoles[interaction.guild.id] ||= [];
+      rules.push({channelId,messageId,emoji,roleId});saveConfig();
+      await interaction.reply({content:"✅ Interaction role creado en "+channel+" con "+role+".",ephemeral:true});
+    }catch{await interaction.reply({content:"No pude encontrar el mensaje o agregar la reacción. Revisá el ID, el emoji y los permisos.",ephemeral:true});}
+    return true;
+  }
+  if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_dash_giveaway_form:")) {
+    const channelId=interaction.customId.split(":")[1],channel=await interaction.guild.channels.fetch(channelId).catch(()=>null);
+    const prize=interaction.fields.getTextInputValue("prize").trim(),minutes=Number(interaction.fields.getTextInputValue("minutes")),winners=Number(interaction.fields.getTextInputValue("winners"));
+    if(!channel?.send||!prize||!Number.isInteger(minutes)||minutes<1||minutes>10080||!Number.isInteger(winners)||winners<1||winners>20){await interaction.reply({content:"Revisá el premio, la duración (1–10080 minutos) y los ganadores (1–20).",ephemeral:true});return true;}
+    const endsAt=Date.now()+minutes*60000;
+    const embed=new EmbedBuilder().setColor(0xE8A8D8).setTitle("🎉 Sorteo: "+prize.slice(0,200)).setDescription("Pulsa el botón para participar.\nGanadores: **"+winners+"**\nFinaliza: <t:"+Math.floor(endsAt/1000)+":R>\nParticipantes: **0**");
+    const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_giveaway_join:pending").setLabel("Participar (0)").setEmoji("🎟️").setStyle(ButtonStyle.Success));
+    const sent=await channel.send({embeds:[embed],components:[row]});row.components[0].setCustomId("molly_giveaway_join:"+sent.id);await sent.edit({components:[row]});
+    config.giveaways ||= {};const list=config.giveaways[interaction.guild.id] ||= [];list.push({messageId:sent.id,channelId:channel.id,prize,endsAt,winners,entrants:[],ended:false});saveConfig();
+    await interaction.reply({content:"🎉 Sorteo publicado en "+channel+".",ephemeral:true});return true;
+  }
+
   if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_dash_action:")) {
     if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true}); return true; }
     const action=interaction.customId.split(":")[1], guildId=interaction.guild.id;
@@ -1205,6 +1257,12 @@ export async function handleDashboardInteraction(interaction) {
         embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("⚙️ Molly • /" + command).setDescription(label)],
         components:dashboardRows(interaction.guild.id,category,command)
       });
+      return true;
+    }
+    if (command === "interactionadd" || command === "giveawaystart") {
+      const id=command==="interactionadd"?"molly_dash_interaction_channel":"molly_dash_giveaway_channel";
+      const prompt=command==="interactionadd"?"Primero elegí el canal del mensaje.":"Elegí el canal donde se publicará el sorteo.";
+      await interaction.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🌷 Molly • "+(command==="interactionadd"?"Crear interaction role":"Crear sorteo")).setDescription(prompt)],components:[new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId(id).setPlaceholder("Seleccioná un canal de texto").setChannelTypes(ChannelType.GuildText))]});
       return true;
     }
     if (["allianceremove","allianceannounce","interactionremove","giveawayend"].includes(command)) {
