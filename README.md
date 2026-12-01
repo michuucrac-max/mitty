@@ -195,3 +195,10 @@ Este proyecto se distribuye bajo la licencia MIT. Consultá el archivo de licenc
 ---
 
 **Molly** · Hecha para comunidades que quieren compartir, jugar y crecer juntas.
+
+## Biblioteca de embeds y perfiles interactivos
+
+- En `/embed create`, usa **Guardar plantilla** para guardar el diseño con un nombre. Las plantillas se guardan por servidor en `saved-embeds.json` (hasta 50 por servidor).
+- En `/dashboard → Comunidad`, selecciona el tipo de evento y luego **Usar embed guardado** para elegir una plantilla para bienvenida, despedida o boosts. La plantilla reemplaza el embed manual de ese evento y admite los placeholders compatibles.
+- Los perfiles `/profile` y `m;profile` ahora tienen categorías desplegables: Resumen, Interacciones, Multimedia y Actividad, con navegación Anterior/Siguiente.
+- La biblioteca de embeds usa almacenamiento local. El hosting debe conservar `saved-embeds.json` entre reinicios para mantener las plantillas.
