@@ -239,7 +239,6 @@ async function sendConfiguredLog(guild, content) {
 async function sendGuildEvent(channel, settings, prefix, fallback, guild, member, allowedUsers = []) {
   const title=settings[prefix+"EmbedTitle"]||"", description=settings[prefix+"EmbedDescription"]||"";
   const roleId=settings[prefix+"RoleId"];
-  const extra={member:member?"<@"+member.id+">":"",username:member?.user?.username||"",userId:member?.id||"",role:roleId?"<@&"+roleId+">":""};
   if(title||description){
     const embed=new EmbedBuilder().setColor(0xE8A8D8);
     if(title)embed.setTitle(fillEventText(title,guild,channel,member,roleId).slice(0,256));
@@ -1088,6 +1087,7 @@ export async function handleDashboardInteraction(interaction) {
     await interaction.update({embeds:[dashboardEmbed("community",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"community",target)});
     return true;
   }
+  if (interaction.isRoleSelectMenu() && interaction.customId.startsWith("molly_dash_role:")) {
     const target = interaction.customId.split(":")[1], roleId = interaction.values[0];
     const role = await interaction.guild.roles.fetch(roleId).catch(()=>null), bot = interaction.guild.members.me;
     if (!role || role.managed || role.id === interaction.guild.id || !bot || role.position >= bot.roles.highest.position) {
