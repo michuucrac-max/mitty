@@ -47,7 +47,7 @@ function loadJSON(filePath, fallback = {}) {
     } catch (error) {
 
         console.error(
-            `[MITTY] ❌ Error leyendo ${filePath}:`,
+            `[MOLLY] ❌ Error leyendo ${filePath}:`,
             error
         );
 
@@ -79,7 +79,7 @@ function saveJSON(filePath, data) {
     } catch (error) {
 
         console.error(
-            `[MITTY] ❌ Error guardando ${filePath}:`,
+            `[MOLLY] ❌ Error guardando ${filePath}:`,
             error
         );
 
@@ -259,7 +259,7 @@ export async function initializeProfiles() {
     if (!remote?.content) {
 
         console.log(
-            "[MITTY] 💾 Usando profile.json local."
+            "[MOLLY] 💾 Usando profile.json local."
         );
 
         return;
@@ -290,14 +290,14 @@ export async function initializeProfiles() {
 
 
             console.log(
-                "[MITTY] ☁️ Perfil recuperado desde GitHub."
+                "[MOLLY] ☁️ Perfil recuperado desde GitHub."
             );
         }
 
     } catch (error) {
 
         console.error(
-            "[MITTY] ❌ profile.json remoto inválido:",
+            "[MOLLY] ❌ profile.json remoto inválido:",
             error
         );
     }
@@ -451,54 +451,87 @@ export function registerInteraction(
 async function getGif(search, interactionName = "") {
     const token = process.env.GIF_TOKEN;
     if (!token) {
-        console.error("[MITTY] ❌ Falta GIF_TOKEN.");
+        console.error("[MOLLY] Falta GIF_TOKEN; revisa la variable de entorno del hosting.");
         return null;
     }
 
-    const exclusions = {
-        hug: /\b(kiss|kissing|makeout|make-out|slap|punch)\b/i,
-        kiss: /\b(hug|hugging|slap|punch)\b/i,
-        pat: /\b(slap|punch|kick|hit)\b/i,
-        slap: /\b(pat|pats|hug|hugging|kiss|kissing)\b/i,
-        cuddle: /\b(kiss|kissing|slap|punch)\b/i,
-        snuggle: /\b(kiss|kissing|slap|punch)\b/i,
-        boop: /\b(kiss|kissing|slap|punch)\b/i,
-        wave: /\b(kiss|hug|slap|punch)\b/i
+    const actions = {
+        hug:      { terms: /\\b(hug|hugging|embrace)\\b/i, avoid: /\\b(kiss|slap|punch|kick)\\b/i, queries: ["anime hug", "anime hugging", "anime embrace"] },
+        pat:      { terms: /\\b(headpat|head pat|patting|pats|pat)\\b/i, avoid: /\\b(slap|punch|kick|hit)\\b/i, queries: ["anime headpat", "anime patting head", "anime pat"] },
+        boop:     { terms: /\\b(boop|nose boop)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime boop", "anime nose boop"] },
+        cuddle:   { terms: /\\b(cuddle|cuddling|snuggle)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime cuddle", "anime cuddling"] },
+        poke:     { terms: /\\b(poke|poking)\\b/i, avoid: /\\b(kiss|slap|punch|kick)\\b/i, queries: ["anime poke", "anime poking"] },
+        meow:     { terms: /\\b(meow|meowing|cat)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime meow", "anime cat meowing"] },
+        wave:     { terms: /\\b(wave|waving|hello)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime waving", "anime wave hello"] },
+        highfive: { terms: /\\b(high.?five|highfive)\\b/i, avoid: /\\b(slap|punch|kick)\\b/i, queries: ["anime high five", "anime highfive"] },
+        dance:    { terms: /\\b(dance|dancing)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime dance", "anime dancing"] },
+        happy:    { terms: /\\b(happy|happiness|smile|excited)\\b/i, avoid: /\\b(sad|crying|angry)\\b/i, queries: ["anime happy", "anime smiling"] },
+        bonk:     { terms: /\\b(bonk|bonking)\\b/i, avoid: /\\b(kiss|hug|cuddle)\\b/i, queries: ["anime bonk", "anime bonking"] },
+        snuggle:  { terms: /\\b(snuggle|snuggling|cuddle)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime snuggle", "anime snuggling"] },
+        blep:     { terms: /\\b(blep|tongue out)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime blep", "anime tongue out"] },
+        spin:     { terms: /\\b(spin|spinning|twirl|twirling)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime spin", "anime twirl"] },
+        sleep:    { terms: /\\b(sleep|sleeping|nap|napping)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime sleeping", "anime nap"] },
+        nom:      { terms: /\\b(nom|eating|eat|snack)\\b/i, avoid: /\\b(kiss|slap|punch)\\b/i, queries: ["anime nom", "anime eating"] }
     };
-    const forbidden = exclusions[interactionName.toLowerCase()];
-    const queries = [...new Set([search, `anime ${interactionName} gif`].filter(Boolean))];
+
+    const action = actions[String(interactionName).toLowerCase()];
+    const queries = [...new Set([
+        ...(action?.queries || []),
+        search,
+        `anime ${interactionName} gif`
+    ].filter(Boolean))];
 
     try {
         for (const query of queries) {
-            const url = "https://api.giphy.com/v1/gifs/search" +
-                `?api_key=${encodeURIComponent(token)}` +
-                `&q=${encodeURIComponent(query)}&rating=g&limit=50`;
+            const url = new URL("https://api.giphy.com/v1/gifs/search");
+            url.search = new URLSearchParams({
+                api_key: token,
+                q: query,
+                rating: "g",
+                limit: "50",
+                lang: "en"
+            }).toString();
+
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 10000);
             let response;
             try {
                 response = await fetch(url, {
                     method: "GET",
-                    headers: { "User-Agent": "Mitty Discord Bot/1.0" },
+                    headers: { "User-Agent": "Molly Discord Bot/1.0" },
                     signal: controller.signal
                 });
             } finally {
                 clearTimeout(timeout);
             }
-            if (!response.ok) throw new Error(`GIPHY ${response.status}`);
+
+            if (!response.ok) {
+                const error = new Error(`GIPHY respondió ${response.status}`);
+                error.status = response.status;
+                throw error;
+            }
+
             const data = await response.json();
-            const candidates = (data.data || []).filter(item => {
-                const metadata = `${item.title || ""} ${item.slug || ""}`;
-                return !forbidden || !forbidden.test(metadata);
-            });
-            if (!candidates.length) continue;
-            const gif = candidates[Math.floor(Math.random() * candidates.length)];
-            const imageUrl = gif.images?.original?.url || gif.images?.downsized?.url;
-            if (imageUrl) return imageUrl;
+            const candidates = (data.data || []).map(item => {
+                const tags = Array.isArray(item.tags) ? item.tags.join(" ") : "";
+                const metadata = `${item.title || ""} ${item.slug || ""} ${tags}`.toLowerCase();
+                const matches = action ? action.terms.test(metadata) : true;
+                const excluded = action?.avoid?.test(metadata) || false;
+                const imageUrl = item.images?.original?.url
+                    || item.images?.downsized_large?.url
+                    || item.images?.downsized?.url;
+                return { imageUrl, score: matches && !excluded ? 1 : 0 };
+            }).filter(item => item.imageUrl && item.score > 0);
+
+            if (candidates.length) {
+                return candidates[Math.floor(Math.random() * candidates.length)].imageUrl;
+            }
         }
+
+        console.warn(`[MOLLY] GIPHY no devolvió un GIF etiquetado para la acción "${interactionName}".`);
         return null;
     } catch (error) {
-        console.error("[MITTY] ❌ Error obteniendo GIF:", error);
+        console.error("[MOLLY] Error obteniendo GIF de GIPHY:", error.message || error);
         return null;
     }
 }
@@ -627,7 +660,7 @@ async function help(message) {
 
             .setTitle(
                 config.title ||
-                "📖 Mitty • Centro de Ayuda"
+                "📖 Molly • Centro de Ayuda"
             )
 
             .setDescription(
@@ -1341,7 +1374,7 @@ export async function handleSlashCommand(interaction) {
             .filter(([, item]) => item.enabled)
             .map(([name, item]) => `${item.emoji || "🐾"} ` + `/interact ${name}`);
         const embed = new EmbedBuilder()
-            .setTitle(utilityConfig.commands?.help?.title || "📖 Mitty • Centro de Ayuda")
+            .setTitle(utilityConfig.commands?.help?.title || "📖 Molly • Centro de Ayuda")
             .setDescription("**Comandos principales**\n/help · /profile · /interactions · /ping\n/config · /dashboard · /embed · /security · /bump\n\n**Interacciones**\n" + (enabled.join("\n") || "No hay interacciones activas."))
             .setColor(0xE8A8D8);
         await interaction.reply({ embeds: [embed], ephemeral: true });
@@ -1376,15 +1409,71 @@ export async function handleSlashCommand(interaction) {
 
     if (command === "embed") {
         const title = interaction.options.getString("titulo", true);
-        const description = interaction.options.getString("descripcion", true);
-        const embed = new EmbedBuilder().setTitle(title.slice(0, 256)).setDescription(description.slice(0, 4000)).setColor(0xE8A8D8);
+        const description = interaction.options.getString("descripcion");
+        const colorInput = interaction.options.getString("color");
+        const imageInput = interaction.options.getString("imagen");
+        const thumbnailInput = interaction.options.getString("miniatura");
+        const author = interaction.options.getString("autor");
+        const authorIconInput = interaction.options.getString("icono_autor");
+        const footer = interaction.options.getString("pie");
+        const footerIconInput = interaction.options.getString("icono_pie");
+        const linkInput = interaction.options.getString("enlace");
+        const fieldsInput = interaction.options.getString("campos");
+        const timestamp = interaction.options.getBoolean("timestamp") ?? false;
+
+        const parseHttpUrl = value => {
+            if (!value) return null;
+            try {
+                const parsed = new URL(value);
+                return ["http:", "https:"].includes(parsed.protocol) ? parsed.toString() : null;
+            } catch {
+                return null;
+            }
+        };
+        const colorText = (colorInput || "#E8A8D8").replace(/^#/, "");
+        if (!/^[0-9a-fA-F]{6}$/.test(colorText)) {
+            await interaction.reply({ content: "El color debe ser hexadecimal, por ejemplo #E8A8D8.", ephemeral: true });
+            return true;
+        }
+
+        const image = parseHttpUrl(imageInput);
+        const thumbnail = parseHttpUrl(thumbnailInput);
+        const authorIcon = parseHttpUrl(authorIconInput);
+        const footerIcon = parseHttpUrl(footerIconInput);
+        const link = parseHttpUrl(linkInput);
+        if ([imageInput, thumbnailInput, authorIconInput, footerIconInput, linkInput].some(value => value && !parseHttpUrl(value))) {
+            await interaction.reply({ content: "Uno de los enlaces no es válido. Usa una dirección HTTP o HTTPS.", ephemeral: true });
+            return true;
+        }
+
+        const embed = new EmbedBuilder()
+            .setTitle(title.slice(0, 256))
+            .setColor(parseInt(colorText, 16));
+        if (description) embed.setDescription(description.slice(0, 4096));
+        if (link) embed.setURL(link);
+        if (image) embed.setImage(image);
+        if (thumbnail) embed.setThumbnail(thumbnail);
+        if (author) embed.setAuthor({ name: author.slice(0, 256), ...(authorIcon ? { iconURL: authorIcon } : {}) });
+        if (footer) embed.setFooter({ text: footer.slice(0, 2048), ...(footerIcon ? { iconURL: footerIcon } : {}) });
+        if (timestamp) embed.setTimestamp();
+
+        if (fieldsInput) {
+            const fields = fieldsInput.split(/\\r?\\n/).filter(Boolean).slice(0, 25).map(line => {
+                const [name, ...rest] = line.split("|").map(part => part.trim());
+                const inline = /^(inline|true|sí|si)$/i.test(rest[1] || "");
+                const value = rest[0] || "";
+                return name && value ? { name: name.slice(0, 256), value: value.slice(0, 1024), inline } : null;
+            }).filter(Boolean);
+            if (fields.length) embed.addFields(fields);
+        }
+
         await interaction.reply({ embeds: [embed] });
         return true;
     }
 
     if (command === "security") {
         const guild = interaction.guild;
-        const embed = new EmbedBuilder().setTitle("🛡️ Mitty • Seguridad")
+        const embed = new EmbedBuilder().setTitle("🛡️ Molly • Seguridad")
             .setDescription(guild
                 ? `Nivel de verificación: **${guild.verificationLevel}**\nFiltro de contenido explícito: **${guild.explicitContentFilter}**\nNivel MFA del servidor: **${guild.mfaLevel}**\nPermiso Gestionar servidor: **${interaction.memberPermissions?.has("ManageGuild") ? "Sí" : "No"}**`
                 : "Este comando solo está disponible dentro de un servidor.")
@@ -1404,7 +1493,7 @@ export async function handleSlashCommand(interaction) {
         const status = !last ? "Todavía no hay un bump registrado." : remaining > 0
             ? `Último bump: <t:${Math.floor(last / 1000)}:R>\nRecordatorio estimado: <t:${Math.floor((last + wait) / 1000)}:R>`
             : `Último bump: <t:${Math.floor(last / 1000)}:R>\nYa debería estar disponible el siguiente bump.`;
-        await interaction.reply({ embeds: [new EmbedBuilder().setTitle("🔔 Mitty • Bump").setDescription(status).setColor(0xE8A8D8)], ephemeral: true });
+        await interaction.reply({ embeds: [new EmbedBuilder().setTitle("🔔 Molly • Bump").setDescription(status).setColor(0xE8A8D8)], ephemeral: true });
         return true;
     }
 
@@ -1431,7 +1520,7 @@ export async function handleSlashCommand(interaction) {
             .setDescription(`${found.config.emoji || "🐾"} **${user.username}** ${found.config.texts?.action || "interactuó con"} **${target.username}**`)
             .setImage(gif);
         const button = new ButtonBuilder()
-            .setCustomId(["mitty","interaction",found.name,user.id,target.id,Date.now()].join("_"))
+            .setCustomId(["molly","interaction",found.name,user.id,target.id,Date.now()].join("_"))
             .setLabel(found.config.texts?.button || "🔄 Devolver")
             .setStyle(ButtonStyle.Secondary);
         await interaction.editReply({ embeds: [embed], components: [new ActionRowBuilder().addComponents(button)] });
@@ -1458,7 +1547,7 @@ export async function handleButton(
     // =====================================================
 
     if (
-        parts[0] !== "mitty" ||
+        !["mitty", "molly"].includes(parts[0]) ||
         parts[1] !== "interaction"
     ) {
 
@@ -1664,7 +1753,7 @@ export async function handleButton(
     } catch (error) {
 
         console.error(
-            "[MITTY] ❌ Error actualizando interacción:",
+            "[MOLLY] ❌ Error actualizando interacción:",
             error
         );
     }
@@ -1698,7 +1787,7 @@ setInterval(
         } catch (error) {
 
             console.error(
-                "[MITTY] ❌ Error en guardado automático:",
+                "[MOLLY] ❌ Error en guardado automático:",
                 error
             );
         }
