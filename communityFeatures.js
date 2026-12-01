@@ -179,7 +179,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       new ButtonBuilder().setCustomId("molly_dash_edit_message:"+target).setLabel(["multiplier","thoughts","antiSpam"].includes(target)?"Editar ajustes":"Editar mensaje y embed").setStyle(ButtonStyle.Primary).setDisabled(!canEditMessage)
     );
     if (category === "security") {
-      if (target === "antiSpam") return roleTarget ? [categorySelect, commandSelect, targetRow, eventRoleRow, editRow] : [categorySelect, commandSelect, targetRow, channelRow, editRow];
+      if (target === "antiSpam") return [categorySelect, commandSelect, targetRow, channelRow, editRow];
       if (target === "verification_channel" || target === "verification_role") {
         const toggleRow = new ActionRowBuilder().addComponents(
           new ButtonBuilder().setCustomId("molly_dash_toggle:verification").setLabel(`CAPTCHA: ${config.verification?.[guildId]?.enabled ? "ON" : "OFF"}`).setStyle(config.verification?.[guildId]?.enabled ? ButtonStyle.Success : ButtonStyle.Danger)
@@ -193,7 +193,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       }
       return [categorySelect, commandSelect, targetRow, channelRow, editRow];
     }
-    return [categorySelect, commandSelect, targetRow, channelRow, editRow];
+    return roleTarget ? [categorySelect, commandSelect, targetRow, eventRoleRow, editRow] : [categorySelect, commandSelect, targetRow, channelRow, editRow];
   }
   return [categorySelect, commandSelect, toggles];
 }
