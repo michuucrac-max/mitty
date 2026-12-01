@@ -58,9 +58,9 @@ function isAdmin(member) {
   return Boolean(member?.permissions?.has(PermissionFlagsBits.ManageGuild));
 }
 function dashboardEmbed(section = "general") {
-  const common = { color: 0xE8A8D8, footer: { text: "Mitty • Panel de administración" } };
+  const common = { color: 0xE8A8D8, footer: { text: "Molly • Panel de administración" } };
   const pages = {
-    general: ["General", "Configuración principal de Mitty. Selecciona una sección para administrar sus funciones."],
+    general: ["General", "Configuración principal de Molly. Selecciona una sección para administrar sus funciones."],
     revival: ["Chat Revival", `Estado: **${config.chatRevival.enabled ? "Activado" : "Desactivado"}**\nInactividad: **${config.chatRevival.inactiveMinutes} minutos**\nRol: <@&${config.chatRevival.roleId}>\nCanal: se toma del último mensaje del servidor.`],
     bump: ["Bump", `Estado: **${config.bump.enabled ? "Activado" : "Desactivado"}**\nRecordatorio: **${config.bump.reminderMinutes} minutos** después de un bump confirmado.\nBot verificado: <@${config.bump.botId}>`],
     interactions: ["Interactions", "Las interacciones existentes siguen gestionándose desde interactions.json. No se modifican sus estadísticas ni perfiles."],
@@ -68,7 +68,7 @@ function dashboardEmbed(section = "general") {
     appearance: ["Appearance", "Tema: rosa pastel y lavanda. Los cambios de apariencia no alteran los mensajes ni los perfiles."]
   };
   const [title, description] = pages[section] || pages.general;
-  return new EmbedBuilder().setTitle(`🐾 Mitty • ${title}`).setDescription(description).setColor(common.color).setFooter(common.footer);
+  return new EmbedBuilder().setTitle(`🐾 Molly • ${title}`).setDescription(description).setColor(common.color).setFooter(common.footer);
 }
 function dashboardRows() {
   const pages = [["general","General"],["revival","Chat Revival"],["bump","Bump"],["interactions","Interactions"],["security","Security"],["appearance","Appearance"]];
@@ -88,20 +88,20 @@ export async function registerDashboard(client) {
   if (!guildIds.length || !process.env.TOKEN) return;
   try {
     const rest = new REST({ version: "10" }).setToken(process.env.TOKEN);
-    const commands = [{"name":"help","description":"Mostrar la ayuda y los comandos de Mitty"},{"name":"config","description":"Abrir la configuración de Mitty","default_member_permissions":"32"},{"name":"dashboard","description":"Abrir el panel de administración de Mitty","default_member_permissions":"32"},{"name":"embed","description":"Enviar un embed personalizado","default_member_permissions":"8192","options":[{"type":3,"name":"titulo","description":"Título del embed","required":true},{"type":3,"name":"descripcion","description":"Texto del embed","required":true}]},{"name":"security","description":"Consultar el estado de seguridad del servidor","default_member_permissions":"32"},{"name":"bump","description":"Consultar el estado del recordatorio de bump"},{"name":"profile","description":"Consultar un perfil","options":[{"type":6,"name":"usuario","description":"Usuario que quieres consultar","required":false}]},{"name":"interactions","description":"Consultar estadísticas de interacciones","options":[{"type":6,"name":"usuario","description":"Usuario que quieres consultar","required":false}]},{"name":"ping","description":"Comprobar la latencia de Mitty"},{"name":"interact","description":"Usar una interacción con otro miembro","options":[{"type":3,"name":"accion","description":"Tipo de interacción","required":true,"choices":[{"name":"hug","value":"hug"},{"name":"pat","value":"pat"},{"name":"boop","value":"boop"},{"name":"cuddle","value":"cuddle"},{"name":"poke","value":"poke"},{"name":"meow","value":"meow"},{"name":"wave","value":"wave"},{"name":"highfive","value":"highfive"},{"name":"dance","value":"dance"},{"name":"happy","value":"happy"},{"name":"bonk","value":"bonk"},{"name":"snuggle","value":"snuggle"},{"name":"blep","value":"blep"},{"name":"spin","value":"spin"},{"name":"sleep","value":"sleep"},{"name":"nom","value":"nom"}]},{"type":6,"name":"usuario","description":"Usuario objetivo","required":true}]}];
+    const commands = [{"name":"help","description":"Mostrar la ayuda y los comandos de Molly"},{"name":"config","description":"Abrir la configuración de Molly","default_member_permissions":"32"},{"name":"dashboard","description":"Abrir el panel de administración de Molly","default_member_permissions":"32"},{"name":"embed","description":"Crear un embed personalizado con todas sus opciones","default_member_permissions":"8192","options":[{"type":1,"name":"create","description":"Abrir el creador de embeds","options":[{"type":3,"name":"titulo","description":"Título del embed","required":true},{"type":3,"name":"descripcion","description":"Descripción del embed","required":false},{"type":3,"name":"color","description":"Color hexadecimal, por ejemplo #E8A8D8","required":false},{"type":3,"name":"enlace","description":"Enlace del título (HTTP o HTTPS)","required":false},{"type":3,"name":"imagen","description":"URL de la imagen principal","required":false},{"type":3,"name":"miniatura","description":"URL de la miniatura","required":false},{"type":3,"name":"autor","description":"Nombre del autor","required":false},{"type":3,"name":"icono_autor","description":"URL del icono del autor","required":false},{"type":3,"name":"pie","description":"Texto del pie de página","required":false},{"type":3,"name":"icono_pie","description":"URL del icono del pie","required":false},{"type":3,"name":"campos","description":"Un campo por línea: Nombre | Valor | inline","required":false},{"type":5,"name":"timestamp","description":"Añadir fecha y hora actuales","required":false}]}]},{"name":"security","description":"Consultar el estado de seguridad del servidor","default_member_permissions":"32"},{"name":"bump","description":"Consultar el estado del recordatorio de bump"},{"name":"profile","description":"Consultar un perfil","options":[{"type":6,"name":"usuario","description":"Usuario que quieres consultar","required":false}]},{"name":"interactions","description":"Consultar estadísticas de interacciones","options":[{"type":6,"name":"usuario","description":"Usuario que quieres consultar","required":false}]},{"name":"ping","description":"Comprobar la latencia de Molly"},{"name":"interact","description":"Usar una interacción con otro miembro","options":[{"type":3,"name":"accion","description":"Tipo de interacción","required":true,"choices":[{"name":"hug","value":"hug"},{"name":"pat","value":"pat"},{"name":"boop","value":"boop"},{"name":"cuddle","value":"cuddle"},{"name":"poke","value":"poke"},{"name":"meow","value":"meow"},{"name":"wave","value":"wave"},{"name":"highfive","value":"highfive"},{"name":"dance","value":"dance"},{"name":"happy","value":"happy"},{"name":"bonk","value":"bonk"},{"name":"snuggle","value":"snuggle"},{"name":"blep","value":"blep"},{"name":"spin","value":"spin"},{"name":"sleep","value":"sleep"},{"name":"nom","value":"nom"}]},{"type":6,"name":"usuario","description":"Usuario objetivo","required":true}]}];
     // Quitar registros globales antiguos; los comandos activos se publican en el servidor.
     await rest.put(Routes.applicationCommands(client.user.id), { body: [] });
     // Publicar la misma lista de comandos en cada servidor autorizado.
     for (const guildId of guildIds) {
       try {
         await rest.put(Routes.applicationGuildCommands(client.user.id, guildId), { body: commands });
-        console.log(`[MITTY] Slash sincronizados en ${guildId}: ` + commands.map(command => "/" + command.name).join(", "));
+        console.log(`[MOLLY] Slash sincronizados en ${guildId}: ` + commands.map(command => "/" + command.name).join(", "));
       } catch (error) {
-        console.error(`[MITTY] No se pudieron sincronizar los comandos en ${guildId}:`, error);
+        console.error(`[MOLLY] No se pudieron sincronizar los comandos en ${guildId}:`, error);
       }
     }
   } catch (error) {
-    console.error("[MITTY] No se pudieron sincronizar los comandos slash:", error);
+    console.error("[MOLLY] No se pudieron sincronizar los comandos slash:", error);
   }
 }
 
@@ -127,7 +127,7 @@ export function startCommunityFeatures(client) {
               guildState.revivalSentForActivityAt = activityAt;
               saveState();
             }
-          } catch (error) { console.error(`[MITTY] Error enviando Chat Revival en ${guildId}:`, error); }
+          } catch (error) { console.error(`[MOLLY] Error enviando Chat Revival en ${guildId}:`, error); }
         }
       }
       await checkBumpReminder(client, guildId, guildState);
@@ -197,7 +197,7 @@ export async function checkBumpReminder(client, guildId, guildState = getGuildSt
     await channel.send(config.bump.message);
     guildState.bumpReminderSentFor = guildState.lastBumpAt;
     saveState();
-  } catch (error) { console.error(`[MITTY] Error enviando recordatorio de bump en ${guildId}:`, error); }
+  } catch (error) { console.error(`[MOLLY] Error enviando recordatorio de bump en ${guildId}:`, error); }
 }
 
 export function getCommunityConfig() { return structuredClone(config); }
