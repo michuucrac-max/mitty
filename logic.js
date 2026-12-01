@@ -565,7 +565,8 @@ export function recordExternalInteraction(message) {
         ["spin", /\b(spin|spins|spun|gira|girar)\b|dio unas vueltas/i],
         ["sleep", /\b(sleep|sleeps|slept|duerme|dormir)\b|qued[oó] dormid[oa]/i],
         ["nom", /\b(nom|noms|nommed|muerde)\b|mordi[oó]/i]
-    ];\n    const detected = actions.find(([, pattern]) => pattern.test(body));
+    ];
+    const detected = actions.find(([, pattern]) => pattern.test(body));
     if (!detected) return false;
     const [action] = detected;
     const [actorId, targetId] = uniqueMentions;
