@@ -109,7 +109,7 @@ Los archivos JSON de la raíz guardan configuración y datos locales de las func
 | `economy-items.json` | Catálogo de objetos y herramientas. |
 | `economy-state.json` | Estado local de la economía. |
 | `profile.json` | Datos de perfiles y progresión. |\n| `social-profiles.json` | Biografías, apariencia y relaciones de seguimiento. |\n| `updates-state.json` | Borradores de novedades y suscripciones voluntarias. |\n| `release-notes.json` | Resúmenes públicos que se convierten en borradores al actualizar la versión. |
-| `interactions.json` | Configuración de interacciones. |
+| `interactions.json` | Configuración heredada de interacciones. |\n| `external-interactions.json` | Registro persistente de interacciones detectadas en mensajes de otros bots. |\n| `tickets-state.json` | Configuración y estado de los tickets abiertos y cerrados. |
 | `status.json` | Estados rotativos de Molly. |
 
 No borres estos archivos mientras el bot esté funcionando. Si vas a modificar datos manualmente, hacé primero una copia de seguridad y respetá la estructura JSON.
@@ -227,22 +227,23 @@ Conservá `updates-state.json` para no duplicar borradores ni perder suscripcion
 ## Honeypot y estado de seguridad
 
 - Configurá el canal con `/security-config set`.
-- El Honeypot actúa en silencio: elimina el mensaje y, por defecto, banea inmediatamente al autor sin enviar advertencias públicas.
+- Al activar el Honeypot, Molly publica un aviso fijo dentro del canal protegido: no se debe escribir allí y los mensajes provocan un baneo automático (si la acción configurada es `ban`).\n- El aviso incluye un contador de usuarios baneados que se actualiza cada vez que Molly aplica un baneo correctamente. La persona atrapada no recibe una advertencia antes del baneo.
 - La acción se puede configurar como `ban` o `delete` (solo eliminar). También se puede elegir cuántos días de historial se eliminan al banear, entre 0 y 7.
 - Los miembros con permisos de moderación (`Gestionar mensajes` o `Administrador`) están exentos.
 - `/security` informa la acción seleccionada y comprueba los permisos de lectura del canal, borrado de mensajes y baneo.
 
 Para el baneo automático, Molly necesita **Banear miembros**. Para borrar el mensaje necesita **Ver canal**, **Leer historial** y **Gestionar mensajes**.
 
-## Moderación: purge y purgeall
+## Sistema de tickets\n\n- `/tickets setup` publica el panel interactivo en el canal elegido.\n- Los miembros pueden seleccionar Soporte general, Reportar un usuario, Consulta u Otro.\n- Molly crea un canal privado para cada ticket, visible para quien lo abrió, Molly y el rol de soporte configurado. Cada miembro puede tener un ticket abierto a la vez.\n- El botón **Cerrar ticket** bloquea el acceso de quien lo abrió, renombra el canal y registra la apertura y el cierre en el canal de logs configurado. Los canales cerrados se conservan como historial.\n- El comando requiere **Gestionar servidor**. Para crear canales y ajustar permisos, Molly necesita **Gestionar canales** y los permisos de lectura y envío correspondientes.\n\n## Moderación: purge y purgeall
 
 - `/purge cantidad` elimina de 1 a 100 mensajes recientes del canal actual.
 - `/purgeall` recorre hasta 1000 mensajes y elimina los que tengan menos de 14 días.
 - Discord no permite eliminar mensajes antiguos en bloque; los mensajes de más de 14 días se conservan y se indican en el resultado.
 - Ambos comandos requieren **Gestionar mensajes** para quien los ejecuta y los permisos correspondientes para Molly.
 
-## Contadores de interacciones
+## Registro automático de interacciones
 
-- Los comandos directos de prefijo como `m;hug` y `m;kiss` ya no ejecutan acciones.
-- Se conserva el comando general `/interact`, con selector de acción y usuario objetivo.
-- Cada acción incrementa simultáneamente el contador de interacciones dadas por quien la inicia y el de interacciones recibidas por quien la recibe. La respuesta muestra ambos totales; si el destinatario responde con el botón, se actualizan también los contadores de esa acción inversa.
+- Se retiraron los comandos `/interact` y `/interactions`; Molly ya no genera interacciones propias.
+- Molly detecta acciones publicadas por otros bots cuando el mensaje o embed incluye dos menciones de usuarios y una acción reconocible (por ejemplo, hug, kiss, pat, boop, poke, cuddle, wave, dance o bonk).
+- La primera mención se registra como quien inicia la acción y la segunda como quien la recibe. Los contadores se guardan en los perfiles.
+- Cada evento detectado también queda registrado en `external-interactions.json`, junto con el bot de origen, el servidor, el canal y el mensaje.
