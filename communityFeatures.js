@@ -141,21 +141,21 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     const targets = category === "community"
       ? [{label:"Canal de bienvenida",value:"welcome"},{label:"Canal de despedida",value:"goodbye"},{label:"Canal de boosts",value:"boost"},{label:"Canal de logs",value:"logs"}]
       : category === "xp"
-        ? [{label:"Canal de rankup",value:"rankup"},{label:"Canal de consejos",value:"thoughts"}]
-        : [{label:"Canal trampa",value:"trap"}];
+        ? [{label:"Canal de rankup",value:"rankup"},{label:"Canal de consejos",value:"thoughts"},{label:"Multiplicador XP",value:"multiplier"}]
+        : [{label:"Canal trampa",value:"trap"},{label:"Canal CAPTCHA",value:"verification_channel"},{label:"Rol CAPTCHA",value:"verification_role"},{label:"Rol por etiqueta",value:"tagrole_role"},{label:"Ajustes anti-spam",value:"antiSpam"}];
     const targetRow = new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder().setCustomId("molly_dash_channel_target").setPlaceholder("3 · Qué canal quieres configurar").addOptions(targets)
     );
     const channelRow = new ActionRowBuilder().addComponents(
-      new ChannelSelectMenuBuilder().setCustomId("molly_dash_channel:"+target).setPlaceholder("4 · Selecciona el canal").setChannelTypes(ChannelType.GuildText)
+      new ChannelSelectMenuBuilder().setCustomId("molly_dash_channel:"+target).setPlaceholder("4 · Selecciona el canal").setChannelTypes(ChannelType.GuildText).setDisabled(!["welcome","goodbye","boost","logs","rankup","thoughts","trap","verification_channel"].includes(target))
     );
-    const canEditMessage = ["welcome","goodbye","boost","rankup"].includes(target);
+    const canEditMessage = ["welcome","goodbye","boost","rankup","thoughts","multiplier","antiSpam"].includes(target);
     const editRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("molly_dash_edit_message:"+target).setLabel("Editar mensaje y embed").setStyle(ButtonStyle.Primary).setDisabled(!canEditMessage)
+      new ButtonBuilder().setCustomId("molly_dash_edit_message:"+target).setLabel(["multiplier","thoughts","antiSpam"].includes(target)?"Editar ajustes":"Editar mensaje y embed").setStyle(ButtonStyle.Primary).setDisabled(!canEditMessage)
     );
     if (category === "security") {
       const roleRow = new ActionRowBuilder().addComponents(
-        new RoleSelectMenuBuilder().setCustomId("molly_dash_role:tagrole").setPlaceholder("5 · Selecciona el rol automático")
+        new RoleSelectMenuBuilder().setCustomId("molly_dash_role:"+({verification_role:"verification",tagrole_role:"tagrole"}[target]||"tagrole")).setPlaceholder("5 · Selecciona el rol").setDisabled(!["verification_role","tagrole_role"].includes(target))
       );
       return [categorySelect, commandSelect, targetRow, channelRow, roleRow];
     }
@@ -613,6 +613,25 @@ export async function handleDashboardInteraction(interaction) {
       await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true}); return true;
     }
     const target=interaction.customId.split(":")[1];
+    if (target==="multiplier") {
+      const value=Number(interaction.fields.getTextInputValue("value")), minutes=Number(interaction.fields.getTextInputValue("minutes"));
+      if(!Number.isInteger(value)||value<1||value>10||!Number.isInteger(minutes)||minutes<1||minutes>10080){await interaction.reply({content:"Usa un multiplicador entero de x1 a x10 y una duración de 1 a 10080 minutos.",ephemeral:true});return true;}
+      config.xpSettings ||= {}; config.xpSettings[interaction.guild.id]={multiplier:value,multiplierExpiresAt:Date.now()+minutes*60000}; saveConfig();
+      await interaction.reply({content:"✨ Multiplicador x"+value+" activado durante "+minutes+" minutos.",ephemeral:true}); return true;
+    }
+    if (target==="thoughts") {
+      const interval=Number(interaction.fields.getTextInputValue("interval")), enabled=interaction.fields.getTextInputValue("enabled").trim().toLowerCase();
+      if(!Number.isInteger(interval)||interval<30||interval>10080||!["true","false"].includes(enabled)){await interaction.reply({content:"El intervalo debe ser de 30 a 10080 minutos y activar debe ser true o false.",ephemeral:true});return true;}
+      config.thoughts ||= {}; config.thoughts[interaction.guild.id] ||= {channelId:null,lastSentAt:0};
+      Object.assign(config.thoughts[interaction.guild.id],{intervalMinutes:interval,enabled:enabled==="true"}); saveConfig();
+      await interaction.reply({content:"🌷 Consejos "+(enabled==="true"?"activados":"desactivados")+" · intervalo: "+interval+" minutos.",ephemeral:true}); return true;
+    }
+    if (target==="antiSpam") {
+      const max=Number(interaction.fields.getTextInputValue("max")), timeout=Number(interaction.fields.getTextInputValue("timeout")), enabled=interaction.fields.getTextInputValue("enabled").trim().toLowerCase();
+      if(!Number.isInteger(max)||max<3||max>20||!Number.isInteger(timeout)||timeout<1||timeout>1440||!["true","false"].includes(enabled)){await interaction.reply({content:"Límite: 3–20 mensajes; timeout: 1–1440 minutos; activar: true o false.",ephemeral:true});return true;}
+      const settings=guildSettings("security",interaction.guild.id); Object.assign(settings,{maxMessages:max,timeoutMinutes:timeout,antiSpamEnabled:enabled==="true"}); saveConfig();
+      await interaction.reply({content:"🛡️ Ajustes anti-spam guardados.",ephemeral:true}); return true;
+    }
     const message=interaction.fields.getTextInputValue("message").trim();
     const title=interaction.fields.getTextInputValue("title").trim();
     const description=interaction.fields.getTextInputValue("description").trim();
@@ -850,7 +869,27 @@ export async function handleDashboardInteraction(interaction) {
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_dash_edit_message:")) {
     const target=interaction.customId.split(":")[1];
-    const modal=new ModalBuilder().setCustomId("molly_dash_message:"+target).setTitle("Editar mensaje de Molly");
+    const modal=new ModalBuilder().setCustomId("molly_dash_message:"+target).setTitle("Editar configuración de Molly");
+    const addInput=(id,label,value,max=20)=>{
+      const input=new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(TextInputStyle.Short).setRequired(true).setMaxLength(max);
+      if(value!==undefined&&value!==null&&String(value)!=="")input.setValue(String(value).slice(0,max));
+      return new ActionRowBuilder().addComponents(input);
+    };
+    if(target==="multiplier"){
+      const current=config.xpSettings?.[interaction.guild.id]||{};
+      modal.addComponents(addInput("value","Multiplicador (1 a 10)",current.multiplier||1),addInput("minutes","Duración en minutos",60));
+      await interaction.showModal(modal); return true;
+    }
+    if(target==="thoughts"){
+      const current=config.thoughts?.[interaction.guild.id]||{};
+      modal.addComponents(addInput("interval","Intervalo en minutos",current.intervalMinutes||180),addInput("enabled","Activar (true o false)",current.enabled===false?"false":"true",5));
+      await interaction.showModal(modal); return true;
+    }
+    if(target==="antiSpam"){
+      const current=config.security?.[interaction.guild.id]||{};
+      modal.addComponents(addInput("max","Mensajes por 6 segundos",current.maxMessages||6),addInput("timeout","Timeout en minutos",current.timeoutMinutes||2),addInput("enabled","Activar (true o false)",current.antiSpamEnabled===false?"false":"true",5));
+      await interaction.showModal(modal); return true;
+    }
     const existing=target==="rankup"?(config.rankup?.[interaction.guild.id]||{}):(()=>{
       const e=guildSettings("guildEvents",interaction.guild.id);
       const keys={welcome:["welcomeMessage","welcomeEmbedTitle","welcomeEmbedDescription"],goodbye:["goodbyeMessage","goodbyeEmbedTitle","goodbyeEmbedDescription"],boost:["boostMessage","boostEmbedTitle","boostEmbedDescription"]}[target]||[];
@@ -895,9 +934,14 @@ export async function handleDashboardInteraction(interaction) {
     } else if (target === "trap") {
       const settings = guildSettings("security", interaction.guild.id);
       settings.trapChannelId = channelId;
+    } else if (target === "verification_channel") {
+      config.verification[interaction.guild.id] ||= {enabled:false,expiresSeconds:300,maxAttempts:5};
+      config.verification[interaction.guild.id].channelId = channelId;
+    } else {
+      await interaction.reply({content:"Ese selector no corresponde a un canal.",ephemeral:true}); return true;
     }
     saveConfig();
-    const category = ["welcome","goodbye","boost","logs"].includes(target) ? "community" : ["rankup","thoughts"].includes(target) ? "xp" : "security";
+    const category = ["welcome","goodbye","boost","logs"].includes(target) ? "community" : ["rankup","thoughts","multiplier"].includes(target) ? "xp" : "security";
     await interaction.update({embeds:[dashboardEmbed(category,interaction.guild.id)],components:dashboardRows(interaction.guild.id,category,target)});
     return true;
   }
@@ -909,8 +953,12 @@ export async function handleDashboardInteraction(interaction) {
       return true;
     }
     if (target === "tagrole") config.serverTagRoles[interaction.guild.id] = roleId;
+    else if (target === "verification") {
+      config.verification[interaction.guild.id] ||= {enabled:false,expiresSeconds:300,maxAttempts:5};
+      config.verification[interaction.guild.id].roleId = roleId;
+    }
     saveConfig();
-    await interaction.update({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security")});
+    await interaction.update({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security",target==="verification"?"verification_role":"tagrole_role")});
     return true;
   }
   if (interaction.isButton() && interaction.customId === "molly_dash_publish_verification") {
