@@ -229,7 +229,7 @@ const typeFields = Object.entries(DEFAULT_TYPES).flatMap(([key, value]) => [
   { type: 3, name: "desc_" + key, description: "Descripción: " + value.label, required: false }
 ]);
 export const ticketsSlashCommands = [{
-  name: "tickets", description: "Configurar y personalizar el sistema de tickets", default_member_permissions: "32",
+  name: "tickets", description: "Alternativa para configurar tickets; usa /dashboard → Tickets", default_member_permissions: "32",
   options: [
     { type: 1, name: "setup", description: "Configurar y publicar el panel", options: setupOptions },
     { type: 1, name: "tipos", description: "Personalizar los tipos de solicitud", options: typeFields }
