@@ -126,7 +126,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
   const groups = {
     general: [["help","/help"],["profile","/profile"],["ping","/ping"],["invite","/invite"]],
     xp: [["rankup","/rankup"],["rankupdisable","Desactivar rankup"],["rewards","Añadir recompensa"],["rewardremove","Eliminar recompensa"],["multiplier","/rankup multiplier"],["multiplierOff","Desactivar multiplicador"],["recover","Recuperar niveles"],["leaderboard","/leaderboard"],["daily","m;daily"],["rank","m;rank"],["afk","m;afk"],["tip","m;tip"]],
-    community: [["community","/community"],["allianceadd","Añadir alianza"],["allianceremove","Eliminar alianza"],["allianceannounce","Publicar alianza"],["alliancelist","Ver alianzas"],["interactionadd","Añadir interaction role"],["interactionremove","Eliminar interaction role"],["interactionlist","Ver interaction roles"],["giveawaystart","Crear sorteo"],["giveawayend","Finalizar sorteo"]],
+    community: [["community","/community"],["allianceadd","Añadir alianza"],["allianceremove","Eliminar alianza"],["allianceannounce","Publicar alianza"],["alliancelist","Ver alianzas"],["interactionadd","Añadir interaction role"],["interactionremove","Eliminar interaction role"],["interactionlist","Ver interaction roles"],["giveawaystart","Crear sorteo"],["giveawayend","Finalizar sorteo"],["tickets","/tickets setup"]],
     security: [["verification","/verification"],["security-config","/security-config"],["tagrole","/tagrole"],["ban","/ban"],["unban","/unban"],["purge","/purge"],["purgeall","/purgeall"]],
     tools: [["embed","/embed"],["autoreact","/autoreact"],["placeholders","/placeholders"],["dashboard","/dashboard"]],
     commands: [
@@ -134,7 +134,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       ["leaderboard","/leaderboard"],["imageurl","/imageurl"],["community","/community"],["security","/security"],
       ["bump","/bump"],["verification","/verification"],["security-config","/security-config"],["tagrole","/tagrole"],
       ["rankup","/rankup"],["alliance","/alliance"],["interactionrole","/interactionrole"],["ban","/ban"],
-      ["unban","/unban"],["purge","/purge"],["purgeall","/purgeall"],["giveaway","/giveaway"],["embed","/embed"],["autoreact","/autoreact"],
+      ["unban","/unban"],["purge","/purge"],["purgeall","/purgeall"],["giveaway","/giveaway"],["tickets","/tickets setup"],["embed","/embed"],["autoreact","/autoreact"],
       ["placeholders","/placeholders"],["economy","/economy"],["balance","/balance"],["inventory","/inventory"]
     ],
     commands2: [
