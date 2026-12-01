@@ -95,7 +95,7 @@ export async function handleEconomySlash(i){
 }
 
 export async function handleEconomyPrefix(message,command,args=[]){
- const aliases=["balance","bal","inventory","inv","work","mine","minar","fish","pescar","gather","recolectar","shop","tienda","buy","comprar","sell","vender","crime","crimen","daily","diario","market","mercado","economy-top","topmoney"];
+ const aliases=["balance","bal","inventory","inv","work","mine","minar","fish","pescar","gather","recolectar","shop","tienda","buy","comprar","sell","vender","crime","crimen","econ-daily","market","mercado","economy-top","topmoney"];
  if(!aliases.includes(command))return false;
  if(!message.guild){await message.reply("La economía solo funciona en servidores.");return true;}
  const g=message.guild.id,uid=message.author.id,u=user(g,uid);
@@ -104,7 +104,7 @@ export async function handleEconomyPrefix(message,command,args=[]){
  else if(["shop","tienda"].includes(command))await message.reply("🏪 Tienda:\n"+Object.entries(items).filter(([,v])=>v.price>0).map(([id,v])=>id+" · "+v.name+" — "+fmt(v.price)).join("\n")+"\nCompra con m;buy ID.");
  else if(["buy","comprar"].includes(command)){const id=args[0],it=items[id];if(!it||!it.price)await message.reply("Indica un ID válido. Usa m;shop.");else if(u.coins<it.price)await message.reply("No tienes suficientes monedas.");else{u.coins-=it.price;add(u,id);await message.reply("🛍️ Compraste **"+it.name+"**.");}}
  else if(["sell","vender"].includes(command)){const id=args[0],ss=(u.inventory[id]||[])[0];if(!ss)await message.reply("No tienes ese objeto. Usa m;inventory.");else if(ss.condition==="cursed"&&Math.random()<.45)await message.reply("🧤 El vendedor rechaza el objeto: «No quiero tratar con algo así».");else{take(u,id,ss.condition);const value=price(items[id].sell,ss.condition);u.coins+=value;u.stats.sold++;await message.reply("🤝 El vendedor acepta "+items[id].name+" por **"+fmt(value)+" monedas**.");}}
- else if(["daily","diario"].includes(command)){const left=86400000-(Date.now()-u.dailyAt);if(left>0)await message.reply("🎁 Ya reclamaste tu recompensa diaria.");else{const coins=180+Math.floor(Math.random()*171);u.coins+=coins;u.dailyAt=Date.now();await message.reply("🎁 Recibiste **"+fmt(coins)+" monedas**.");}}
+ else if(["econ-daily"].includes(command)){const left=86400000-(Date.now()-u.dailyAt);if(left>0)await message.reply("🎁 Ya reclamaste tu recompensa diaria.");else{const coins=180+Math.floor(Math.random()*171);u.coins+=coins;u.dailyAt=Date.now();await message.reply("🎁 Recibiste **"+fmt(coins)+" monedas**.");}}
  else if(["market","mercado"].includes(command)){const m=guild(g).market;await message.reply(m&&m.endsAt>Date.now()?"🌑 El mercado está abierto. Usa /market view.":"🌙 El mercado negro está cerrado.");}
  else if(["economy-top","topmoney"].includes(command)){const a=Object.entries(guild(g).users).sort((x,y)=>y[1].coins-x[1].coins).slice(0,10);await message.reply(a.map(([id,v],k)=>(k+1)+". <@"+id+"> — "+fmt(v.coins)).join("\n")||"Aún no hay datos.");}
  else {
