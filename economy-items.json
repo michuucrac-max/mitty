@@ -118,5 +118,29 @@
     "sell": 120,
     "rarity": "Especial",
     "description": "Una caja de contenido inesperado."
+  },
+  "honey_bread": {
+    "name": "Pan de miel",
+    "emoji": "🍞",
+    "price": 0,
+    "sell": 110,
+    "rarity": "Común",
+    "description": "Pan recién horneado."
+  },
+  "blue_flower": {
+    "name": "Flor azul",
+    "emoji": "🪻",
+    "price": 0,
+    "sell": 135,
+    "rarity": "Poco común",
+    "description": "Una flor del jardín de Molly."
+  },
+  "parcel": {
+    "name": "Paquete lacrado",
+    "emoji": "📦",
+    "price": 0,
+    "sell": 190,
+    "rarity": "Raro",
+    "description": "Un paquete entregado intacto."
   }
 }
