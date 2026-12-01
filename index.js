@@ -21,7 +21,8 @@ import {
     handleSlashCommand,
     handleButton,
     initializeProfiles,
-    grantMessageXp
+    grantMessageXp,
+    handleEmbedModalSubmit
 } from "./logic.js";
 
 import {
@@ -399,6 +400,8 @@ client.on(
     async interaction => {
 
         try {
+            const embedModalHandled = await handleEmbedModalSubmit(interaction);
+            if (embedModalHandled) return;
             const verificationHandled = await handleVerificationInteraction(interaction);
             if (verificationHandled) return;
             const autoReactHandled = await handleAutoReactInteraction(interaction);
