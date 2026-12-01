@@ -14,7 +14,7 @@
 
 ## 🧭 Panel de administración
 
-Abrí `/dashboard` en tu servidor para acceder al panel privado de Molly. Desde allí podés configurar las funciones disponibles, elegir canales y roles, editar mensajes y gestionar la disponibilidad de los comandos Slash.
+Abrí `/dashboard` en tu servidor para acceder al panel privado de Molly. Es la interfaz principal para administrar las funciones del servidor: comunidad, XP y rangos, seguridad, disponibilidad de comandos Slash y tickets. Los selectores permiten elegir canales, roles y embeds; los botones abren formularios o aplican cambios. Los comandos de configuración individuales se mantienen como alternativa cuando están disponibles.
 
 La configuración de comandos se aplica por servidor. Los comandos esenciales del panel y de ayuda permanecen disponibles para que no pierdas el acceso a la administración.
 
@@ -204,7 +204,7 @@ Este proyecto se distribuye bajo la licencia MIT. Consultá el archivo de licenc
 ## Biblioteca de embeds y perfiles interactivos
 
 - En `/embed create`, usa **Guardar plantilla** para guardar el diseño con un nombre. Las plantillas se guardan por servidor en `saved-embeds.json` (hasta 50 por servidor).
-- En `/dashboard → Comunidad`, selecciona el tipo de evento y luego **Usar embed guardado** para elegir una plantilla para bienvenida, despedida o boosts. La plantilla reemplaza el embed manual de ese evento y admite los placeholders compatibles.
+- En `/dashboard → Comunidad`, selecciona el tipo de evento y luego **Usar embed guardado** para elegir una plantilla para bienvenida, despedida o boosts. En `/dashboard → Tickets` también podés asignar una plantilla al panel y otra al mensaje inicial del ticket. Las plantillas admiten los placeholders compatibles con cada sistema.
 - Los perfiles `/profile` y `m;profile` ahora tienen categorías desplegables: Resumen, Interacciones, Multimedia, Actividad y Economía, con navegación Anterior/Siguiente.
 - La biblioteca de embeds usa almacenamiento local. El hosting debe conservar `saved-embeds.json` entre reinicios para mantener las plantillas.
 
@@ -246,7 +246,7 @@ Para el baneo automático, Molly necesita **Banear miembros**. Para borrar el me
 - Los miembros pueden seleccionar Soporte general, Reportar un usuario, Consulta u Otro.
 - Molly crea un canal privado para cada ticket, visible para quien lo abrió, Molly y el rol de soporte configurado. Cada miembro puede tener un ticket abierto a la vez.
 - El botón **Cerrar ticket** bloquea el acceso de quien lo abrió, renombra el canal y registra la apertura y el cierre en el canal de logs configurado. Los canales cerrados se conservan como historial.
-- El comando requiere **Gestionar servidor**. Para crear canales y ajustar permisos, Molly necesita **Gestionar canales** y los permisos de lectura y envío correspondientes.
+- `/tickets setup` y `/tickets tipos` siguen disponibles como alternativa. La configuración requiere **Gestionar servidor**. Para crear canales y ajustar permisos, Molly necesita **Gestionar canales** y los permisos de lectura y envío correspondientes.
 
 ## Moderación: purge y purgeall
 
