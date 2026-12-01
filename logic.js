@@ -548,22 +548,24 @@ export function recordExternalInteraction(message) {
     const uniqueMentions = [...new Set(mentions)];
     if (uniqueMentions.length < 2) return false;
     const actions = [
-        ["hug", /\b(hug|hugs|hugged|abraza|abrazó|abrazar|abrazo)\b/i],
-        ["kiss", /\b(kiss|kisses|kissed|besa|besó|besar|besito)\b/i],
-        ["pat", /\b(pat|pats|patted|acaricia|acarició|acariciar)\b/i],
-        ["boop", /\b(boop|boops|booped|boopea|boopeó)\b/i],
-        ["poke", /\b(poke|pokes|poked|pokea|pokeó)\b/i],
-        ["cuddle", /\b(cuddle|cuddles|cuddled|acurruca|acurrucó)\b/i],
-        ["wave", /\b(wave|waves|waved|saluda|saludó)\b/i],
-        ["highfive", /\b(high.?five|choca los cinco|chocó los cinco)\b/i],
-        ["dance", /\b(dance|dances|danced|baila|bailó)\b/i],
-        ["bonk", /\b(bonk|bonks|bonked|golpea|golpeó)\b/i],
-        ["snuggle", /\b(snuggle|snuggles|snuggled)\b/i],
-        ["spin", /\b(spin|spins|spun|gira|giró)\b/i],
-        ["sleep", /\b(sleep|sleeps|slept|duerme|durmió)\b/i],
-        ["nom", /\b(nom|noms|nommed|muerde|mordió)\b/i]
-    ];
-    const detected = actions.find(([, pattern]) => pattern.test(body));
+        ["hug", /\\b(hug|hugs|hugged|abraza|abrazar|abrazo)\\b|abraz[oó]/i],
+        ["kiss", /\\b(kiss|kisses|kissed|besa|besar|besito)\\b|bes[oó]/i],
+        ["pat", /\\b(pat|pats|patted|headpat|headpats|palmaditas|acaricia|acariciar)\\b|acarici[oó]/i],
+        ["boop", /\\b(boop|boops|booped|boopea)\\b|boope[oó]/i],
+        ["poke", /\\b(poke|pokes|poked|pokea)\\b|poke[oó]/i],
+        ["cuddle", /\\b(cuddle|cuddles|cuddled|acurruca)\\b|acurruc[oó]/i],
+        ["meow", /\\b(meow|meows|meowed|miau)\\b|maull[oó]/i],
+        ["wave", /\\b(wave|waves|waved|saluda|saludar)\\b|salud[oó]/i],
+        ["highfive", /\\b(high.?five|choca los cinco)\\b|choc[oó] los cinco/i],
+        ["dance", /\\b(dance|dances|danced|baila|bailar)\\b|bail[oó]/i],
+        ["happy", /\\b(happy|happiness|feliz)\\b|comparti[oó] su felicidad/i],
+        ["bonk", /\\b(bonk|bonks|bonked)\\b|hizo un bonk/i],
+        ["snuggle", /\\b(snuggle|snuggles|snuggled)\\b|acurruc[oó] junto/i],
+        ["blep", /\\b(blep|blepped)\\b|hizo blep/i],
+        ["spin", /\\b(spin|spins|spun|gira|girar)\\b|dio unas vueltas/i],
+        ["sleep", /\\b(sleep|sleeps|slept|duerme|dormir)\\b|qued[oó] dormid[oa]/i],
+        ["nom", /\\b(nom|noms|nommed|muerde)\\b|mordi[oó]/i]
+    ];    const detected = actions.find(([, pattern]) => pattern.test(body));
     if (!detected) return false;
     const [action] = detected;
     const [actorId, targetId] = uniqueMentions;
