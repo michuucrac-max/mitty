@@ -52,7 +52,7 @@ import {
     handleInteractionRoleReaction
 } from "./communityFeatures.js";
 import { handleTicketsInteraction } from "./ticketFeatures.js";
-import { handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, startServerTools } from "./serverToolsFeatures.js";
+import { handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, handleServerToolsBanChange, startServerTools } from "./serverToolsFeatures.js";
 
 
 // =========================================================
@@ -228,7 +228,7 @@ const client = new Client({
 
         GatewayIntentBits.GuildMessages,
 
-        GatewayIntentBits.GuildVoiceStates,
+        GatewayIntentBits.GuildVoiceStates,\n        GatewayIntentBits.GuildModeration,
 
         GatewayIntentBits.MessageContent,
 
@@ -463,7 +463,7 @@ client.on(Events.GuildMemberRemove, async member => {
     try { await handleServerToolsMemberRemove(member); await handleGuildMemberRemove(member); }
     catch (error) { console.error("[MOLLY] Error en despedida:", error); }
 });
-client.on(Events.GuildMemberUpdate, async (oldMember, newMember) => {
+client.on(Events.GuildBanAdd, async ban => {\n    try { await handleServerToolsBanChange(ban.guild); } catch (error) { console.error("[MOLLY] Error actualizando contador de baneos:", error); }\n});\nclient.on(Events.GuildBanRemove, async ban => {\n    try { await handleServerToolsBanChange(ban.guild); } catch (error) { console.error("[MOLLY] Error actualizando contador de baneos:", error); }\n});\nclient.on(Events.GuildMemberUpdate, async (oldMember, newMember) => {
     try { await handleServerToolsMemberUpdate(oldMember, newMember); await handleGuildMemberUpdate(oldMember, newMember); }
     catch (error) { console.error("[MOLLY] Error en roles de etiqueta/boost:", error); }
 });
