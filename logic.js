@@ -60,7 +60,7 @@ const HELP_PAGES = [
 {title:"Seguridad, tickets y moderación",description:"**/verification setup|disable|status** — Configura, desactiva o consulta el CAPTCHA.\n**/security-config set|status** — Configura Honeypot y anti-spam. El Honeypot publica un aviso fijo y registra el contador de baneos.\n**/security** — Consulta el estado de seguridad y permisos.\n**/tagrole set|disable** — Configura el rol automático asociado a la etiqueta del servidor.\n**/tickets setup|tipos** — Alternativa para publicar y personalizar tickets; se recomienda **/dashboard → Tickets**.\n**/ban /unban** — Gestiona baneos.\n**/purge cantidad** — Elimina entre 1 y 100 mensajes recientes.\n**/purgeall** — Revisa hasta 1000 mensajes; Discord no permite borrado masivo de mensajes con más de 14 días.\n\nLos sistemas configurables se están centralizando en el dashboard. Las acciones de moderación siguen usando sus comandos propios."},
 {title:"Herramientas, embeds y placeholders",description:"**/embed create** — Abre el creador visual; permite previsualizar, publicar y guardar plantillas.\n**/embed edit mensaje** — Edita título o descripción de un embed de Molly en el canal actual.\n**/embed delete mensaje** — Elimina un embed de Molly.\n**/autoreact add|remove|list** — Administra autorreacciones.\n**/placeholders** — Muestra variables disponibles para mensajes y embeds automáticos.\n\nLos embeds guardados se pueden reutilizar en mensajes de comunidad y tickets. Para ver las variables y dónde funcionan, consultá /placeholders."},
 {title:"Economía",description:"**/economy** — Guía del sistema. **/balance** — Consulta monedas. **/inventory** — Consulta objetos.\n**/work [puesto]** — Trabajo interactivo.\n**/mine**, **/fish**, **/gather** — Actividades que requieren sus herramientas.\n**/shop**, **/buy**, **/sell** — Tienda y gestión de objetos.\n**/crime [actividad]** — Aventura ficticia del juego. **/daily** — Recompensa diaria.\n**/economy-top** — Clasificación de monedas. **/market view|channel** — Consulta el mercado o configura su canal de avisos.\n\nLos comandos de economía también tienen equivalentes con prefijo, por ejemplo m;work, m;mine, m;fish, m;gather, m;shop y m;balance."},
-{title:"Comandos de usuario m;",description:"Estos comandos se escriben en el chat y usan el prefijo **m;**.\n**m;help** — Ayuda de usuario. **m;afk [motivo]** — Activa AFK; se quita al volver a hablar. **m;back** — Quita AFK manualmente.\n**m;rank [@usuario]** — Consulta nivel. **m;top** — Ranking de XP. **m;daily** — Recompensa diaria de XP. **m;tip** — Consejo de uso.\n**m;economy / m;balance / m;inventory** — Guía, saldo e inventario.\n**m;work [puesto] / m;mine / m;fish / m;gather** — Actividades económicas.\n**m;shop / m;buy ID / m;sell ID** — Tienda y objetos. **m;crime / m;econ-daily / m;market / m;topmoney** — Otras funciones de economía.\n\nAlgunos comandos pueden estar desactivados por la administración del servidor."}
+{title:"Comandos de usuario m;",description:"Estos comandos se escriben en el chat y usan el prefijo configurado para este servidor (por defecto **m;**).\n**m;help** — Ayuda de usuario. **m;prefix [nuevo|reset]** — Consulta o personaliza el prefijo del servidor (requiere Administrar servidor). **m;afk [motivo]** — Activa AFK; se quita al volver a hablar. **m;back** — Quita AFK manualmente.\n**m;rank [@usuario]** — Consulta nivel. **m;top** — Ranking de XP. **m;daily** — Recompensa diaria de XP. **m;tip** — Consejo de uso.\n**m;economy / m;balance / m;inventory** — Guía, saldo e inventario.\n**m;work [puesto] / m;mine / m;fish / m;gather** — Actividades económicas.\n**m;shop / m;buy ID / m;sell ID** — Tienda y objetos. **m;crime / m;econ-daily / m;market / m;topmoney** — Otras funciones de economía.\n\nAlgunos comandos pueden estar desactivados por la administración del servidor."}
 ];
 function buildHelpEmbed(page = 0) {
  const index=Math.max(0,Math.min(HELP_PAGES.length-1,Number(page)||0));
@@ -71,8 +71,9 @@ function helpRows(userId,page=0) {
  const current=Math.max(0,Math.min(HELP_PAGES.length-1,Number(page)||0));
  const select=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_help_select:"+userId).setPlaceholder("Elegí una sección de la guía").addOptions(HELP_PAGES.map((item,index)=>({label:item.title,value:String(index),default:index===current}))));
  const navigation=new ActionRowBuilder().addComponents(
-  new ButtonBuilder().setCustomId("molly_help_page:"+userId+":"+(current-1)).setLabel("Anterior").setEmoji("◀️").setStyle(ButtonStyle.Secondary).setDisabled(current===0),
-  new ButtonBuilder().setCustomId("molly_help_page:"+userId+":"+(current+1)).setLabel("Siguiente").setEmoji("▶️").setStyle(ButtonStyle.Primary).setDisabled(current===HELP_PAGES.length-1)
+  new ButtonBuilder().setCustomId("molly_help_page:"+userId+":"+(current-1)).setEmoji("⬅️").setStyle(ButtonStyle.Secondary).setDisabled(current===0),
+  new ButtonBuilder().setCustomId("molly_help_exit:"+userId).setEmoji("✖️").setStyle(ButtonStyle.Danger),
+  new ButtonBuilder().setCustomId("molly_help_page:"+userId+":"+(current+1)).setEmoji("➡️").setStyle(ButtonStyle.Primary).setDisabled(current===HELP_PAGES.length-1)
  );
  return [select,navigation];
 }
@@ -1583,6 +1584,14 @@ export async function handleButton(
         if (!target) { await interaction.reply({ content: "No pude recuperar ese usuario.", ephemeral: true }); return; }
         const data = ensureProfile(targetId);
         await interaction.update({ embeds: [profilePageEmbed(target, data, interaction.guildId || "", safePage)], components: profileRows(ownerId, targetId, safePage) });
+        return;
+    }
+
+    if (interaction.isButton() && interaction.customId.startsWith("molly_help_exit:")) {
+        const ownerId = interaction.customId.split(":")[1];
+        if (interaction.user.id !== ownerId) { await interaction.reply({ content: "Esta guía la abrió otra persona.", ephemeral: true }); return; }
+        await interaction.deferUpdate();
+        await interaction.message.delete().catch(() => interaction.editReply({ content: "Guía cerrada.", embeds: [], components: [] }).catch(() => {}));
         return;
     }
 
