@@ -10,5 +10,8 @@
     "fish": 600000,
     "crime": 1800000,
     "gather": 600000
-  }
+  },
+  "attempts": 3,
+  "eventChance": 0.18,
+  "guilds": {}
 }
