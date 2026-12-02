@@ -443,7 +443,8 @@ export async function handleGuildMemberAdd(member) {
   if (["private","both"].includes(mode)) {
     const replace=value=>fillEventText(value,member.guild,null,member);
     const content=replace(settings.welcomeDmMessage||"¡Hola {member}! 🌷 Bienvenido/a a {server}. Nos alegra tenerte acá.").slice(0,1900);
-    const savedDmEmbed=settings.welcomeDmEmbedTemplateId?getSavedEmbed(member.guild.id,settings.welcomeDmEmbedTemplateId):null;\n    const title=savedDmEmbed?.title||settings.welcomeDmEmbedTitle||"",description=savedDmEmbed?.description||settings.welcomeDmEmbedDescription||"",image=savedDmEmbed?.image||settings.welcomeDmEmbedImage||"";
+    const savedDmEmbed=settings.welcomeDmEmbedTemplateId?getSavedEmbed(member.guild.id,settings.welcomeDmEmbedTemplateId):null;
+    const title=savedDmEmbed?.title||settings.welcomeDmEmbedTitle||"",description=savedDmEmbed?.description||settings.welcomeDmEmbedDescription||"",image=savedDmEmbed?.image||settings.welcomeDmEmbedImage||"";
     const payload={content,allowedMentions:{users:[member.id]}};
     if(title||description||image){const color=String(savedDmEmbed?.color||settings.welcomeDmEmbedColor||"E8A8D8").replace(/^#/,"");const embed=new EmbedBuilder().setColor(/^[0-9a-f]{6}$/i.test(color)?parseInt(color,16):0xE8A8D8);if(title)embed.setTitle(replace(title).slice(0,256));if(description)embed.setDescription(replace(description).slice(0,4096));if(image)embed.setImage(image);payload.embeds=[embed];}
     await member.user.send(payload).catch(()=>{});
