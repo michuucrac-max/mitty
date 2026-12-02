@@ -121,9 +121,12 @@ export async function handleEconomyPrefix(message,command,args=[]){
   else{
    const crime=args[0]||"prank",names={prank:"🎭 Travesura",courier:"📦 Paquete misterioso",vault:"🧩 Acertijo de la bóveda",museum:"🏛️ Misterio del museo"};
    const title=type==="work"?"🧰 Turno de trabajo":type==="mine"?"⛏️ Mina de cristal":type==="fish"?"🎣 Río de los sauces":type==="gather"?"🌿 Bosque de los susurros":names[crime]||names.prank;
-   const job=args[0]||"blacksmith",jobNames={blacksmith:"Herrero",baker:"Panadero",gardener:"Jardinero",courier:"Mensajero"},jobPools={blacksmith:["iron_ingot","silver_ore"],baker:["honey_bread","sealed_letter"],gardener:["blue_flower","forest_herb"],courier:["sealed_letter","parcel"]};const pool=type==="work"?(jobPools[job]||jobPools.blacksmith):type==="mine"?["copper_ore","silver_ore","moonstone"]:type==="fish"?["river_fish","golden_koi","moonstone"]:type==="gather"?["forest_herb","sealed_letter","moonstone"]:["sealed_letter","moonstone","starlight_relic"];
-   const ss=start(g,uid,type,type==="work"?"🧰 "+(jobNames[job]||"Herrero"):title,"Completa el turno interactivo. Repite la secuencia de memoria.",pool);
-   await message.reply({embeds:[sessionEmbed(ss)],components:[row(uid,"step",[["a","Opción A"],["b","Opción B"]])]});
+   const job=args[0]||"maid",jobNames={maid:"Maid",blacksmith:"Herrero",baker:"Panadero",gardener:"Jardinero",courier:"Mensajero"},jobPools={maid:["sealed_letter","blue_flower","honey_bread"],blacksmith:["iron_ingot","silver_ore"],baker:["honey_bread","sealed_letter"],gardener:["blue_flower","forest_herb"],courier:["sealed_letter","parcel"]};
+const pool=type==="work"?(jobPools[job]||jobPools.maid):type==="mine"?["copper_ore","silver_ore","moonstone"]:type==="fish"?["river_fish","golden_koi","moonstone"]:type==="gather"?["forest_herb","sealed_letter","moonstone"]:["sealed_letter","moonstone","starlight_relic"];
+const event=actionEvents[type]&&Math.random()<(Number(config.guilds?.[g]?.eventChance??config.eventChance)||0.18);
+const ss=start(g,uid,type,event?actionEvents[type][0]:(type==="work"?"🧹 "+(jobNames[job]||"Maid"):title),event?actionEvents[type][1]:(type==="work"?"Cumplí tu turno como "+(jobNames[job]||"Maid")+". Cada empleo tiene tareas propias.":"Completá la actividad y conseguí recompensas."),pool,type==="work"?(jobChallenges[job]||jobChallenges.maid):null);
+if(event)ss.event=true;
+await message.reply({embeds:[sessionEmbed(ss)],components:challengeRows(uid,ss)});
   }
  }
  save();return true;
