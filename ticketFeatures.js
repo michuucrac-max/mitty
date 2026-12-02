@@ -289,7 +289,7 @@ function ticketDashboardEmbed(guildId) {
       { name: "Roles de soporte", value: roles.length ? roles.map(id => "<@&" + id + ">").join(", ") : "Ninguno", inline: false },
       { name: "Formato de canal", value: format, inline: true },
       { name: "Tipos activos", value: String(Object.values(cfg.types).filter(x => x?.enabled !== false).length), inline: true },
-      { name: "Embeds", value: "Panel: " + (template(guildId, cfg.panelEmbedKey)?.name || "Predeterminado") + "\nTicket: " + (template(guildId, cfg.ticketEmbedKey)?.name || "Predeterminado"), inline: false }
+      { name: "Embeds", value: "Panel: " + (cfg.panelCustomEmbed?"Personalizado":template(guildId, cfg.panelEmbedKey)?.name || "Predeterminado") + "\nTicket: " + (cfg.ticketCustomEmbed?"Personalizado":template(guildId, cfg.ticketEmbedKey)?.name || "Predeterminado"), inline: false }
     ).setFooter({ text: "Molly • Panel de administración" });
 }
 function ticketDashboardRows(guildId, target = "panel") {
@@ -399,7 +399,7 @@ export async function handleTicketsInteraction(interaction) {
       const target = interaction.customId.split(":")[1], value = interaction.values[0], cfg = cfgFor(interaction.guild.id);
       const key = target === "panel_embed" ? "panelEmbedKey" : "ticketEmbedKey";
       if (value !== "none" && !getSavedEmbed(interaction.guild.id, value)) { await interaction.reply({ content: "Ese embed guardado ya no existe.", ephemeral: true }); return true; }
-      cfg[key] = value === "none" ? null : value; save();
+      cfg[key] = value === "none" ? null : value; if(target==="panel_embed")delete cfg.panelCustomEmbed;else delete cfg.ticketCustomEmbed; save();
       await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target) }); return true;
     }
     if (interaction.isStringSelectMenu() && interaction.customId === "molly_ticket_dash_type") {
