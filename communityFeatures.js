@@ -137,12 +137,12 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       ["bump","/bump"],["verification","/verification"],["security-config","/security-config"],["tagrole","/tagrole"],
       ["rankup","/rankup"],["alliance","/alliance"],["interactionrole","/interactionrole"],["ban","/ban"],
       ["unban","/unban"],["purge","/purge"],["purgeall","/purgeall"],["giveaway","/giveaway"],["tickets","/tickets setup"],["embed","/embed"],["autoreact","/autoreact"],
-      ["placeholders","/placeholders"],["automod","/automod"],["counter","/counter"],["counting","/counting"],["automessage","/automessage"],["serverstatus","/serverstatus"],["economy","/economy"],["balance","/balance"],["inventory","/inventory"]
+      ["placeholders","/placeholders"],["automod","/automod"],["counter","/counter"],["counting","/counting"],["automessage","/automessage"],["serverstatus","/serverstatus"],["economy","/economy"],["balance","/balance"],["bag","/bag"]
     ],
     commands2: [
       ["work","/work"],["mine","/mine"],["fish","/fish"],["gather","/gather"],["shop","/shop"],
       ["buy","/buy"],["sell","/sell"],["crime","/crime"],["daily","/daily"],
-      ["economy-top","/economy-top"],["market","/market"]
+      ["economy-top","/economy-top"],["market","/market"],["wordgame","/wordgame"],["openbox","/openbox"]
     ]
   };
   const categorySelect = new ActionRowBuilder().addComponents(
