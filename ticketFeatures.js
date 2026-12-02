@@ -89,7 +89,7 @@ function makeEmbed(saved, title, description) {
   return embed;
 }
 function panelEmbed(guildId, cfg, guild = null) {
-  const saved = template(guildId, cfg.panelEmbedKey);
+  const saved = cfg.panelCustomEmbed || template(guildId, cfg.panelEmbedKey);
   const embed = makeEmbed(saved, "🎟️ Centro de tickets", "Selecciona el tipo de solicitud. Después tendrás que describir brevemente tu situación para crear el ticket.");
   if (saved?.title) embed.setTitle(applyTicketPlaceholders(saved.title, guild).slice(0,256));
   if (saved?.description) embed.setDescription(applyTicketPlaceholders(saved.description, guild).slice(0,4096));
@@ -111,7 +111,7 @@ async function log(guild, cfg, embed) {
   if (ch?.isTextBased()) await ch.send({ embeds: [embed] }).catch(e => console.error("[MOLLY] Error enviando log:", e));
 }
 function ticketEmbed(guildId, cfg, key, user, description, number, date, guild) {
-  const saved = template(guildId, cfg.ticketEmbedKey), type = cfg.types[key] || DEFAULT_TYPES.otro;
+  const saved = cfg.ticketCustomEmbed || template(guildId, cfg.ticketEmbedKey), type = cfg.types[key] || DEFAULT_TYPES.otro;
   const embed = makeEmbed(saved, "🎟️ " + type.label, "Tu solicitud fue recibida. El equipo correspondiente te atenderá aquí.");
   const context = { ticketNumber: String(number).padStart(3, "0"), ticketType: type.label, ticketDescription: String(description || "") };
   if (saved?.title) embed.setTitle(applyTicketPlaceholders(saved.title, guild, null, user, context).slice(0,256));
@@ -334,7 +334,7 @@ function ticketDashboardRows(guildId, target = "panel") {
   }
   rows.push(new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("molly_ticket_dash_publish").setLabel("Publicar / actualizar panel").setEmoji("📨").setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId("molly_ticket_dash_refresh").setLabel("Actualizar vista").setStyle(ButtonStyle.Secondary)
+    new ButtonBuilder().setCustomId("molly_ticket_dash_refresh").setLabel("Actualizar vista").setStyle(ButtonStyle.Secondary),\n    new ButtonBuilder().setCustomId("molly_ticket_dash_builder:panel").setLabel("Diseñar panel").setStyle(ButtonStyle.Primary),\n    new ButtonBuilder().setCustomId("molly_ticket_dash_builder:ticket").setLabel("Diseñar ticket").setStyle(ButtonStyle.Primary)
   ));
   return rows;
 }
@@ -416,6 +416,25 @@ export async function handleTicketsInteraction(interaction) {
       cfg.types[key] = { ...cfg.types[key], label: interaction.fields.getTextInputValue("label").trim(), description: interaction.fields.getTextInputValue("description").trim(), emoji: interaction.fields.getTextInputValue("emoji").trim() || "🎟️" };
       save();
       await interaction.reply({ content: "✅ Tipo de ticket actualizado. Pulsa Publicar / actualizar panel para reflejar los cambios.", ephemeral: true }); return true;
+    }
+    if (interaction.isButton() && interaction.customId.startsWith("molly_ticket_dash_builder:")) {
+      const target=interaction.customId.split(":")[1], current=target==="panel"?cfgFor(interaction.guild.id).panelCustomEmbed:cfgFor(interaction.guild.id).ticketCustomEmbed;
+      const modal=new ModalBuilder().setCustomId("molly_ticket_dash_builder_modal:"+target).setTitle(target==="panel"?"Diseñar panel de tickets":"Diseñar embed del ticket");
+      modal.addComponents(
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("title").setLabel("Título").setStyle(TextInputStyle.Short).setMaxLength(256).setRequired(false).setValue(current?.title||"")),
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("description").setLabel("Descripción").setStyle(TextInputStyle.Paragraph).setMaxLength(3500).setRequired(false).setValue(current?.description||"")),
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("color").setLabel("Color hexadecimal").setStyle(TextInputStyle.Short).setMaxLength(7).setRequired(false).setValue(current?.color||"E8A8D8")),
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("image").setLabel("Imagen HTTPS (opcional)").setStyle(TextInputStyle.Short).setMaxLength(500).setRequired(false).setValue(current?.image||""))
+      );
+      await interaction.showModal(modal); return true;
+    }
+    if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_ticket_dash_builder_modal:")) {
+      const target=interaction.customId.split(":")[1],title=interaction.fields.getTextInputValue("title").trim(),description=interaction.fields.getTextInputValue("description").trim(),color=interaction.fields.getTextInputValue("color").trim().replace(/^#/,"")||"E8A8D8",image=interaction.fields.getTextInputValue("image").trim();
+      if(!/^([0-9a-fA-F]{6})$/.test(color)){await interaction.reply({content:"El color debe ser hexadecimal de seis caracteres.",ephemeral:true});return true;}
+      if(image){try{const url=new URL(image);if(url.protocol!=="https:")throw new Error();}catch{await interaction.reply({content:"La imagen debe tener una URL HTTPS válida.",ephemeral:true});return true;}}
+      const cfg=cfgFor(interaction.guild.id),value={title,description,color,image};
+      if(target==="panel")cfg.panelCustomEmbed=value;else cfg.ticketCustomEmbed=value;
+      save();await interaction.reply({content:"✅ Diseño guardado. Publicá o actualizá el panel para aplicar los cambios.",ephemeral:true});return true;
     }
     if (interaction.isButton() && interaction.customId === "molly_ticket_dash_publish") { await publishTicketPanel(interaction); return true; }
     if (interaction.isButton() && interaction.customId === "molly_ticket_dash_refresh") {
