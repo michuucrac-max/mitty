@@ -24,6 +24,26 @@
     "Estoy lista para ayudar con lo que haga falta.",
     "¿Quién se prende a charlar un rato?",
     "Tranqui, paso a paso sale todo.",
-    "Qué buena onda tiene esta comunidad."
+    "Qué buena onda tiene esta comunidad.",
+    {
+      "type": "Watching",
+      "text": "a {members} miembros en {servers} servidores"
+    },
+    {
+      "type": "Playing",
+      "text": "con {servers} comunidades"
+    },
+    {
+      "type": "Listening",
+      "text": "las historias de {members} personas"
+    },
+    {
+      "type": "Watching",
+      "text": "el movimiento de los servidores"
+    },
+    {
+      "type": "Playing",
+      "text": "con Molly • uptime {uptime} min"
+    }
   ]
 }
