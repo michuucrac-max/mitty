@@ -51,7 +51,7 @@ import {
     sendRankupMessage,
     handleInteractionRoleReaction
 } from "./communityFeatures.js";
-import { handleTicketsInteraction } from "./ticketFeatures.js";
+import { handleTicketsInteraction } from "./ticketFeatures.js";\nimport { handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, startServerTools } from "./serverToolsFeatures.js";
 
 
 // =========================================================
@@ -311,7 +311,7 @@ client.once(
         await registerDashboard(readyClient);
         setRankupCallback(sendRankupMessage);
         startCommunityFeatures(readyClient);
-        startEconomyEvents(readyClient);
+        startEconomyEvents(readyClient);\n        startServerTools(readyClient);
 
         if (profileSyncInterval) clearInterval(profileSyncInterval);
         if (process.env.GITHUB_TOKEN) {
@@ -354,7 +354,7 @@ client.on(
 
         // Funciones de comunidad: actividad y confirmaciones de bump.
         try {
-            const communityMessageHandled = await handleCommunityMessage(message);
+            const serverToolsHandled = await handleServerToolsMessage(message);\n            if (serverToolsHandled) return;\n            const communityMessageHandled = await handleCommunityMessage(message);
             if (communityMessageHandled) return;
             await handleBumpMessage(message);
         } catch (error) {
@@ -452,7 +452,7 @@ client.on(Events.MessageReactionRemove, async (reaction, user) => {
 });
 
 client.on(Events.GuildMemberAdd, async member => {
-    try { await handleGuildMemberAdd(member); }
+    try { await handleServerToolsMemberAdd(member); await handleGuildMemberAdd(member); }
     catch (error) { console.error("[MOLLY] Error en bienvenida:", error); }
 });
 client.on(Events.GuildMemberRemove, async member => {
@@ -478,7 +478,7 @@ client.on(
                 await interaction.reply({ content: "⚙️ Este comando está desactivado en este servidor. Un administrador puede activarlo desde /dashboard.", ephemeral: true });
                 return;
             }
-            const ticketsHandled = await handleTicketsInteraction(interaction);
+            const serverToolsHandled = await handleServerToolsSlash(interaction);\n            if (serverToolsHandled) return;\n            const ticketsHandled = await handleTicketsInteraction(interaction);
             if (ticketsHandled) return;
             const economyDashboardHandled = await handleEconomyDashboardInteraction(interaction);
             if (economyDashboardHandled) return;
