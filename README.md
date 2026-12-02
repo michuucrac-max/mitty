@@ -11,6 +11,9 @@
 - **Herramientas de administración:** panel de configuración, embeds, autorreacciones, verificación CAPTCHA, anti-spam, canal trampa, moderación, sorteos y roles por reacción.
 - **Economía:** trabajos interactivos, minería, pesca, recolección, tienda, inventario, venta de objetos, recompensas especiales y mercado nocturno.
 - **Comandos de usuario:** sistema de prefijo `m;` para las funciones que corresponden a los miembros.
+- **Postulaciones:** cuestionarios configurables con botón, respuestas guardadas y revisión del equipo mediante `/apply`.
+- **Invitaciones:** atribución de invitaciones cuando Discord permite identificar el código usado, estadísticas de entradas/salidas y mensajes con placeholders mediante `/invites`.
+- **Logros y mascotas:** recompensas por participación que aparecen en la categoría «Logros y mascotas» del perfil.
 
 ## 🧭 Panel de administración
 
@@ -52,7 +55,7 @@ La lista de comandos puede variar según las funciones habilitadas y la versión
 ### 1. Cloná el repositorio
 
 ```bash
-git clone https://github.com/michuucrac-max/mitty.git
+git clone https://github.com/michuucrac-max/molly
 cd mitty
 ```
 
@@ -115,6 +118,7 @@ Los archivos JSON de la raíz guardan configuración y datos locales de las func
 | `interactions.json` | Configuración heredada de interacciones. |
 | `external-interactions.json` | Registro persistente de interacciones detectadas en mensajes de otros bots. |
 | `tickets-state.json` | Configuración y estado de los tickets abiertos y cerrados. |
+| `community-engagement.json` | Cuestionarios, respuestas, estadísticas de invitaciones y logros/mascotas. |
 | `status.json` | Estados rotativos de Molly. |
 
 No borres estos archivos mientras el bot esté funcionando. Si vas a modificar datos manualmente, hacé primero una copia de seguridad y respetá la estructura JSON.
@@ -149,6 +153,14 @@ Ejemplo de bienvenida:
 
 Para las alianzas, la descripción también admite `{alliance}` y `{allianceLink}`. Al crear una alianza desde el dashboard, podés indicar opcionalmente el ID del rol que se mencionará con `{role}` o `@(rol)`.
 
+## 📝 Postulaciones, invitaciones y logros
+
+- `/apply setup` configura el título, descripción, canal y hasta cinco preguntas (una por línea). `/apply publicar` publica el panel interactivo y `/apply revisar` permite aceptar o rechazar las respuestas pendientes.
+- Las respuestas se guardan por servidor en `community-engagement.json`. Un usuario no puede enviar otra postulación mientras tenga una pendiente.
+- `/invites configurar` activa el seguimiento y configura el canal y los mensajes de entrada/salida. Placeholders: `{member}`, `{username}`, `{userId}`, `{server}`, `{inviter}`, `{inviterId}`, `{inviteCode}`, `{inviteUses}`, `{inviterInvites}`, `{joins}` y `{leaves}`. `/invites estado` muestra estadísticas.
+- Para atribuir invitaciones, Molly necesita el intent privilegiado **Server Members Intent**, el intent de invitaciones habilitado en el código y permiso **Gestionar servidor** para consultar invitaciones. Si Discord no permite comparar los usos o se usa un enlace de vanity, el invitador puede figurar como desconocido; Molly no inventa atribuciones.
+- Los logros se desbloquean con la participación y entregan mascotas representadas por emojis. Se muestran en la nueva categoría **Logros y mascotas** del perfil. Los contadores se guardan en `community-engagement.json`.
+
 ## 🌐 Comprobación de estado
 
 Molly incluye dos rutas HTTP:
@@ -174,6 +186,7 @@ Para añadir o quitar servidores autorizados, revisá la configuración de comun
 - `communityFeatures.js` — dashboard y herramientas de comunidad.
 - `economyFeatures.js` — módulo independiente de economía.
 - `githubStorage.js` — sincronización de perfiles con GitHub.
+- `engagementFeatures.js` — cuestionarios, seguimiento de invitaciones y logros.
 - `*.json` — configuración, catálogos y datos persistidos.
 
 ## 🛠️ Solución de problemas
@@ -266,3 +279,8 @@ Para el baneo automático, Molly necesita **Banear miembros**. Para borrar el me
 - Molly detecta acciones publicadas por otros bots cuando el mensaje o embed incluye dos menciones de usuarios y una acción reconocible (por ejemplo, hug, kiss, pat, boop, poke, cuddle, wave, dance o bonk).
 - La primera mención se registra como quien inicia la acción y la segunda como quien la recibe. Los contadores se guardan en los perfiles.
 - Cada evento detectado también queda registrado en `external-interactions.json`, junto con el bot de origen, el servidor, el canal y el mensaje.
+
+
+## Documentación web
+
+La documentación estática del proyecto se encuentra en la carpeta `docs/`. Para publicarla, activa GitHub Pages desde **Settings → Pages** y selecciona la rama `main` con la carpeta `/docs`.
