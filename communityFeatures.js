@@ -564,7 +564,7 @@ export function startCommunityFeatures(client) {
               const roleId = guild?.roles?.cache?.has(config.chatRevival.roleId) ? config.chatRevival.roleId : null;
               const roleMention = roleId ? `<@&${roleId}>` : "";
               await channel.send({
-                content: "🌷 **¡Hora de revivir el chat!**\\n" + applyPlaceholders(config.chatRevival.message, guild, channel, { role: roleMention }).trim(),
+                content: "🌷 **¡Hora de revivir el chat!**\n" + applyPlaceholders(config.chatRevival.message, guild, channel, { role: roleMention }).trim(),
                 allowedMentions: { roles: roleId ? [roleId] : [] }
               });
               guildState.revivalSentForActivityAt = activityAt;
