@@ -928,6 +928,11 @@ function profilePageEmbed(user, data, guildId, page = 0) {
             { name: "🤝 Ventas", value: String(economy.sold), inline: true }
         ]}
     ];
+    pages.push({ title: "Logros y mascotas", fields: [
+        { name: "Logros", value: engagement.achievements.map(a => a.emoji + " " + a.label).join(" · ") || "Participá para desbloquear logros.", inline: false },
+        { name: "Mascotas", value: engagement.pets.join("  ") || "Todavía no tienes mascotas.", inline: false },
+        { name: "Participación", value: "Mensajes: " + engagement.messages + " · Comandos: " + engagement.commands, inline: false }
+    ]});
     const index = Math.max(0, Math.min(pages.length - 1, Number(page) || 0));
     const embed = new EmbedBuilder().setTitle("🐾 Perfil de " + user.username + " • " + pages[index].title)
         .setThumbnail(social.avatarUrl || user.displayAvatarURL({ size: 512 }))
@@ -938,13 +943,13 @@ function profilePageEmbed(user, data, guildId, page = 0) {
     return embed;
 }
 function profileRows(ownerId, targetId, page = 0) {
-    const categories = ["Resumen","Interacciones","Multimedia","Actividad","Economía"];
+    const categories = ["Resumen","Interacciones","Multimedia","Actividad","Economía","Logros y mascotas"];
     const options = categories.map((label,index) => ({ label, value: String(index), default: index === page }));
     const select = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
         .setCustomId("molly_profile_select:"+ownerId+":"+targetId).setPlaceholder("Elegí una categoría del perfil").addOptions(options));
     const nav = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page-1)).setLabel("Anterior").setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
-        new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page+1)).setLabel("Siguiente").setStyle(ButtonStyle.Primary).setDisabled(page >= 4)
+        new ButtonBuilder().setCustomId("molly_profile_page:"+ownerId+":"+targetId+":"+(page+1)).setLabel("Siguiente").setStyle(ButtonStyle.Primary).setDisabled(page >= 5)
     );
     const actions = new ActionRowBuilder();
     if (ownerId !== targetId) actions.addComponents(
@@ -1581,7 +1586,7 @@ export async function handleButton(
             return;
         }
         const page = isSelect ? Number(interaction.values[0]) : Number(parts[3]);
-        const safePage = Math.max(0, Math.min(4, Number.isFinite(page) ? page : 0));
+        const safePage = Math.max(0, Math.min(5, Number.isFinite(page) ? page : 0));
         const target = await interaction.client.users.fetch(targetId).catch(() => null);
         if (!target) { await interaction.reply({ content: "No pude recuperar ese usuario.", ephemeral: true }); return; }
         const data = ensureProfile(targetId);
