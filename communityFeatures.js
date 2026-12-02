@@ -1043,6 +1043,13 @@ export async function handleDashboardInteraction(interaction) {
     }
   }
 
+  if (interaction.isModalSubmit() && interaction.customId === "molly_dash_message:welcome_dm") {
+    const e=guildSettings("guildEvents",interaction.guild.id),message=interaction.fields.getTextInputValue("message").trim(),title=interaction.fields.getTextInputValue("title").trim(),description=interaction.fields.getTextInputValue("description").trim(),color=interaction.fields.getTextInputValue("color").trim().replace(/^#/,"")||"E8A8D8",image=interaction.fields.getTextInputValue("image").trim();
+    if(!/^[0-9a-f]{6}$/i.test(color)){await interaction.reply({content:"El color debe tener seis caracteres hexadecimales.",ephemeral:true});return true;}
+    if(image){try{if(new URL(image).protocol!=="https:")throw new Error();}catch{await interaction.reply({content:"La imagen debe usar una URL HTTPS válida.",ephemeral:true});return true;}}
+    Object.assign(e,{welcomeDmMessage:message.slice(0,1800),welcomeDmEmbedTitle:title.slice(0,256),welcomeDmEmbedDescription:description.slice(0,1800),welcomeDmEmbedColor:color,welcomeDmEmbedImage:image});saveConfig();
+    await interaction.reply({content:"✅ Bienvenida privada y su embed guardados.",ephemeral:true});return true;
+  }
   if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_dash_message:")) {
     if (!interaction.guild || !isAdmin(interaction.member)) {
       await interaction.reply({content:"Necesitás Gestionar servidor.",ephemeral:true}); return true;
@@ -1423,6 +1430,12 @@ export async function handleDashboardInteraction(interaction) {
     saveConfig();await interaction.reply({content:"✅ Configuración guardada.",ephemeral:true});return true;
   }
 
+  if (interaction.isButton() && interaction.customId === "molly_dash_edit_message:welcome_dm") {
+    const e=guildSettings("guildEvents",interaction.guild.id),modal=new ModalBuilder().setCustomId("molly_dash_message:welcome_dm").setTitle("Editar bienvenida privada");
+    const fields=[["message","Mensaje privado",e.welcomeDmMessage||"¡Hola {member}! 🌷 Bienvenido/a a {server}.",1800,TextInputStyle.Paragraph],["title","Título del embed",e.welcomeDmEmbedTitle||"",256,TextInputStyle.Short],["description","Descripción del embed",e.welcomeDmEmbedDescription||"",1800,TextInputStyle.Paragraph],["color","Color hexadecimal",e.welcomeDmEmbedColor||"E8A8D8",6,TextInputStyle.Short],["image","URL HTTPS de imagen",e.welcomeDmEmbedImage||"",500,TextInputStyle.Short]];
+    for(const [id,label,value,max,style] of fields){const input=new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(false).setMaxLength(max);if(value)input.setValue(String(value).slice(0,max));modal.addComponents(new ActionRowBuilder().addComponents(input));}
+    await interaction.showModal(modal);return true;
+  }
   if (interaction.isButton() && interaction.customId.startsWith("molly_dash_edit_message:")) {
     const target=interaction.customId.split(":")[1];
     const modal=new ModalBuilder().setCustomId("molly_dash_message:"+target).setTitle("Editar configuración de Molly");
