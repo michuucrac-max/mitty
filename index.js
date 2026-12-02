@@ -51,7 +51,7 @@ import {
     sendRankupMessage,
     handleInteractionRoleReaction
 } from "./communityFeatures.js";
-import { handleTicketsInteraction } from "./ticketFeatures.js";
+import { handleTicketsInteraction, handleTicketsPrefixCommand } from "./ticketFeatures.js";
 import { handleEngagementDashboardInteraction } from "./engagementFeatures.js";
 import { startEngagementTracking, handleEngagementInteraction, handleEngagementMemberAdd, handleEngagementMemberRemove, recordEngagement } from "./engagementFeatures.js";
 import { handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, handleServerToolsBanChange, startServerTools } from "./serverToolsFeatures.js";
@@ -392,6 +392,17 @@ client.on(
                     const elapsed = Math.max(1, Math.floor((Date.now() - Number(afk.since || Date.now())) / 60000));
                     await message.reply("🌙 <@" + user.id + "> está AFK desde hace " + elapsed + " min. Motivo: " + afk.reason).catch(() => {});
                 }
+            }
+        }
+
+        // Panel de tickets independiente del dashboard y de comandos Slash.
+        if (!message.author.bot && message.guild) {
+            const ticketPrefix = getGuildPrefix(message.guild.id);
+            const ticketCommand = message.content.startsWith(ticketPrefix) ? message.content.slice(ticketPrefix.length).trim().split(/\\s+/)[0]?.toLowerCase() : "";
+            if (ticketCommand === "tickets" || ticketCommand === "ticket") {
+                try { await handleTicketsPrefixCommand(message); }
+                catch (error) { console.error("[MOLLY] Error abriendo panel de tickets:", error); await message.reply("No pude abrir el panel de tickets.").catch(() => {}); }
+                return;
             }
         }
 

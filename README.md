@@ -17,7 +17,7 @@
 
 ## 🧭 Panel de administración
 
-Abrí `/dashboard` en tu servidor para acceder al panel privado de Molly. Es la interfaz principal para administrar las funciones del servidor: comunidad, XP y rangos, seguridad, herramientas, tickets, economía y disponibilidad de comandos Slash. Los selectores permiten elegir canales, roles y embeds; los botones abren formularios o aplican cambios. Los comandos de configuración individuales se mantienen como alternativa cuando están disponibles.
+Abrí `/dashboard` en tu servidor para acceder al panel privado de Molly. Es la interfaz principal para administrar las funciones del servidor: comunidad, XP y rangos, seguridad, herramientas, tickets, economía y disponibilidad de comandos Slash. Los selectores permiten elegir canales, roles y embeds; los botones abren formularios o aplican cambios. El sistema de tickets se administra por separado con `m;tickets`: Molly envía un panel privado con botones, selectores y formularios. No requiere `/tickets` ni abrir el dashboard.
 
 La configuración de comandos se aplica por servidor. Los comandos esenciales del panel y de ayuda permanecen disponibles para que no pierdas el acceso a la administración.
 
@@ -34,7 +34,7 @@ Molly mantiene dos sistemas separados:
 
 Algunos ejemplos del sistema de prefijo:
 
-- `m;afk [motivo]` — activa el estado AFK.
+- `m;tickets` — abre por mensaje privado el panel interactivo de configuración de tickets (requiere Gestionar servidor).\n- `m;afk [motivo]` — activa el estado AFK.
 - `m;back` — quita el estado AFK.
 - `m;rank [@usuario]` — consulta un nivel.
 - `m;top` — muestra la clasificación de experiencia.
