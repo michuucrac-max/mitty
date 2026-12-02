@@ -51,7 +51,7 @@ import {
     sendRankupMessage,
     handleInteractionRoleReaction
 } from "./communityFeatures.js";
-import { handleTicketsInteraction } from "./ticketFeatures.js";\nimport { handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, startServerTools } from "./serverToolsFeatures.js";
+import { handleTicketsInteraction } from "./ticketFeatures.js";\nimport { handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, startServerTools } from "./serverToolsFeatures.js";
 
 
 // =========================================================
@@ -456,11 +456,11 @@ client.on(Events.GuildMemberAdd, async member => {
     catch (error) { console.error("[MOLLY] Error en bienvenida:", error); }
 });
 client.on(Events.GuildMemberRemove, async member => {
-    try { await handleGuildMemberRemove(member); }
+    try { await handleServerToolsMemberRemove(member); await handleGuildMemberRemove(member); }
     catch (error) { console.error("[MOLLY] Error en despedida:", error); }
 });
 client.on(Events.GuildMemberUpdate, async (oldMember, newMember) => {
-    try { await handleGuildMemberUpdate(oldMember, newMember); }
+    try { await handleServerToolsMemberUpdate(oldMember, newMember); await handleGuildMemberUpdate(oldMember, newMember); }
     catch (error) { console.error("[MOLLY] Error en roles de etiqueta/boost:", error); }
 });
 
