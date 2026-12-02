@@ -22,7 +22,7 @@ export const engagementSlashCommands=[
   .addSubcommand(s=>s.setName("publicar").setDescription("Publicar o actualizar el panel de postulaciones"))
   .addSubcommand(s=>s.setName("revisar").setDescription("Ver postulaciones pendientes")),
  new SlashCommandBuilder().setName("invites").setDescription("Seguimiento de invitaciones del servidor")
-  .addSubcommand(s=>s.setName("configurar").setDescription("Configurar los mensajes de entradas y salidas").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).addChannelOption(o=>o.setName("canal").setDescription("Canal de registro").addChannelTypes(ChannelType.GuildText).setRequired(true)).addStringOption(o=>o.setName("entrada").setDescription("Mensaje al entrar; admite placeholders").setMaxLength(1500).setRequired(false)).addStringOption(o=>o.setName("salida").setDescription("Mensaje al salir; admite placeholders").setMaxLength(1500).setRequired(false)).addBooleanOption(o=>o.setName("activar").setDescription("Activar seguimiento").setRequired(false)))
+  .addSubcommand(s=>s.setName("configurar").setDescription("Configurar los mensajes de entradas y salidas").addChannelOption(o=>o.setName("canal").setDescription("Canal de registro").addChannelTypes(ChannelType.GuildText).setRequired(true)).addStringOption(o=>o.setName("entrada").setDescription("Mensaje al entrar; admite placeholders").setMaxLength(1500).setRequired(false)).addStringOption(o=>o.setName("salida").setDescription("Mensaje al salir; admite placeholders").setMaxLength(1500).setRequired(false)).addBooleanOption(o=>o.setName("activar").setDescription("Activar seguimiento").setRequired(false)))
   .addSubcommand(s=>s.setName("estado").setDescription("Ver estadísticas de invitaciones"))
 ].map(x=>x.toJSON());
 
