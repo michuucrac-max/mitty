@@ -52,6 +52,7 @@ import {
     handleInteractionRoleReaction
 } from "./communityFeatures.js";
 import { handleTicketsInteraction } from "./ticketFeatures.js";
+import { engagementSlashCommands, startEngagementTracking, handleEngagementInteraction, handleEngagementMemberAdd, handleEngagementMemberRemove, recordEngagement } from "./engagementFeatures.js";
 import { handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, handleServerToolsBanChange, startServerTools } from "./serverToolsFeatures.js";
 
 
@@ -226,7 +227,7 @@ const client = new Client({
 
         GatewayIntentBits.GuildMembers,
 
-        GatewayIntentBits.GuildMessages,
+        GatewayIntentBits.GuildMessages,\n        GatewayIntentBits.GuildInvites,
 
         GatewayIntentBits.GuildVoiceStates,
         GatewayIntentBits.GuildModeration,
@@ -314,7 +315,7 @@ client.once(
         setRankupCallback(sendRankupMessage);
         startCommunityFeatures(readyClient);
         startEconomyEvents(readyClient);
-        startServerTools(readyClient);
+        startServerTools(readyClient);\n        await startEngagementTracking(readyClient);
 
         if (profileSyncInterval) clearInterval(profileSyncInterval);
         if (process.env.GITHUB_TOKEN) {
@@ -457,11 +458,11 @@ client.on(Events.MessageReactionRemove, async (reaction, user) => {
 });
 
 client.on(Events.GuildMemberAdd, async member => {
-    try { await handleServerToolsMemberAdd(member); await handleGuildMemberAdd(member); }
+    try { await handleServerToolsMemberAdd(member); await handleGuildMemberAdd(member); await handleEngagementMemberAdd(member); }
     catch (error) { console.error("[MOLLY] Error en bienvenida:", error); }
 });
 client.on(Events.GuildMemberRemove, async member => {
-    try { await handleServerToolsMemberRemove(member); await handleGuildMemberRemove(member); }
+    try { await handleServerToolsMemberRemove(member); await handleGuildMemberRemove(member); await handleEngagementMemberRemove(member); }
     catch (error) { console.error("[MOLLY] Error en despedida:", error); }
 });
 client.on(Events.GuildBanAdd, async ban => {
@@ -489,7 +490,7 @@ client.on(
                 await interaction.reply({ content: "⚙️ Este comando está desactivado en este servidor. Un administrador puede activarlo desde /dashboard.", ephemeral: true });
                 return;
             }
-            const serverToolsHandled = await handleServerToolsSlash(interaction);
+            if (interaction.isChatInputCommand() && interaction.guild) { try { recordEngagement(interaction.guild.id, interaction.user.id, "command"); } catch {} }\n            const engagementHandled = await handleEngagementInteraction(interaction);\n            if (engagementHandled) return;\n            const serverToolsHandled = await handleServerToolsSlash(interaction);
             if (serverToolsHandled) return;
             const ticketsHandled = await handleTicketsInteraction(interaction);
             if (ticketsHandled) return;
