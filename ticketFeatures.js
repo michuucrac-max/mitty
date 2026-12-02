@@ -334,7 +334,8 @@ function ticketDashboardRows(guildId, target = "panel") {
   }
   rows.push(new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId("molly_ticket_dash_publish").setLabel("Publicar / actualizar panel").setEmoji("📨").setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId("molly_ticket_dash_refresh").setLabel("Actualizar vista").setStyle(ButtonStyle.Secondary),\n    new ButtonBuilder().setCustomId("molly_ticket_dash_builder:panel").setLabel("Diseñar panel").setStyle(ButtonStyle.Primary),\n    new ButtonBuilder().setCustomId("molly_ticket_dash_builder:ticket").setLabel("Diseñar ticket").setStyle(ButtonStyle.Primary)
+    new ButtonBuilder().setCustomId("molly_ticket_dash_refresh").setLabel("Actualizar vista").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId("molly_ticket_dash_builder:panel").setLabel("Diseñar panel").setStyle(ButtonStyle.Primary),\n    new ButtonBuilder().setCustomId("molly_ticket_dash_builder:ticket").setLabel("Diseñar ticket").setStyle(ButtonStyle.Primary)
   ));
   return rows;
 }
