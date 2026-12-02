@@ -950,6 +950,9 @@ function profileRows(ownerId, targetId, page = 0) {
     if (ownerId === targetId) actions.addComponents(
         new ButtonBuilder().setCustomId("molly_social_edit").setLabel("Editar mi perfil").setStyle(ButtonStyle.Primary)
     );
+    actions.addComponents(
+        new ButtonBuilder().setCustomId("molly_profile_exit:"+ownerId).setLabel("Salir").setEmoji("🚪").setStyle(ButtonStyle.Danger)
+    );
     const connections = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId("molly_social_list:followers:"+targetId).setLabel("Seguidores").setStyle(ButtonStyle.Secondary),
         new ButtonBuilder().setCustomId("molly_social_list:following:"+targetId).setLabel("Siguiendo").setStyle(ButtonStyle.Secondary)
@@ -1548,6 +1551,22 @@ export async function handleEmbedModalSubmit(interaction) {
 export async function handleButton(
     interaction
 ) {
+
+    if (interaction.isButton() && interaction.customId.startsWith("molly_profile_exit:")) {
+        const ownerId = interaction.customId.split(":")[1];
+        if (interaction.user.id !== ownerId) {
+            await interaction.reply({ content: "Solo quien abrió este perfil puede cerrarlo.", ephemeral: true });
+            return;
+        }
+        await interaction.deferUpdate();
+        try {
+            await interaction.message.delete();
+        } catch (error) {
+            console.error("[MOLLY] No se pudo eliminar el mensaje del perfil:", error);
+            await interaction.editReply({ content: "🚪 Perfil cerrado.", embeds: [], components: [] }).catch(() => {});
+        }
+        return;
+    }
 
     if ((interaction.isButton() && interaction.customId.startsWith("molly_profile_page:")) ||
         (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_profile_select:"))) {
