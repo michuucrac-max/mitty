@@ -5,7 +5,8 @@ import path from "node:path";
 import { randomInt } from "node:crypto";
 import { setGuildLevel } from "./logic.js";
 import { getSavedEmbeds, getSavedEmbed } from "./embedStorage.js";
-import { ticketsSlashCommands } from "./ticketFeatures.js";\nimport { serverToolSlashCommands } from "./serverToolsFeatures.js";
+import { ticketsSlashCommands } from "./ticketFeatures.js";
+import { serverToolSlashCommands } from "./serverToolsFeatures.js";
 import {
   ActionRowBuilder,
   ButtonBuilder,
