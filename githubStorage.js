@@ -1,5 +1,5 @@
 // =========================================================
-// ☁️ MITTY • SISTEMA DE GUARDADO EN GITHUB
+// ☁️ MOLLY • SISTEMA DE GUARDADO EN GITHUB
 // =========================================================
 
 import fs from "fs";
@@ -17,7 +17,7 @@ const GITHUB_OWNER =
     process.env.GITHUB_OWNER || "michuucrac-max";
 
 const GITHUB_REPO =
-    process.env.GITHUB_REPO || "mitty";
+    process.env.GITHUB_REPO || "molly";
 
 const GITHUB_BRANCH =
     process.env.GITHUB_BRANCH || "main";
@@ -79,7 +79,7 @@ export async function loadProfileFromGitHub() {
     if (!GITHUB_TOKEN) {
 
         console.warn(
-            "[MITTY] ⚠️ GITHUB_TOKEN no configurado."
+            "[MOLLY] ⚠️ GITHUB_TOKEN no configurado."
         );
 
         return null;
@@ -101,7 +101,7 @@ export async function loadProfileFromGitHub() {
         if (response.status === 404) {
 
             console.log(
-                "[MITTY] ☁️ profile.json todavía no existe en GitHub."
+                "[MOLLY] ☁️ profile.json todavía no existe en GitHub."
             );
 
             return null;
@@ -131,7 +131,7 @@ export async function loadProfileFromGitHub() {
 
 
         console.log(
-            "[MITTY] ☁️ profile.json descargado desde GitHub."
+            "[MOLLY] ☁️ profile.json descargado desde GitHub."
         );
 
 
@@ -143,7 +143,7 @@ export async function loadProfileFromGitHub() {
     } catch (error) {
 
         console.error(
-            "[MITTY] ❌ Error leyendo profile.json desde GitHub:",
+            "[MOLLY] ❌ Error leyendo profile.json desde GitHub:",
             error
         );
 
@@ -198,7 +198,7 @@ export async function flushProfileToGitHub() {
         if (!fs.existsSync(PROFILE_PATH)) {
 
             console.warn(
-                "[MITTY] ⚠️ No existe profile.json."
+                "[MOLLY] ⚠️ No existe profile.json."
             );
 
             return false;
@@ -285,7 +285,7 @@ export async function flushProfileToGitHub() {
 
 
         console.log(
-            "[MITTY] ☁️✅ profile.json guardado en GitHub."
+            "[MOLLY] ☁️✅ profile.json guardado en GitHub."
         );
 
 
@@ -294,7 +294,7 @@ export async function flushProfileToGitHub() {
     } catch (error) {
 
         console.error(
-            "[MITTY] ❌ Error guardando profile.json en GitHub:",
+            "[MOLLY] ❌ Error guardando profile.json en GitHub:",
             error
         );
 
