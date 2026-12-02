@@ -138,7 +138,7 @@ export function recordEngagement(guildId,userId,kind){
  const u=d.engagement[userId];if(kind==="message")u.messages++;if(kind==="command")u.commands++;
  const newly=[];
  for(const a of ACHIEVEMENTS){if(u[a.kind]>=a.at&&!u.achievements.includes(a.id)){u.achievements.push(a.id);if(!u.pets.includes(a.pet))u.pets.push(a.pet);newly.push(a);}}
- if(newly.length)save();
+ save();
  return {stats:u,unlocked:newly};
 }
 export function getEngagementProfile(guildId,userId){
