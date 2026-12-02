@@ -143,7 +143,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     commands2: [
       ["work","/work"],["mine","/mine"],["fish","/fish"],["gather","/gather"],["shop","/shop"],
       ["buy","/buy"],["sell","/sell"],["crime","/crime"],["daily","/daily"],
-      ["economy-top","/economy-top"],["market","/market"],["wordgame","/wordgame"],["openbox","/openbox"]
+      ["economy-top","/economy-top"],["market","/market"],["wordgame","/wordgame"],["openbox","/openbox"],["wordgame","/wordgame"],["openbox","/openbox"]
     ]
   };
   const categorySelect = new ActionRowBuilder().addComponents(
