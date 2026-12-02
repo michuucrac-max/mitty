@@ -495,7 +495,10 @@ client.on(
             }
             if (interaction.isChatInputCommand() && interaction.guild) { try { recordEngagement(interaction.guild.id, interaction.user.id, "command"); } catch {} }
             const engagementHandled = await handleEngagementInteraction(interaction);
-            if (engagementHandled) return;\n            const serverToolsHandled = await handleServerToolsSlash(interaction);
+            if (engagementHandled) return;
+            const engagementDashboardHandled = await handleEngagementDashboardInteraction(interaction);
+            if (engagementDashboardHandled) return;
+            const serverToolsHandled = await handleServerToolsSlash(interaction);
             if (serverToolsHandled) return;
             const ticketsHandled = await handleTicketsInteraction(interaction);
             if (ticketsHandled) return;
