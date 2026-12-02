@@ -220,6 +220,15 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
         .addOptions([{label:"Banear directamente",value:"ban",default:current==="ban"},{label:"Solo eliminar el mensaje",value:"delete",default:current==="delete"}]));
       return [categorySelect,commandSelect,targetRow,row];
     }
+    if(target==="welcome_mode"){
+      const current=guildSettings("guildEvents",guildId).welcomeMode||"public";
+      const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_welcome_mode").setPlaceholder("Elegí cómo se enviará la bienvenida").addOptions([{label:"Pública",value:"public",description:"Solo en el canal del servidor",emoji:"📢",default:current==="public"},{label:"Privada",value:"private",description:"Solo por mensaje directo",emoji:"✉️",default:current==="private"},{label:"Ambas",value:"both",description:"En el canal y por mensaje directo",emoji:"🌷",default:current==="both"}]));
+      return [categorySelect,commandSelect,targetRow,row];
+    }
+    if(target==="welcome_dm"){
+      const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_edit_message:welcome_dm").setLabel("✏️ Editar mensaje privado y embed").setStyle(ButtonStyle.Primary));
+      return [categorySelect,commandSelect,targetRow,row];
+    }
     const roleTarget = ["welcome_role","goodbye_role","boost_role"].includes(target);
     if (["welcome_embed","goodbye_embed","boost_embed"].includes(target)) {
       const saved = getSavedEmbeds(guildId);
@@ -1508,6 +1517,11 @@ export async function handleDashboardInteraction(interaction) {
     settings.trapAction=interaction.values[0];saveConfig();
     await refreshHoneypotNotice(interaction.guild,settings);
     await interaction.update({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","trap_action")});return true;
+  }
+  if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_welcome_mode") {
+    const mode=interaction.values[0];if(!["public","private","both"].includes(mode)){await interaction.reply({content:"Modalidad no válida.",ephemeral:true});return true;}
+    const settings=guildSettings("guildEvents",interaction.guild.id);settings.welcomeMode=mode;saveConfig();
+    await interaction.update({embeds:[dashboardEmbed("community",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"community","welcome_mode")});return true;
   }
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_channel_target") {
     const target = interaction.values[0];
