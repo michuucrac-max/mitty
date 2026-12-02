@@ -60,7 +60,7 @@ export async function handleEngagementMemberRemove(member){
 }
 function applicationPanel(d){return {embeds:[em("📝 "+d.title,d.description+"\n\n**Preguntas:**\n"+d.questions.map((q,i)=>(i+1)+". "+q).join("\n")+"\n\nPulsa el botón para responder. Tus respuestas se guardarán para revisión del equipo.")],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_apply_start").setLabel("Responder cuestionario").setEmoji("📝").setStyle(ButtonStyle.Primary))]};}
 async function publishApplication(i,d){
- const channel=d.channelId?await i.guild.channels.fetch(d.channelId).catch(()=>null):null;
+ const channel=d.application.channelId?await i.guild.channels.fetch(d.application.channelId).catch(()=>null):null;
  if(!channel?.isTextBased()){await i.reply({content:"Configura primero un canal válido con /apply setup.",ephemeral:true});return;}
  const sent=await channel.send(applicationPanel(d.application));d.application.panelMessageId=sent.id;save();
  await i.reply({content:"✅ Panel de postulaciones publicado en "+channel+".",ephemeral:true});
