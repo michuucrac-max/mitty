@@ -357,7 +357,8 @@ client.on(
         // Funciones de comunidad: actividad y confirmaciones de bump.
         try {
             const serverToolsHandled = await handleServerToolsMessage(message);
-            if (serverToolsHandled) return;\n            const communityMessageHandled = await handleCommunityMessage(message);
+            if (serverToolsHandled) return;
+            const communityMessageHandled = await handleCommunityMessage(message);
             if (communityMessageHandled) return;
             await handleBumpMessage(message);
         } catch (error) {
@@ -482,7 +483,8 @@ client.on(
                 return;
             }
             const serverToolsHandled = await handleServerToolsSlash(interaction);
-            if (serverToolsHandled) return;\n            const ticketsHandled = await handleTicketsInteraction(interaction);
+            if (serverToolsHandled) return;
+            const ticketsHandled = await handleTicketsInteraction(interaction);
             if (ticketsHandled) return;
             const economyDashboardHandled = await handleEconomyDashboardInteraction(interaction);
             if (economyDashboardHandled) return;
