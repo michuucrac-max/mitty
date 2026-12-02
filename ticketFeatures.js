@@ -355,6 +355,8 @@ async function publishTicketPanel(interaction) {
 }
 
 
+
+export async function handleTicketsInteraction(interaction) {
   if (interaction.guild && (interaction.customId?.startsWith("molly_ticket_dash_") || interaction.customId === "molly_ticket_dash_target")) {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
       await interaction.reply({ content: "Necesitas el permiso Gestionar servidor.", ephemeral: true }); return true;
@@ -421,7 +423,6 @@ async function publishTicketPanel(interaction) {
     }
   }
 
-export async function handleTicketsInteraction(interaction) {
   if (interaction.isChatInputCommand() && interaction.commandName === "tickets") {
     if (!interaction.guild || !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
       await interaction.reply({ content: "Necesitas el permiso Gestionar servidor.", ephemeral: true }); return true;
