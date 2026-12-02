@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
-  ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder,
+  ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, ChannelSelectMenuBuilder, EmbedBuilder,
   ModalBuilder, PermissionFlagsBits, TextInputBuilder, TextInputStyle,
   SlashCommandBuilder
 } from "discord.js";
@@ -144,4 +144,53 @@ export function recordEngagement(guildId,userId,kind){
 export function getEngagementProfile(guildId,userId){
  const u=guildData(guildId).engagement?.[userId]||{messages:0,commands:0,achievements:[],pets:[]};
  return {messages:u.messages||0,commands:u.commands||0,achievements:(u.achievements||[]).map(id=>ACHIEVEMENTS.find(a=>a.id===id)).filter(Boolean),pets:u.pets||[]};
+}
+
+export function engagementDashboardRows(guildId,target){
+ const d=guildData(guildId),app=d.application,inv=d.invites;
+ if(target==="apply")return [
+  new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_engage_dash_apply_channel").setPlaceholder("Selecciona el canal de postulaciones").setChannelTypes(ChannelType.GuildText)),
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_engage_dash_apply_edit").setLabel("Editar cuestionario").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("molly_engage_dash_apply_publish").setLabel("Publicar panel").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("molly_engage_dash_apply_review").setLabel("Revisar respuestas").setStyle(ButtonStyle.Secondary))
+ ];
+ if(target==="invites")return [
+  new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_engage_dash_invites_channel").setPlaceholder("Selecciona el canal de invitaciones").setChannelTypes(ChannelType.GuildText)),
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_engage_dash_invites_edit").setLabel("Editar mensajes").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("molly_engage_dash_invites_toggle").setLabel(inv.enabled?"Desactivar":"Activar").setStyle(inv.enabled?ButtonStyle.Danger:ButtonStyle.Success))
+ ];
+ return [];
+}
+export async function handleEngagementDashboardInteraction(i){
+ if(!i.customId?.startsWith("molly_engage_dash_"))return false;
+ if(!i.guild||!admin(i)){await i.reply({content:"Necesitás Gestionar servidor para configurar estos sistemas.",ephemeral:true});return true;}
+ const d=guildData(i.guild.id);
+ if(i.isChannelSelectMenu()){
+  const target=i.customId.includes("apply")?"apply":"invites";
+  if(target==="apply")d.application.channelId=i.values[0];else d.invites.channelId=i.values[0];
+  save();await i.reply({content:"✅ Canal guardado.",ephemeral:true});return true;
+ }
+ if(i.isButton()&&i.customId==="molly_engage_dash_apply_edit"){
+  const a=d.application,m=new ModalBuilder().setCustomId("molly_engage_dash_apply_modal").setTitle("Editar cuestionario");
+  m.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("title").setLabel("Título").setStyle(TextInputStyle.Short).setMaxLength(180).setRequired(true).setValue(safe(a.title,180))),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("description").setLabel("Descripción").setStyle(TextInputStyle.Paragraph).setMaxLength(900).setRequired(false).setValue(safe(a.description,900))),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("questions").setLabel("Preguntas (una por línea, máximo cinco)").setStyle(TextInputStyle.Paragraph).setMaxLength(900).setRequired(true).setValue(a.questions.join("\n"))));
+  await i.showModal(m);return true;
+ }
+ if(i.isModalSubmit()&&i.customId==="molly_engage_dash_apply_modal"){
+  const a=d.application,questions=i.fields.getTextInputValue("questions").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5);
+  if(!questions.length){await i.reply({content:"Agrega al menos una pregunta.",ephemeral:true});return true;}
+  a.title=i.fields.getTextInputValue("title").trim();a.description=i.fields.getTextInputValue("description").trim()||"Responde con sinceridad.";a.questions=questions;a.enabled=true;save();
+  await i.reply({content:"✅ Cuestionario actualizado desde el dashboard.",ephemeral:true});return true;
+ }
+ if(i.isButton()&&i.customId==="molly_engage_dash_apply_publish"){await publishApplication(i,d);return true;}
+ if(i.isButton()&&i.customId==="molly_engage_dash_apply_review"){await showReview(i,d.application);return true;}
+ if(i.isButton()&&i.customId==="molly_engage_dash_invites_edit"){
+  const m=new ModalBuilder().setCustomId("molly_engage_dash_invites_modal").setTitle("Mensajes de invitaciones");
+  m.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("join").setLabel("Mensaje de entrada").setStyle(TextInputStyle.Paragraph).setMaxLength(1500).setRequired(true).setValue(safe(d.invites.joinMessage,1500))),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("leave").setLabel("Mensaje de salida").setStyle(TextInputStyle.Paragraph).setMaxLength(1500).setRequired(true).setValue(safe(d.invites.leaveMessage,1500))));
+  await i.showModal(m);return true;
+ }
+ if(i.isModalSubmit()&&i.customId==="molly_engage_dash_invites_modal"){
+  d.invites.joinMessage=i.fields.getTextInputValue("join");d.invites.leaveMessage=i.fields.getTextInputValue("leave");save();
+  await i.reply({content:"✅ Mensajes de invitaciones guardados.",ephemeral:true});return true;
+ }
+ if(i.isButton()&&i.customId==="molly_engage_dash_invites_toggle"){
+  d.invites.enabled=!d.invites.enabled;save();await i.reply({content:"Seguimiento de invitaciones "+(d.invites.enabled?"activado":"desactivado")+".",ephemeral:true});return true;
+ }
+ return false;
 }
