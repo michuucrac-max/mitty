@@ -1095,6 +1095,10 @@ export async function handleDashboardInteraction(interaction) {
     const message=interaction.fields.getTextInputValue("message").trim();
     const title=interaction.fields.getTextInputValue("title").trim();
     const description=interaction.fields.getTextInputValue("description").trim();
+    const welcomeColor=target==="welcome"?interaction.fields.getTextInputValue("color").trim().replace(/^#/,""):"";
+    const welcomeImage=target==="welcome"?interaction.fields.getTextInputValue("image").trim():"";
+    if(target==="welcome"&&welcomeColor&&!/^[0-9a-f]{6}$/i.test(welcomeColor)){await interaction.reply({content:"El color debe tener seis caracteres hexadecimales.",ephemeral:true});return true;}
+    if(target==="welcome"&&welcomeImage){try{if(new URL(welcomeImage).protocol!=="https:")throw new Error();}catch{await interaction.reply({content:"La imagen debe usar una URL HTTPS válida.",ephemeral:true});return true;}}
     if (target==="rankup") {
       config.rankup ||= {}; config.rankup[interaction.guild.id] ||= {};
       Object.assign(config.rankup[interaction.guild.id],{message:message.slice(0,1800),embedTitle:title.slice(0,256),embedDescription:description.slice(0,3500)});
@@ -1103,6 +1107,7 @@ export async function handleDashboardInteraction(interaction) {
       const keys={welcome:["welcomeMessage","welcomeEmbedTitle","welcomeEmbedDescription"],goodbye:["goodbyeMessage","goodbyeEmbedTitle","goodbyeEmbedDescription"],boost:["boostMessage","boostEmbedTitle","boostEmbedDescription"]}[target];
       if (!keys) { await interaction.reply({content:"Esta opción no permite editar mensajes.",ephemeral:true}); return true; }
       settings[keys[0]]=message.slice(0,1800); settings[keys[1]]=title.slice(0,256); settings[keys[2]]=description.slice(0,1800);
+      if(target==="welcome"){settings.welcomeEmbedColor=welcomeColor||"E8A8D8";settings.welcomeEmbedImage=welcomeImage;}
     }
     saveConfig();
     await interaction.reply({content:"✅ Mensaje y embed guardados. Puedes seguir ajustando el canal desde el dashboard.",ephemeral:true});
@@ -1478,7 +1483,7 @@ export async function handleDashboardInteraction(interaction) {
     const existing=target==="rankup"?(config.rankup?.[interaction.guild.id]||{}):(()=>{
       const e=guildSettings("guildEvents",interaction.guild.id);
       const keys={welcome:["welcomeMessage","welcomeEmbedTitle","welcomeEmbedDescription"],goodbye:["goodbyeMessage","goodbyeEmbedTitle","goodbyeEmbedDescription"],boost:["boostMessage","boostEmbedTitle","boostEmbedDescription"]}[target]||[];
-      return {message:e[keys[0]]||"",embedTitle:e[keys[1]]||"",embedDescription:e[keys[2]]||""};
+      return {message:e[keys[0]]||"",embedTitle:e[keys[1]]||"",embedDescription:e[keys[2]]||"",color:e.welcomeEmbedColor||"E8A8D8",image:e.welcomeEmbedImage||""};
     })();
     const addField=(id,label,value,max,style=TextInputStyle.Short)=>{
       const input=new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(false).setMaxLength(max);
@@ -1490,6 +1495,7 @@ export async function handleDashboardInteraction(interaction) {
       addField("title","Título del embed (opcional)",existing.embedTitle||"",256),
       addField("description","Descripción del embed (opcional)",existing.embedDescription||"",1800,TextInputStyle.Paragraph)
     );
+    if(target==="welcome")modal.addComponents(addField("color","Color hexadecimal del embed",existing.color||"E8A8D8",6),addField("image","URL HTTPS de imagen (opcional)",existing.image||"",500));
     await interaction.showModal(modal);
     return true;
   }
