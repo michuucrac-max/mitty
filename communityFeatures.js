@@ -207,7 +207,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
   }
   if (category === "community" || category === "xp" || category === "security") {
     const targets = category === "community"
-      ? [{label:"Canal de bienvenida",value:"welcome"},{label:"Canal de despedida",value:"goodbye"},{label:"Canal de boosts",value:"boost"},{label:"Canal de logs",value:"logs"},{label:"Rol para bienvenida",value:"welcome_role"},{label:"Rol para despedida",value:"goodbye_role"},{label:"Rol para boosts",value:"boost_role"},{label:"Usar embed guardado en bienvenida",value:"welcome_embed"},{label:"Usar embed guardado en despedida",value:"goodbye_embed"},{label:"Usar embed guardado en boosts",value:"boost_embed"}]
+      ? [{label:"Canal de bienvenida",value:"welcome"},{label:"Modalidad de bienvenida",value:"welcome_mode"},{label:"Mensaje privado de bienvenida",value:"welcome_dm"},{label:"Canal de despedida",value:"goodbye"},{label:"Canal de boosts",value:"boost"},{label:"Canal de logs",value:"logs"},{label:"Rol para bienvenida",value:"welcome_role"},{label:"Rol para despedida",value:"goodbye_role"},{label:"Rol para boosts",value:"boost_role"},{label:"Usar embed guardado en bienvenida",value:"welcome_embed"},{label:"Usar embed guardado en despedida",value:"goodbye_embed"},{label:"Usar embed guardado en boosts",value:"boost_embed"}]
       : category === "xp"
         ? [{label:"Canal de rankup",value:"rankup"},{label:"Canal de consejos",value:"thoughts"},{label:"Multiplicador XP",value:"multiplier"}]
         : [{label:"Canal trampa",value:"trap"},{label:"Acción Honeypot",value:"trap_action"},{label:"Días de historial al banear",value:"trap_days"},{label:"Ajustes CAPTCHA",value:"captcha_settings"},{label:"Canal CAPTCHA",value:"verification_channel"},{label:"Rol CAPTCHA",value:"verification_role"},{label:"Rol temporal CAPTCHA",value:"verification_temp_role"},{label:"Rol final CAPTCHA",value:"verification_final_role"},{label:"Duración del rol temporal",value:"verification_duration"},{label:"Rol por etiqueta",value:"tagrole_role"},{label:"Desactivar rol por etiqueta",value:"tagrole_disable"},{label:"Ajustes anti-spam",value:"antiSpam"}];
@@ -393,10 +393,12 @@ async function sendGuildEvent(channel, settings, prefix, fallback, guild, member
     await channel.send({embeds:[embed],allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}}).catch(()=>{});
     return;
   }
-  if(title||description){
-    const embed=new EmbedBuilder().setColor(0xE8A8D8);
+  if(title||description||settings[prefix+"EmbedImage"]){
+    const rawColor=String(settings[prefix+"EmbedColor"]||"E8A8D8").replace(/^#/,"");
+    const embed=new EmbedBuilder().setColor(/^[0-9a-f]{6}$/i.test(rawColor)?parseInt(rawColor,16):0xE8A8D8);
     if(title)embed.setTitle(fillEventText(title,guild,channel,member,roleId).slice(0,256));
     if(description)embed.setDescription(fillEventText(description,guild,channel,member,roleId).slice(0,4096));
+    if(settings[prefix+"EmbedImage"])embed.setImage(settings[prefix+"EmbedImage"]);
     await channel.send({embeds:[embed],allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}}).catch(()=>{});
   }else{
     const template=settings[prefix+"Message"]||fallback;
@@ -423,9 +425,18 @@ export async function handleGuildMemberAdd(member) {
     }
   }
   const settings = guildSettings("guildEvents", member.guild.id);
-  if (settings.welcomeChannelId) {
+  const mode=settings.welcomeMode||"public";
+  if (["public","both"].includes(mode) && settings.welcomeChannelId) {
     const channel = await member.guild.channels.fetch(settings.welcomeChannelId).catch(() => null);
     if (channel?.isTextBased()) await sendGuildEvent(channel,settings,"welcome","¡Bienvenido/a {member} a {server}!",member.guild,member,[member.id]);
+  }
+  if (["private","both"].includes(mode)) {
+    const replace=value=>fillEventText(value,member.guild,null,member,[member.id]);
+    const content=replace(settings.welcomeDmMessage||"¡Hola {member}! 🌷 Bienvenido/a a {server}. Nos alegra tenerte acá.").slice(0,1900);
+    const title=settings.welcomeDmEmbedTitle||"",description=settings.welcomeDmEmbedDescription||"",image=settings.welcomeDmEmbedImage||"";
+    const payload={content,allowedMentions:{users:[member.id]}};
+    if(title||description||image){const color=String(settings.welcomeDmEmbedColor||"E8A8D8").replace(/^#/,"");const embed=new EmbedBuilder().setColor(/^[0-9a-f]{6}$/i.test(color)?parseInt(color,16):0xE8A8D8);if(title)embed.setTitle(replace(title).slice(0,256));if(description)embed.setDescription(replace(description).slice(0,4096));if(image)embed.setImage(image);payload.embeds=[embed];}
+    await member.send(payload).catch(()=>{});
   }
   await sendConfiguredLog(member.guild, "📥 Entró " + member.user.tag + " (" + member.id + ").");
 }
@@ -1505,7 +1516,7 @@ export async function handleDashboardInteraction(interaction) {
       await interaction.update({embeds:[dashboardEmbed("security",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"security","tagrole_role")});
       return true;
     }
-    const category = ["welcome","goodbye","boost","logs","welcome_role","goodbye_role","boost_role","welcome_embed","goodbye_embed","boost_embed"].includes(target) ? "community" : ["rankup","thoughts","multiplier"].includes(target) ? "xp" : "security";
+    const category = ["welcome","welcome_mode","welcome_dm","goodbye","boost","logs","welcome_role","goodbye_role","boost_role","welcome_embed","goodbye_embed","boost_embed"].includes(target) ? "community" : ["rankup","thoughts","multiplier"].includes(target) ? "xp" : "security";
     await interaction.update({embeds:[dashboardEmbed(category,interaction.guild.id)],components:dashboardRows(interaction.guild.id,category,target)});
     return true;
   }
