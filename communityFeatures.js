@@ -29,7 +29,7 @@ const STATE_PATH = path.resolve("./community-state.json");
 const DEFAULT_CONFIG = {
   guildId: "1570198645440127119",
   guildIds: ["1570198645440127119", "1567006531738804224"],
-  chatRevival: { enabled: true, roleId: "1570462906192232591", inactiveMinutes: 90,
+  chatRevival: { enabled: true, roleId: "1570462906192232591", inactiveMinutes: 90, channelIds: {},
     message: "Mmmm, parece que este servidor está un poco tranquilo... ¡Necesitamos revivir el chat! {role}" },
   bump: { enabled: true, botId: "302050872383242240", reminderMinutes: 120,
     message: "¡Ya puedes volver a hacer bump en DISBOARD! Gracias por apoyar a Ellie's Wonderland." },
@@ -41,6 +41,7 @@ const DEFAULT_STATE = {
   lastBumpAt: null, lastBumpChannelId: null, bumpReminderSentFor: null
 };
 let config = readJson(CONFIG_PATH, DEFAULT_CONFIG);
+config.chatRevival ||= {}; config.chatRevival.channelIds ||= {};
 config.autoReactions ||= {};
 config.verification ||= {};
 config.serverTagRoles ||= {};
@@ -112,8 +113,8 @@ function isAdmin(member) {
 function dashboardEmbed(section = "general", guildId = null) {
   const common = { color: 0xE8A8D8, footer: { text: "Molly • Panel de administración" } };
   const pages = {
-    general: ["General", "**Chat Revival:** "+(config.chatRevival.enabled?"Activado":"Desactivado")+" · "+config.chatRevival.inactiveMinutes+" min · Rol: "+(config.chatRevival.roleId?"<@&"+config.chatRevival.roleId+">":"sin configurar")+"\n**Bump:** "+(config.bump.enabled?"Activado":"Desactivado")+" · Recordatorio: "+config.bump.reminderMinutes+" min\nSelecciona un ajuste para editar intervalos, mensajes y avisos."],
-    revival: ["Chat Revival", `Estado: **${config.chatRevival.enabled ? "Activado" : "Desactivado"}**\nInactividad: **${config.chatRevival.inactiveMinutes} minutos**\nRol: <@&${config.chatRevival.roleId}>\nCanal: se toma del último mensaje del servidor.`],
+    general: ["General", "🌷 **Chat Revival:** "+(config.chatRevival.enabled?"Activado":"Desactivado")+" · "+config.chatRevival.inactiveMinutes+" min · Canal: "+(config.chatRevival.channelIds?.[guildId]?"<#"+config.chatRevival.channelIds[guildId]+">":"sin configurar")+" · Rol: "+(config.chatRevival.roleId?"<@&"+config.chatRevival.roleId+">":"sin configurar")+"\n🔔 **Bump:** "+(config.bump.enabled?"Activado":"Desactivado")+" · Recordatorio: "+config.bump.reminderMinutes+" min\nSelecciona un ajuste para editar intervalos, mensajes y avisos."],
+    revival: ["Chat Revival", `🌷 Estado: **${config.chatRevival.enabled ? "Activado" : "Desactivado"}**\n⏱️ Inactividad: **${config.chatRevival.inactiveMinutes} minutos**\n🔔 Rol: ${config.chatRevival.roleId ? "<@&"+config.chatRevival.roleId+">" : "Sin configurar"}\n📨 Canal: ${config.chatRevival.channelIds?.[guildId] ? "<#"+config.chatRevival.channelIds[guildId]+">" : "Sin configurar"}\n\nElegí un canal fijo para que Molly publique allí los avisos.`],
     bump: ["Bump", `Estado: **${config.bump.enabled ? "Activado" : "Desactivado"}**\nRecordatorio: **${config.bump.reminderMinutes} minutos** después de un bump confirmado.\nBot verificado: <@${config.bump.botId}>`],
     community: ["Comunidad", (() => { const e=guildSettings("guildEvents",guildId); return "**Bienvenida:** "+(e.welcomeChannelId?"<#"+e.welcomeChannelId+">":"sin configurar")+" · Rol: "+(e.welcomeRoleId?"<@&"+e.welcomeRoleId+">":"ninguno")+"\n**Despedida:** "+(e.goodbyeChannelId?"<#"+e.goodbyeChannelId+">":"sin configurar")+" · Rol: "+(e.goodbyeRoleId?"<@&"+e.goodbyeRoleId+">":"ninguno")+"\n**Boost:** "+(e.boostChannelId?"<#"+e.boostChannelId+">":"sin configurar")+" · Rol: "+(e.boostRoleId?"<@&"+e.boostRoleId+">":"ninguno")+"\n**Logs:** "+(e.logChannelId?"<#"+e.logChannelId+">":"sin configurar"); })()],
     xp: ["XP y rangos", (() => { const r=config.rankup?.[guildId], x=config.xpSettings?.[guildId], t=config.thoughts?.[guildId]; const active=x?.multiplierExpiresAt>Date.now(); return "**Canal rankup:** "+(r?.channelId?"<#"+r.channelId+">":"sin configurar")+"\n**Multiplicador:** x"+(active?(x.multiplier||1):1)+(active?" (temporal)":"")+"\n**Canal de consejos:** "+(t?.channelId?"<#"+t.channelId+">":"sin configurar"); })()],
@@ -174,9 +175,10 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     const targetRow=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_general_target")
       .setPlaceholder("2 · Ajustes generales").addOptions([{label:"Chat Revival",value:"revival",description:"Aviso por inactividad y rol de notificación"},{label:"Recordatorio de Bump",value:"bump",description:"Tiempo y mensaje del recordatorio"}]));
     if(target==="revival"){
-      const roleRow=new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_general_role:revival").setPlaceholder("3 · Rol que recibirá el aviso"));
-      const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_general_edit:revival").setLabel("Editar intervalo y mensaje").setStyle(ButtonStyle.Primary));
-      return [categorySelect,commandSelect,targetRow,roleRow,editRow];
+      const channelRow=new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_revival_channel").setPlaceholder("3 · Canal fijo para revivir el chat").setChannelTypes(ChannelType.GuildText));
+      const roleRow=new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_general_role:revival").setPlaceholder("4 · Rol que recibirá el aviso"));
+      const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_general_edit:revival").setLabel("✏️ Editar intervalo y mensaje").setStyle(ButtonStyle.Primary));
+      return [categorySelect,targetRow,channelRow,roleRow,editRow];
     }
     if(target==="bump"){
       const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_general_edit:bump").setLabel("Editar recordatorio").setStyle(ButtonStyle.Primary));
@@ -531,18 +533,18 @@ export function startCommunityFeatures(client) {
   revivalInterval = setInterval(async () => {
     for (const guildId of configuredGuildIds()) {
       const guildState = getGuildState(guildId);
-      if (config.chatRevival.enabled && guildState.lastActivityAt && guildState.lastActivityChannelId) {
+      if (config.chatRevival.enabled && guildState.lastActivityAt && config.chatRevival.channelIds?.[guildId]) {
         const activityAt = Number(guildState.lastActivityAt);
         const dueAt = activityAt + config.chatRevival.inactiveMinutes * 60_000;
         if (Date.now() >= dueAt && guildState.revivalSentForActivityAt !== activityAt) {
           try {
-            const channel = await client.channels.fetch(guildState.lastActivityChannelId);
+            const channel = await client.channels.fetch(config.chatRevival.channelIds[guildId]);
             if (channel?.isTextBased()) {
               const guild = channel.guild;
               const roleId = guild?.roles?.cache?.has(config.chatRevival.roleId) ? config.chatRevival.roleId : null;
               const roleMention = roleId ? `<@&${roleId}>` : "";
               await channel.send({
-                content: applyPlaceholders(config.chatRevival.message, guild, channel, { role: roleMention }).trim(),
+                content: "🌷 **¡Hora de revivir el chat!**\\n" + applyPlaceholders(config.chatRevival.message, guild, channel, { role: roleMention }).trim(),
                 allowedMentions: { roles: roleId ? [roleId] : [] }
               });
               guildState.revivalSentForActivityAt = activityAt;
@@ -1368,6 +1370,12 @@ export async function handleDashboardInteraction(interaction) {
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_general_target") {
     const target=interaction.values[0];
     await interaction.update({embeds:[dashboardEmbed("general",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"general",target)});return true;
+  }
+  if (interaction.isChannelSelectMenu() && interaction.customId === "molly_dash_revival_channel") {
+    const channel=await interaction.guild.channels.fetch(interaction.values[0]).catch(()=>null);
+    if(!channel || channel.type!==ChannelType.GuildText){await interaction.reply({content:"Elegí un canal de texto válido.",ephemeral:true});return true;}
+    config.chatRevival.channelIds ||= {}; config.chatRevival.channelIds[interaction.guild.id]=channel.id; saveConfig();
+    await interaction.update({embeds:[dashboardEmbed("general",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"general","revival")});return true;
   }
   if (interaction.isRoleSelectMenu() && interaction.customId === "molly_dash_general_role:revival") {
     const role=await interaction.guild.roles.fetch(interaction.values[0]).catch(()=>null),bot=interaction.guild.members.me;
