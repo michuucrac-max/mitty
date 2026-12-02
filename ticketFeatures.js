@@ -388,7 +388,7 @@ export async function handleTicketsInteraction(interaction) {
       else if (target === "category") cfg.categoryId = channel.id;
       else if (target === "logs") cfg.logsChannelId = channel.id;
       save();
-      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, interaction.message?.guildId == null) }); return true;
+      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, standalone) }); return true;
     }
     if (interaction.isRoleSelectMenu() && interaction.customId.startsWith("molly_ticket_dash_role:")) {
       const target = interaction.customId.split(":")[1], roleId = interaction.values[0], role = await interaction.guild.roles.fetch(roleId).catch(() => null);
@@ -400,7 +400,7 @@ export async function handleTicketsInteraction(interaction) {
       cfg.supportRoleIds = roles.filter(Boolean).slice(0,5);
       cfg.supportRoleId = cfg.supportRoleIds[0] || null;
       save();
-      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target) }); return true;
+      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, standalone) }); return true;
     }
     if (interaction.isStringSelectMenu() && interaction.customId === "molly_ticket_dash_format") {
       const cfg = cfgFor(interaction.guild.id); cfg.nameFormat = interaction.values[0]; save();
