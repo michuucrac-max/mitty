@@ -317,7 +317,8 @@ client.once(
         setRankupCallback(sendRankupMessage);
         startCommunityFeatures(readyClient);
         startEconomyEvents(readyClient);
-        startServerTools(readyClient);\n        await startEngagementTracking(readyClient);
+        startServerTools(readyClient);
+        await startEngagementTracking(readyClient);
 
         if (profileSyncInterval) clearInterval(profileSyncInterval);
         if (process.env.GITHUB_TOKEN) {
