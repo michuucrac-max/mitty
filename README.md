@@ -56,7 +56,7 @@ La lista de comandos puede variar según las funciones habilitadas y la versión
 
 ```bash
 git clone https://github.com/michuucrac-max/molly
-cd mitty
+cd molly
 ```
 
 ### 2. Instalá las dependencias
