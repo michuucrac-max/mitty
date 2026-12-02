@@ -232,7 +232,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       return [categorySelect,commandSelect,targetRow,row];
     }
     const roleTarget = ["welcome_role","goodbye_role","boost_role"].includes(target);
-    if (["welcome_embed","welcome_dm_embed","goodbye_embed","boost_embed"].includes(target)) {
+    if (["welcome_embed","welcome_dm_embed","goodbye_embed","boost_embed","apply","invites"].includes(target)) {
       const saved = getSavedEmbeds(guildId);
       const options = [{label:"Quitar embed guardado",value:"none",description:"Volver al mensaje o embed manual"}];
       options.push(...saved.slice(0,24).map(item=>({label:item.name.slice(0,100),value:item.id,description:(item.title||item.description||"Plantilla guardada").slice(0,100)})));
