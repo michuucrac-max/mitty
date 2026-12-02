@@ -372,6 +372,7 @@ client.on(
         if (!message.author.bot && message.guild) {
             try {
                 recordEngagement(message.guild.id, message.author.id, "message");
+                if (message.content.startsWith(getGuildPrefix(message.guild.id))) recordEngagement(message.guild.id, message.author.id, "command");
                 const xp = grantMessageXp(message);
                 if (xp?.leveledUp) {
                     await sendRankupMessage(message.guild, message.member || await message.guild.members.fetch(message.author.id), xp);
