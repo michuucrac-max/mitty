@@ -440,7 +440,7 @@ export async function handleGuildMemberAdd(member) {
     if (channel?.isTextBased()) await sendGuildEvent(channel,settings,"welcome","¡Bienvenido/a {member} a {server}!",member.guild,member,[member.id]);
   }
   if (["private","both"].includes(mode)) {
-    const replace=value=>fillEventText(value,member.guild,null,member,[member.id]);
+    const replace=value=>fillEventText(value,member.guild,null,member);
     const content=replace(settings.welcomeDmMessage||"¡Hola {member}! 🌷 Bienvenido/a a {server}. Nos alegra tenerte acá.").slice(0,1900);
     const title=settings.welcomeDmEmbedTitle||"",description=settings.welcomeDmEmbedDescription||"",image=settings.welcomeDmEmbedImage||"";
     const payload={content,allowedMentions:{users:[member.id]}};
