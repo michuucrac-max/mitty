@@ -491,7 +491,8 @@ client.on(
                 await interaction.reply({ content: "⚙️ Este comando está desactivado en este servidor. Un administrador puede activarlo desde /dashboard.", ephemeral: true });
                 return;
             }
-            if (interaction.isChatInputCommand() && interaction.guild) { try { recordEngagement(interaction.guild.id, interaction.user.id, "command"); } catch {} }\n            const engagementHandled = await handleEngagementInteraction(interaction);\n            if (engagementHandled) return;\n            const serverToolsHandled = await handleServerToolsSlash(interaction);
+            if (interaction.isChatInputCommand() && interaction.guild) { try { recordEngagement(interaction.guild.id, interaction.user.id, "command"); } catch {} }
+            const engagementHandled = await handleEngagementInteraction(interaction);\n            if (engagementHandled) return;\n            const serverToolsHandled = await handleServerToolsSlash(interaction);
             if (serverToolsHandled) return;
             const ticketsHandled = await handleTicketsInteraction(interaction);
             if (ticketsHandled) return;
