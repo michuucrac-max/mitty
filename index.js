@@ -227,7 +227,8 @@ const client = new Client({
 
         GatewayIntentBits.GuildMembers,
 
-        GatewayIntentBits.GuildMessages,\n        GatewayIntentBits.GuildInvites,
+        GatewayIntentBits.GuildMessages,
+        GatewayIntentBits.GuildInvites,
 
         GatewayIntentBits.GuildVoiceStates,
         GatewayIntentBits.GuildModeration,
