@@ -14,6 +14,7 @@ import {
 
 import express from "express";
 import { flushProfileToGitHub } from "./githubStorage.js";
+import { loadPrefixConfig, getGuildPrefix, handlePrefixCommand } from "./prefixConfig.js";
 import { handleSocialInteraction, detectUpdateDraft } from "./socialFeatures.js";
 import fs from "fs";
 import path from "path";
@@ -285,6 +286,7 @@ client.once(
         try {
 
             await initializeProfiles();
+            await loadPrefixConfig();
 
             console.log(
                 "[MOLLY] 💾 Perfiles inicializados correctamente."
@@ -368,7 +370,8 @@ client.on(
             } catch (error) { console.error("[MOLLY] Error otorgando XP:", error); }
         }
         if (!message.author.bot && message.guild) {
-            const prefixCommand = message.content.toLowerCase().startsWith("m;") ? message.content.slice(2).trim().split(/\s+/)[0] : "";
+            const activePrefix = getGuildPrefix(message.guild.id);
+            const prefixCommand = message.content.startsWith(activePrefix) ? message.content.slice(activePrefix.length).trim().split(/\s+/)[0]?.toLowerCase() : "";
             const previousAfk = ["afk","back","backafk","volver"].includes(prefixCommand) ? null : clearAfkStatus(message.guild.id, message.author.id);
             if (previousAfk) await message.reply("👋 ¡Bienvenido/a de vuelta! Tu estado AFK fue retirado.").catch(() => {});
             for (const user of message.mentions.users.values()) {
@@ -382,9 +385,10 @@ client.on(
         }
 
         // Economía: comandos propios, separados del sistema de lógica general.
-        if (!message.author.bot && message.guild && message.content.toLowerCase().startsWith("m;")) {
-            const economyContent = message.content.slice(2).trim().split(/\s+/);
+        if (!message.author.bot && message.guild && message.content.startsWith(getGuildPrefix(message.guild.id))) {
+            const economyContent = message.content.slice(getGuildPrefix(message.guild.id).length).trim().split(/\s+/);
             const economyCommand = (economyContent.shift() || "").toLowerCase();
+            if (["prefix","prefijo"].includes(economyCommand)) { await handlePrefixCommand(message, economyContent); return; }
             try { if (await handleEconomyPrefix(message, economyCommand, economyContent)) return; }
             catch (error) { console.error("[MOLLY] Error en economía con prefijo:", error); await message.reply("❌ No pude completar esa acción económica.").catch(() => {}); return; }
         }
@@ -392,25 +396,14 @@ client.on(
         // Ignorar otros bots para los comandos con prefijo.
         if (message.author.bot) return;
 
-        const PREFIX = "m;";
-
-        // Comprobar prefijo
-        if (
-            !message.content
-                .toLowerCase()
-                .startsWith(PREFIX)
-        ) {
-            return;
-        }
+        const PREFIX = getGuildPrefix(message.guild?.id);
+        if (!message.guild || !message.content.startsWith(PREFIX)) return;
 
         // =====================================================
         // ✂️ SEPARAR COMANDO Y ARGUMENTOS
         // =====================================================
 
-        const content =
-            message.content
-                .slice(PREFIX.length)
-                .trim();
+        const content = message.content.slice(PREFIX.length).trim();
 
         if (!content) return;
 
