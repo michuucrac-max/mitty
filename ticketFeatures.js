@@ -299,9 +299,14 @@ function ticketDashboardRows(guildId, target = "panel", standalone = false) {
   const rows = [];
   if (!standalone) rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_category").setPlaceholder("1 · Cambiar sección del dashboard")
     .addOptions([{label:"General",value:"general"},{label:"XP y rangos",value:"xp"},{label:"Comunidad",value:"community"},{label:"Seguridad y moderación",value:"security"},{label:"Herramientas",value:"tools"},{label:"Tickets",value:"tickets",default:true},{label:"Economía",value:"economy"},{label:"Comandos Slash · 1",value:"commands"},{label:"Comandos Slash · 2",value:"commands2"}])));
-  rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
-    .setCustomId(standalone ? "molly_ticket_prefix_target" : "molly_ticket_dash_target").setPlaceholder("Qué quieres configurar")
-    .addOptions(targets.map(x => ({ ...x, default: x.value === target }))))];
+  rows.push(
+    new ActionRowBuilder().addComponents(
+      new StringSelectMenuBuilder()
+        .setCustomId(standalone ? "molly_ticket_prefix_target" : "molly_ticket_dash_target")
+        .setPlaceholder("Qué quieres configurar")
+        .addOptions(targets.map(x => ({ ...x, default: x.value === target })))
+    )
+  );
   if (["panel","logs"].includes(target)) {
     rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder()
       .setCustomId("molly_ticket_dash_channel:" + target).setPlaceholder("3 · Selecciona un canal de texto").setChannelTypes(ChannelType.GuildText)));
