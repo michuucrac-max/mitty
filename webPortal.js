@@ -519,7 +519,81 @@ export function mountWebPortal(app, client) {
       return res.status(500).json({ error: "No se pudo guardar la configuración de bienvenida." });
     }
   });
-  app.get("/api/dashboard/:guildId/community", requireSession, async (req, res) => {\n    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);\n    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor ahora." });\n    res.setHeader("Cache-Control", "no-store, private");\n    return res.json(getWebGuildEventSettings(guild.id));\n  });\n\n  app.put("/api/dashboard/:guildId/community", requireSession, async (req, res) => {\n    if (!requireCsrf(req, res, req.mollySession)) return;\n    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);\n    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor ahora." });\n    if (!isDatabaseReady()) return res.status(503).json({ error: "No pudimos guardar los cambios. Intentá de nuevo en un momento." });\n    const body = req.body || {}, patch = {};\n    const channelKeys = ["welcomeChannelId", "goodbyeChannelId", "boostChannelId", "logChannelId"];\n    const roleKeys = ["welcomeRoleId", "goodbyeRoleId", "boostRoleId"];\n    for (const key of channelKeys) {\n      if (body[key] === undefined) continue;\n      const id = String(body[key] || "");\n      if (id) { if (!snowflake(id)) return res.status(400).json({ error: "Revisá el canal seleccionado." }); const ch = await guild.channels.fetch(id).catch(() => null); if (!ch?.isTextBased() || ch.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Elegí un canal de texto de este servidor." }); }\n      patch[key] = id;\n    }\n    for (const key of roleKeys) {\n      if (body[key] === undefined) continue;\n      const id = String(body[key] || "");\n      if (id && (!snowflake(id) || !await guild.roles.fetch(id).catch(() => null))) return res.status(400).json({ error: "Uno de los roles seleccionados no pertenece a este servidor." });\n      patch[key] = id;\n    }\n    if (body.welcomeMode !== undefined) { if (!["public", "private", "both"].includes(body.welcomeMode)) return res.status(400).json({ error: "Elegí una modalidad de bienvenida válida." }); patch.welcomeMode = body.welcomeMode; }\n    const textKeys = ["welcomeMessage","welcomeDmMessage","welcomeEmbedTitle","welcomeEmbedDescription","welcomeDmEmbedTitle","welcomeDmEmbedDescription","goodbyeMessage","goodbyeEmbedTitle","goodbyeEmbedDescription","boostMessage","boostEmbedTitle","boostEmbedDescription"];\n    for (const key of textKeys) if (body[key] !== undefined) patch[key] = safeText(body[key], key.toLowerCase().includes("description") ? 4096 : key.toLowerCase().includes("title") ? 256 : 1800);\n    const imageKeys = ["welcomeEmbedImage","welcomeDmEmbedImage","goodbyeEmbedImage","boostEmbedImage"];\n    for (const key of imageKeys) if (body[key] !== undefined) { const value = safeText(body[key], 1000); if (value && !validHttps(value)) return res.status(400).json({ error: "Las imágenes deben tener un enlace HTTPS." }); patch[key] = value; }\n    const colorKeys = ["welcomeEmbedColor","welcomeDmEmbedColor","goodbyeEmbedColor","boostEmbedColor"];\n    for (const key of colorKeys) if (body[key] !== undefined) { const value = String(body[key]).replace(/^#/, ""); if (!/^[0-9a-fA-F]{6}$/.test(value)) return res.status(400).json({ error: "Revisá el color del embed." }); patch[key] = value; }\n    const templateKeys = ["welcomeEmbedTemplateId","welcomeDmEmbedTemplateId","goodbyeEmbedTemplateId","boostEmbedTemplateId"];\n    for (const key of templateKeys) if (body[key] !== undefined) { const value = String(body[key] || ""); if (value && !getSavedEmbeds(guild.id).some(item => item.id === value)) return res.status(400).json({ error: "No encontramos una de las plantillas seleccionadas." }); patch[key] = value; }\n    try { const settings = await updateWebGuildEventSettings(guild.id, patch); return res.json({ ok: true, settings }); }\n    catch (error) { console.error("[MOLLY][DASHBOARD][COMMUNITY][ERROR]", { guildId: guild.id, message: error.message }); return res.status(500).json({ error: "Oops, no pudimos guardar esos cambios. Intentá de nuevo." }); }\n  });\n\n  app.get("/api/servers/:guildId/bump-status", requireSession, async (req, res) => {\n    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);\n    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor ahora." });\n    const directory = await loadDirectory();\n    const item = directory.servers[guild.id];\n    const lastBumpAt = Number(item?.lastBumpAt) || 0;\n    const remainingMs = lastBumpAt ? Math.max(0, BUMP_COOLDOWN - (Date.now() - lastBumpAt)) : 0;\n    return res.json({ registered: Boolean(item?.verifiedAt), bumpCount: Number(item?.bumpCount) || 0, lastBumpAt: lastBumpAt || null, remainingMs, nextBumpAt: lastBumpAt ? lastBumpAt + BUMP_COOLDOWN : null });\n  });\n  app.get("/api/servers", async (_req, res) => {
+  app.get("/api/dashboard/:guildId/community", requireSession, async (req, res) => {
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor ahora." });
+    res.setHeader("Cache-Control", "no-store, private");
+    return res.json(getWebGuildEventSettings(guild.id));
+  });
+
+  app.put("/api/dashboard/:guildId/community", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor ahora." });
+    if (!isDatabaseReady()) return res.status(503).json({ error: "No pudimos guardar los cambios. Intentá de nuevo en un momento." });
+    const body = req.body || {}, patch = {};
+    const channelKeys = ["welcomeChannelId", "goodbyeChannelId", "boostChannelId", "logChannelId"];
+    const roleKeys = ["welcomeRoleId", "goodbyeRoleId", "boostRoleId"];
+    for (const key of channelKeys) {
+      if (body[key] === undefined) continue;
+      const id = String(body[key] || "");
+      if (id) {
+        if (!snowflake(id)) return res.status(400).json({ error: "Revisá el canal seleccionado." });
+        const ch = await guild.channels.fetch(id).catch(() => null);
+        if (!ch?.isTextBased() || ch.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Elegí un canal de texto de este servidor." });
+      }
+      patch[key] = id;
+    }
+    for (const key of roleKeys) {
+      if (body[key] === undefined) continue;
+      const id = String(body[key] || "");
+      if (id && (!snowflake(id) || !await guild.roles.fetch(id).catch(() => null))) return res.status(400).json({ error: "Uno de los roles seleccionados no pertenece a este servidor." });
+      patch[key] = id;
+    }
+    if (body.welcomeMode !== undefined) {
+      if (!["public", "private", "both"].includes(body.welcomeMode)) return res.status(400).json({ error: "Elegí una modalidad de bienvenida válida." });
+      patch.welcomeMode = body.welcomeMode;
+    }
+    const textKeys = ["welcomeMessage","welcomeDmMessage","welcomeEmbedTitle","welcomeEmbedDescription","welcomeDmEmbedTitle","welcomeDmEmbedDescription","goodbyeMessage","goodbyeEmbedTitle","goodbyeEmbedDescription","boostMessage","boostEmbedTitle","boostEmbedDescription"];
+    for (const key of textKeys) if (body[key] !== undefined) patch[key] = safeText(body[key], key.toLowerCase().includes("description") ? 4096 : key.toLowerCase().includes("title") ? 256 : 1800);
+    const imageKeys = ["welcomeEmbedImage","welcomeDmEmbedImage","goodbyeEmbedImage","boostEmbedImage"];
+    for (const key of imageKeys) if (body[key] !== undefined) {
+      const value = safeText(body[key], 1000);
+      if (value && !validHttps(value)) return res.status(400).json({ error: "Las imágenes deben tener un enlace HTTPS." });
+      patch[key] = value;
+    }
+    const colorKeys = ["welcomeEmbedColor","welcomeDmEmbedColor","goodbyeEmbedColor","boostEmbedColor"];
+    for (const key of colorKeys) if (body[key] !== undefined) {
+      const value = String(body[key]).replace(/^#/, "");
+      if (!/^[0-9a-fA-F]{6}$/.test(value)) return res.status(400).json({ error: "Revisá el color del embed." });
+      patch[key] = value;
+    }
+    const templateKeys = ["welcomeEmbedTemplateId","welcomeDmEmbedTemplateId","goodbyeEmbedTemplateId","boostEmbedTemplateId"];
+    for (const key of templateKeys) if (body[key] !== undefined) {
+      const value = String(body[key] || "");
+      if (value && !getSavedEmbeds(guild.id).some(item => item.id === value)) return res.status(400).json({ error: "No encontramos una de las plantillas seleccionadas." });
+      patch[key] = value;
+    }
+    try {
+      const settings = await updateWebGuildEventSettings(guild.id, patch);
+      return res.json({ ok: true, settings });
+    } catch (error) {
+      console.error("[MOLLY][DASHBOARD][COMMUNITY][ERROR]", { guildId: guild.id, message: error.message });
+      return res.status(500).json({ error: "Oops, no pudimos guardar esos cambios. Intentá de nuevo." });
+    }
+  });
+
+  app.get("/api/servers/:guildId/bump-status", requireSession, async (req, res) => {
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor ahora." });
+    const directory = await loadDirectory();
+    const item = directory.servers[guild.id];
+    const lastBumpAt = Number(item?.lastBumpAt) || 0;
+    const remainingMs = lastBumpAt ? Math.max(0, BUMP_COOLDOWN - (Date.now() - lastBumpAt)) : 0;
+    return res.json({ registered: Boolean(item?.verifiedAt), bumpCount: Number(item?.bumpCount) || 0, lastBumpAt: lastBumpAt || null, remainingMs, nextBumpAt: lastBumpAt ? lastBumpAt + BUMP_COOLDOWN : null });
+  });
+
+  app.get("/api/servers", async (_req, res) => {
     const directory = await loadDirectory();
     const servers = Object.values(directory.servers).filter(item => item.verifiedAt && client.guilds.cache.has(item.guildId)).map(item => {
       const guild = client.guilds.cache.get(item.guildId);
