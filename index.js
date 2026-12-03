@@ -366,7 +366,7 @@ client.once(
 
         startStatusRotation(readyClient);
 
-        detectUpdateDraft();
+        await detectUpdateDraft();
         await registerDashboard(readyClient);
         setRankupCallback(sendRankupMessage);
         startCommunityFeatures(readyClient);
