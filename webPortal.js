@@ -255,20 +255,26 @@ export function mountWebPortal(app, client) {
     try {
       const allowed = [...new Set(req.mollySession.managedGuildIds || [])];
       const guilds = [];
+      console.info("[MOLLY][DASHBOARD][GUILDS] Solicitud", { userId: req.mollySession.user?.id, allowedCount: allowed.length, botReady: client.isReady(), cachedGuilds: client.guilds.cache.size });
       for (const guildId of allowed) {
         let guild = client.guilds.cache.get(guildId);
-        if (!guild) guild = await client.guilds.fetch(guildId).catch(() => null);
+        if (!guild) {
+          try { guild = await client.guilds.fetch(guildId); }
+          catch (fetchError) {
+            console.warn("[MOLLY][DASHBOARD][GUILDS] Molly no pudo obtener un servidor", { guildId, code: fetchError.code || null, message: fetchError.message });
+            continue;
+          }
+        }
         if (!guild) continue;
-        // Discord OAuth's /users/@me/guilds response already verified the user's
-        // Administrator/Manage Guild permission; avoid a second member lookup
-        // that can fail when the bot lacks the privileged GuildMembers intent.
+        // OAuth already verified the user's Administrator/Manage Guild permission.
         guilds.push({ id: guild.id, name: guild.name, icon: guild.iconURL({ size: 96 }), memberCount: guild.memberCount });
       }
+      console.info("[MOLLY][DASHBOARD][GUILDS] Resultado", { userId: req.mollySession.user?.id, returnedCount: guilds.length, allowedCount: allowed.length });
       res.setHeader("Cache-Control", "no-store, private");
       res.json({ guilds });
     } catch (error) {
-      console.error("[MOLLY][WEB] Error cargando servidores del dashboard:", error.message);
-      res.status(500).json({ error: "No se pudieron cargar tus servidores. Revisá que Molly esté conectada y volvé a intentarlo." });
+      console.error("[MOLLY][DASHBOARD][GUILDS][ERROR]", { name: error.name, message: error.message, stack: error.stack, userId: req.mollySession?.user?.id });
+      res.status(500).json({ error: "No se pudieron cargar tus servidores. Revisá los registros de Molly en Render." });
     }
   });
 
