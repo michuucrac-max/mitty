@@ -76,5 +76,9 @@
         "Se actualizó la interfaz del dashboard y la caché de estilos."
       ]
     }
-  ]
+  ],
+  "0.31.0": {
+    "title": "Dashboard renovado y conexión de Discord corregida",
+    "description": "• Sincronizá Discord nuevamente para actualizar los servidores y permisos disponibles, incluidos los servidores creados después del último inicio de sesión.\n• Se reforzó el cierre de sesión y la limpieza de la cookie de acceso.\n• Se corrigió un identificador duplicado en el editor de mensajes de comunidad.\n• El registro de Molly Servers ahora se abre desde un único lugar del dashboard.\n• Se actualizaron los recursos visuales del dashboard."
+  }
 }
