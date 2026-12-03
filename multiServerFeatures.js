@@ -297,7 +297,8 @@ export async function handleMultiServerMessage(message) {
     content: clip(rule.response, 1800),
     allowedMentions: { parse: [] }
   }).catch(error => console.error("[MOLLY] No se pudo enviar una respuesta automática:", error.message));
-  return true;
+  // Continue the normal message pipeline so XP, AFK and other modules still run.
+  return false;
 }
 
 // =============================================================
