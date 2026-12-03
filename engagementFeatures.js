@@ -88,13 +88,16 @@ function editorPayload(app,guildId){
  return {embeds:[em("📝 "+at(guildId,"editor")+" · Molly","**"+safe(app.title,180)+"**\n"+safe(app.description,900)+"\n\n**Preguntas ("+app.questions.length+"):**\n"+preview+more+"\n\nPodés agregar todas las preguntas que necesites. Se enviarán por privado, una por una.")],components:rows};
 }
 function questionPayload(app,guildId,session,index){
- return {embeds:[em("📝 "+safe(app.title,180),"**"+at(guildId,"question")+" "+(index+1)+" "+at(guildId,"of")+" "+app.questions.length+"**\n\n"+app.questions[index]+"\n\n"+at(guildId,"answerPrompt"))],components:[new ActionRowBuilder().addComponents(
+ const questions=session.questions||app.questions;
+ return {embeds:[em("📝 "+safe(app.title,180),"**"+at(guildId,"question")+" "+(index+1)+" "+at(guildId,"of")+" "+questions.length+"**\n\n"+questions[index]+"\n\n"+at(guildId,"answerPrompt"))],components:[new ActionRowBuilder().addComponents(
   new ButtonBuilder().setCustomId("molly_apply_answer:"+guildId+":"+index+":"+session.id).setLabel(at(guildId,"answer")).setStyle(ButtonStyle.Primary),
   new ButtonBuilder().setCustomId("molly_apply_cancel:"+guildId).setLabel(at(guildId,"cancel")).setStyle(ButtonStyle.Danger)
  )]};
 }
 async function sendNextApplicationQuestion(user,app,guildId,session){
  const index=session.answers.length;
+ const questions=session.questions||app.questions;
+ if(index>=questions.length)throw new Error("No quedan preguntas en esta sesión");
  const sent=await user.send(questionPayload(app,guildId,session,index));
  session.lastMessageId=sent.id;save();return sent;
 }
@@ -142,7 +145,7 @@ export async function handleEngagementInteraction(i){
   if(app.submissions.some(x=>x.userId===i.user.id&&x.status==="pending")||app.sessions[i.user.id]){
    await i.reply({content:at(guildId,"already"),ephemeral:true});return true;
   }
-  const session={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),answers:[],startedAt:Date.now()};
+  const session={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),answers:[],questions:[...app.questions],startedAt:Date.now()};
   try{
    await i.deferReply({ephemeral:true});
    await i.user.send({embeds:[em("📝 "+safe(app.title,180),safe(app.description,900)+"\n\nEl formulario tiene **"+app.questions.length+" preguntas**. Te las voy a enviar una por una.")]});
@@ -158,11 +161,11 @@ export async function handleEngagementInteraction(i){
  }
  if(i.isButton()&&i.customId.startsWith("molly_apply_answer:")){
   const [,guildId,rawIndex,sessionId]=i.customId.split(":"),d=guildData(guildId),app=d.application,session=app.sessions[i.user.id],index=Number(rawIndex);
-  if(!session||session.id!==sessionId||session.answers.length!==index||!app.questions[index]){
+  if(!session||session.id!==sessionId||session.answers.length!==index||!(session.questions||app.questions)[index]){
    await i.reply({content:"Esta pregunta ya no está activa. Volvé a iniciar el formulario desde el servidor."});return true;
   }
   const modal=new ModalBuilder().setCustomId("molly_apply_answer_modal:"+guildId+":"+index+":"+sessionId).setTitle("Pregunta "+(index+1));
-  modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("answer").setLabel(safe(app.questions[index],45)).setStyle(TextInputStyle.Paragraph).setMaxLength(4000).setRequired(true)));
+  modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("answer").setLabel(safe((session.questions||app.questions)[index],45)).setStyle(TextInputStyle.Paragraph).setMaxLength(4000).setRequired(true)));
   await i.showModal(modal);return true;
  }
  if(i.isModalSubmit()&&i.customId.startsWith("molly_apply_answer_modal:")){
@@ -173,11 +176,11 @@ export async function handleEngagementInteraction(i){
   const answer=i.fields.getTextInputValue("answer").trim();
   if(!answer){await i.reply({content:"La respuesta no puede estar vacía."});return true;}
   session.answers.push(answer);save();
-  if(session.answers.length<app.questions.length){
+  if(session.answers.length<(session.questions||app.questions).length){
    await i.reply({content:at(guildId,"saved")});
    try{await sendNextApplicationQuestion(i.user,app,guildId,session);}catch(error){console.error("[MOLLY] No pude enviar la siguiente pregunta:",error);}
   }else{
-   app.submissions.push({id:Date.now().toString(36)+i.user.id.slice(-5),userId:i.user.id,username:i.user.username,answers:[...session.answers],questions:[...app.questions],status:"pending",createdAt:Date.now()});
+   app.submissions.push({id:Date.now().toString(36)+i.user.id.slice(-5),userId:i.user.id,username:i.user.username,answers:[...session.answers],questions:[...(session.questions||app.questions)],status:"pending",createdAt:Date.now()});
    delete app.sessions[i.user.id];save();
    await i.reply({content:at(guildId,"done")});
    const channel=app.channelId?await i.client.channels.fetch(app.channelId).catch(()=>null):null;
