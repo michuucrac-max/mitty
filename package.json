@@ -17,7 +17,8 @@
     "node-fetch": "^3.3.2",
     "openai": "^4.23.1",
     "axios": "^1.6.8",
-    "@discordjs/voice": "^0.17.0"
+    "@discordjs/voice": "^0.17.0",
+    "pg": "^8.16.3"
   },
   "devDependencies": {
     "nodemon": "^3.0.2"
