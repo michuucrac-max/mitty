@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { economySlashCommands } from "./economyFeatures.js";
 import { socialSlashCommands } from "./socialFeatures.js";
 import path from "node:path";
+import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { randomInt } from "node:crypto";
 import { setGuildLevel } from "./logic.js";
 import { getSavedEmbeds, getSavedEmbed } from "./embedStorage.js";
@@ -43,7 +44,15 @@ const DEFAULT_STATE = {
   lastActivityAt: null, lastActivityChannelId: null, revivalSentForActivityAt: null,
   lastBumpAt: null, lastBumpChannelId: null, bumpReminderSentFor: null
 };
-let config = readJson(CONFIG_PATH, DEFAULT_CONFIG);
+function readJson(file, fallback) {
+  try { return { ...fallback, ...JSON.parse(fs.readFileSync(file, "utf8")) }; }
+  catch { return structuredClone(fallback); }
+}
+async function loadCommunityDocument(key, file, fallback) {
+  const stored = isDatabaseReady() ? await getStoredJson(key, null) : null;
+  return stored && typeof stored === "object" ? { ...structuredClone(fallback), ...stored } : readJson(file, fallback);
+}
+let config = await loadCommunityDocument("community-config.json", CONFIG_PATH, DEFAULT_CONFIG);
 config.chatRevival ||= {}; config.chatRevival.channelIds ||= {};
 config.autoReactions ||= {};
 config.verification ||= {};
@@ -56,27 +65,33 @@ config.giveaways ||= {};
 const verificationChallenges = new Map();
 const spamWindows = new Map();
 
-let state = readJson(STATE_PATH, DEFAULT_STATE);
+let state = await loadCommunityDocument("community-state.json", STATE_PATH, DEFAULT_STATE);
 let revivalInterval;
-
-function readJson(file, fallback) {
-  try { return { ...fallback, ...JSON.parse(fs.readFileSync(file, "utf8")) }; }
-  catch { return structuredClone(fallback); }
+const pendingCommunityWrites = new Map();
+export async function flushCommunityStorage() {
+  await Promise.all([...pendingCommunityWrites.values()]);
 }
-function atomicJsonWrite(file, data) {
+function atomicJsonWrite(file, data, key) {
   const temp = file + ".tmp";
   const backup = file + ".bak";
   try {
     fs.writeFileSync(temp, JSON.stringify(data, null, 2), "utf8");
     if (fs.existsSync(file) && (!fs.existsSync(backup) || Date.now() - fs.statSync(backup).mtimeMs > 86400000)) fs.copyFileSync(file, backup);
     fs.renameSync(temp, file);
+    if (isDatabaseReady()) {
+      const snapshot = structuredClone(data);
+      const previous = pendingCommunityWrites.get(key) || Promise.resolve();
+      const next = previous.catch(() => {}).then(() => setStoredJson(key, snapshot));
+      pendingCommunityWrites.set(key, next);
+      next.catch(error => console.error("[MOLLY][DB] Error guardando " + key + ":", error.message));
+    }
   } catch (error) {
     try { if (fs.existsSync(temp)) fs.unlinkSync(temp); } catch {}
     console.error("[MOLLY] Error guardando base de datos:", error);
   }
 }
-function saveConfig() { atomicJsonWrite(CONFIG_PATH, config); }
-function saveState() { atomicJsonWrite(STATE_PATH, state); }
+function saveConfig() { atomicJsonWrite(CONFIG_PATH, config, "community-config.json"); }
+function saveState() { atomicJsonWrite(STATE_PATH, state, "community-state.json"); }
 // Legacy IDs are used only to preserve old configuration migrations. Message
 // handling is no longer restricted to an allowlist: every connected guild works.
 function configuredGuildIds() {
