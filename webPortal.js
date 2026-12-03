@@ -234,12 +234,14 @@ export function mountWebPortal(app, client) {
     recent.push(now); socialUpdateRate.set(userId, recent);
     let sent = 0, failed = 0;
     const recipients = [...new Set(update.followers)].filter(id => id !== userId);
+    const publicBaseUrl = String(process.env.PUBLIC_BASE_URL || "").replace(/\/+$/, "");
     for (let i = 0; i < recipients.length; i += 5) {
       const batch = recipients.slice(i, i + 5);
       const results = await Promise.all(batch.map(async id => {
         try {
           const follower = await client.users.fetch(id);
-          await follower.send({ content: "💌 **Nueva actualización de " + safeText(req.mollySession.user.globalName || req.mollySession.user.username, 80) + "**\n\n" + update.text + "\n\nVer perfil: " + (process.env.PUBLIC_BASE_URL || "") + "/profile/" + userId, allowedMentions: { parse: [] } });
+          const message = "💌 **Nueva actualización de " + safeText(req.mollySession.user.globalName || req.mollySession.user.username, 80) + "**\n\n" + update.text + (publicBaseUrl ? "\n\nVer perfil: " + publicBaseUrl + "/profile/" + userId : "");
+          await follower.send({ content: message, allowedMentions: { parse: [] } });
           return true;
         } catch { return false; }
       }));
