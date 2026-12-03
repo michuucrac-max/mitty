@@ -295,11 +295,11 @@ export function engagementDashboardRows(guildId,target){
  const d=guildData(guildId),app=d.application,inv=d.invites;
  if(target==="apply")return [
   new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_engage_dash_apply_channel").setPlaceholder("Selecciona el canal de postulaciones").setChannelTypes(ChannelType.GuildText)),
-  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_engage_dash_apply_edit").setLabel("Editar cuestionario").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("molly_engage_dash_apply_publish").setLabel("Publicar panel").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("molly_engage_dash_apply_review").setLabel("Revisar respuestas").setStyle(ButtonStyle.Secondary))
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_engage_dash_apply_edit").setLabel("✏️ Editar formulario").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("molly_engage_dash_apply_publish").setLabel("📢 Publicar formulario").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("molly_engage_dash_apply_review").setLabel("📨 Revisar respuestas").setStyle(ButtonStyle.Secondary))
  ];
  if(target==="invites")return [
   new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_engage_dash_invites_channel").setPlaceholder("Selecciona el canal de invitaciones").setChannelTypes(ChannelType.GuildText)),
-  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_engage_dash_invites_edit").setLabel("Editar mensajes").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("molly_engage_dash_invites_toggle").setLabel(inv.enabled?"Desactivar":"Activar").setStyle(inv.enabled?ButtonStyle.Danger:ButtonStyle.Success))
+  new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_engage_dash_invites_edit").setLabel("✏️ Editar mensajes").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("molly_engage_dash_invites_toggle").setLabel(inv.enabled?"🔕 Desactivar":"🔔 Activar").setStyle(inv.enabled?ButtonStyle.Danger:ButtonStyle.Success))
  ];
  return [];
 }
@@ -313,15 +313,7 @@ export async function handleEngagementDashboardInteraction(i){
   save();await i.reply({content:"✅ Canal guardado.",ephemeral:true});return true;
  }
  if(i.isButton()&&i.customId==="molly_engage_dash_apply_edit"){
-  const a=d.application,m=new ModalBuilder().setCustomId("molly_engage_dash_apply_modal").setTitle("Editar cuestionario");
-  m.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("title").setLabel("Título").setStyle(TextInputStyle.Short).setMaxLength(180).setRequired(true).setValue(safe(a.title,180))),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("description").setLabel("Descripción").setStyle(TextInputStyle.Paragraph).setMaxLength(900).setRequired(false).setValue(safe(a.description,900))),new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("questions").setLabel("Preguntas (una por línea, máximo cinco)").setStyle(TextInputStyle.Paragraph).setMaxLength(900).setRequired(true).setValue(a.questions.join("\n"))));
-  await i.showModal(m);return true;
- }
- if(i.isModalSubmit()&&i.customId==="molly_engage_dash_apply_modal"){
-  const a=d.application,questions=i.fields.getTextInputValue("questions").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5);
-  if(!questions.length){await i.reply({content:"Agrega al menos una pregunta.",ephemeral:true});return true;}
-  a.title=i.fields.getTextInputValue("title").trim();a.description=i.fields.getTextInputValue("description").trim()||"Responde con sinceridad.";a.questions=questions;a.enabled=true;save();
-  await i.reply({content:"✅ Cuestionario actualizado desde el dashboard.",ephemeral:true});return true;
+  await i.reply({...editorPayload(d.application,i.guild.id),ephemeral:true});return true;
  }
  if(i.isButton()&&i.customId==="molly_engage_dash_apply_publish"){await publishApplication(i,d);return true;}
  if(i.isButton()&&i.customId==="molly_engage_dash_apply_review"){await showReview(i,d.application);return true;}
