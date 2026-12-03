@@ -237,9 +237,10 @@ Los datos sociales se guardan en `social-profiles.json`. Conservá este archivo 
 ## Novedades y borradores automáticos
 
 - Cuando Molly inicia con una versión nueva de `package.json`, crea automáticamente un borrador en `updates-state.json`.
-- El texto público de cada versión se prepara en `release-notes.json`; el comando de publicación no pide redactar un mensaje.
+- El texto público de cada versión se prepara en `release-notes.json`, con resumen y lista de cambios; si las notas se agregan después de crear el borrador, Molly actualiza el borrador pendiente sin duplicarlo.
+- `/updates preview` muestra el borrador completo de forma privada antes de publicarlo.
 - `/updates subscribe` y `/updates unsubscribe` permiten activar o desactivar los avisos por mensaje privado.
-- `/updates publish` publica el borrador pendiente y está restringido a los IDs autorizados en el código.
+- `/updates publish` publica el borrador detallado a las personas suscritas y está restringido a los IDs autorizados en el código.
 
 **Privacidad y anti-spam:** los avisos privados se envían únicamente a quienes se suscribieron. No se hacen envíos masivos no solicitados a todos los miembros de todos los servidores. Los borradores no incluyen tokens, datos de configuración privada ni información sensible.
 
