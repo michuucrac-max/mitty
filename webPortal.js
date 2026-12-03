@@ -8,7 +8,7 @@ import { getTicketDashboardSettings, updateTicketDashboardSettings, publishTicke
 const SESSION_KEY = "molly-web-sessions.json";
 const DIRECTORY_KEY = "molly-server-directory.json";
 const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;
-const BUMP_COOLDOWN = 2 * 60 * 60 * 1000;
+const BUMP_COOLDOWN = 60 * 60 * 1000;
 let sessionCache = null;
 let directoryCache = null;
 let sessionWrite = Promise.resolve();
@@ -94,12 +94,12 @@ function requireCsrf(req, res, session) {
 async function requireSession(req, res, next) {
   try {
     const session = await getSession(req);
-    if (!session) return res.status(401).json({ error: "Iniciá sesión con Discord para continuar." });
+    if (!session) return res.status(401).json({ error: "Tu sesión terminó. Volvé a conectar Discord para continuar." });
     req.mollySession = session;
     next();
   } catch (error) {
     console.error("[MOLLY][SESSION][ERROR]", { path: req.path, message: error.message, databaseReady: isDatabaseReady() });
-    res.status(503).json({ error: "No se pudo verificar la sesión. Revisá los registros de Molly en Render." });
+    res.status(503).json({ error: "Oops, parece que hubo un pequeño problema. Intentá de nuevo en unos segundos." });
   }
 }
 function publicUser(user) {
@@ -139,6 +139,7 @@ export function mountWebPortal(app, client) {
     res.sendFile("dashboard.html", { root: "public" });
   });
   app.get("/help", (_req, res) => res.sendFile("help.html", { root: "public" }));
+  app.get("/terms", (_req, res) => res.sendFile("terms.html", { root: "public" }));
   app.get("/donate", (_req, res) => res.sendFile("donate.html", { root: "public" }));
   app.get("/servers", (_req, res) => res.sendFile("servers.html", { root: "public" }));
   const clientId = process.env.DISCORD_CLIENT_ID;
@@ -309,7 +310,7 @@ export function mountWebPortal(app, client) {
         guilds.push({
           id: guildId,
           name: String(guild?.name || item.name || "Servidor sin nombre"),
-          icon,
+          icon: icon || "https://cdn.discordapp.com/embed/avatars/" + (Number(guildId.slice(-1)) % 6) + ".png",
           memberCount: Number.isFinite(guild?.memberCount) ? guild.memberCount : 0,
           installed: Boolean(guild),
           inviteUrl
@@ -518,12 +519,12 @@ export function mountWebPortal(app, client) {
       return res.status(500).json({ error: "No se pudo guardar la configuración de bienvenida." });
     }
   });
-  app.get("/api/servers", async (_req, res) => {
+  app.get("/api/dashboard/:guildId/community", requireSession, async (req, res) => {\n    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);\n    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor ahora." });\n    res.setHeader("Cache-Control", "no-store, private");\n    return res.json(getWebGuildEventSettings(guild.id));\n  });\n\n  app.put("/api/dashboard/:guildId/community", requireSession, async (req, res) => {\n    if (!requireCsrf(req, res, req.mollySession)) return;\n    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);\n    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor ahora." });\n    if (!isDatabaseReady()) return res.status(503).json({ error: "No pudimos guardar los cambios. Intentá de nuevo en un momento." });\n    const body = req.body || {}, patch = {};\n    const channelKeys = ["welcomeChannelId", "goodbyeChannelId", "boostChannelId", "logChannelId"];\n    const roleKeys = ["welcomeRoleId", "goodbyeRoleId", "boostRoleId"];\n    for (const key of channelKeys) {\n      if (body[key] === undefined) continue;\n      const id = String(body[key] || "");\n      if (id) { if (!snowflake(id)) return res.status(400).json({ error: "Revisá el canal seleccionado." }); const ch = await guild.channels.fetch(id).catch(() => null); if (!ch?.isTextBased() || ch.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Elegí un canal de texto de este servidor." }); }\n      patch[key] = id;\n    }\n    for (const key of roleKeys) {\n      if (body[key] === undefined) continue;\n      const id = String(body[key] || "");\n      if (id && (!snowflake(id) || !await guild.roles.fetch(id).catch(() => null))) return res.status(400).json({ error: "Uno de los roles seleccionados no pertenece a este servidor." });\n      patch[key] = id;\n    }\n    if (body.welcomeMode !== undefined) { if (!["public", "private", "both"].includes(body.welcomeMode)) return res.status(400).json({ error: "Elegí una modalidad de bienvenida válida." }); patch.welcomeMode = body.welcomeMode; }\n    const textKeys = ["welcomeMessage","welcomeDmMessage","welcomeEmbedTitle","welcomeEmbedDescription","welcomeDmEmbedTitle","welcomeDmEmbedDescription","goodbyeMessage","goodbyeEmbedTitle","goodbyeEmbedDescription","boostMessage","boostEmbedTitle","boostEmbedDescription"];\n    for (const key of textKeys) if (body[key] !== undefined) patch[key] = safeText(body[key], key.toLowerCase().includes("description") ? 4096 : key.toLowerCase().includes("title") ? 256 : 1800);\n    const imageKeys = ["welcomeEmbedImage","welcomeDmEmbedImage","goodbyeEmbedImage","boostEmbedImage"];\n    for (const key of imageKeys) if (body[key] !== undefined) { const value = safeText(body[key], 1000); if (value && !validHttps(value)) return res.status(400).json({ error: "Las imágenes deben tener un enlace HTTPS." }); patch[key] = value; }\n    const colorKeys = ["welcomeEmbedColor","welcomeDmEmbedColor","goodbyeEmbedColor","boostEmbedColor"];\n    for (const key of colorKeys) if (body[key] !== undefined) { const value = String(body[key]).replace(/^#/, ""); if (!/^[0-9a-fA-F]{6}$/.test(value)) return res.status(400).json({ error: "Revisá el color del embed." }); patch[key] = value; }\n    const templateKeys = ["welcomeEmbedTemplateId","welcomeDmEmbedTemplateId","goodbyeEmbedTemplateId","boostEmbedTemplateId"];\n    for (const key of templateKeys) if (body[key] !== undefined) { const value = String(body[key] || ""); if (value && !getSavedEmbeds(guild.id).some(item => item.id === value)) return res.status(400).json({ error: "No encontramos una de las plantillas seleccionadas." }); patch[key] = value; }\n    try { const settings = await updateWebGuildEventSettings(guild.id, patch); return res.json({ ok: true, settings }); }\n    catch (error) { console.error("[MOLLY][DASHBOARD][COMMUNITY][ERROR]", { guildId: guild.id, message: error.message }); return res.status(500).json({ error: "Oops, no pudimos guardar esos cambios. Intentá de nuevo." }); }\n  });\n\n  app.get("/api/servers/:guildId/bump-status", requireSession, async (req, res) => {\n    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);\n    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor ahora." });\n    const directory = await loadDirectory();\n    const item = directory.servers[guild.id];\n    const lastBumpAt = Number(item?.lastBumpAt) || 0;\n    const remainingMs = lastBumpAt ? Math.max(0, BUMP_COOLDOWN - (Date.now() - lastBumpAt)) : 0;\n    return res.json({ registered: Boolean(item?.verifiedAt), bumpCount: Number(item?.bumpCount) || 0, lastBumpAt: lastBumpAt || null, remainingMs, nextBumpAt: lastBumpAt ? lastBumpAt + BUMP_COOLDOWN : null });\n  });\n  app.get("/api/servers", async (_req, res) => {
     const directory = await loadDirectory();
     const servers = Object.values(directory.servers).filter(item => item.verifiedAt && client.guilds.cache.has(item.guildId)).map(item => {
       const guild = client.guilds.cache.get(item.guildId);
       return {
-        id: guild.id, name: guild.name, icon: guild.iconURL({ size: 128 }),
+        id: guild.id, name: guild.name, icon: guild.iconURL({ size: 128 }) || "https://cdn.discordapp.com/embed/avatars/" + (Number(guild.id.slice(-1)) % 6) + ".png",
         memberCount: guild.memberCount, description: item.description,
         invite: item.invite, tags: item.tags, website: item.website,
         banner: item.banner, bumpCount: item.bumpCount || 0, lastBumpAt: item.lastBumpAt || null
