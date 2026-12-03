@@ -29,6 +29,7 @@ const LEGACY_JSON_FILES = [
     "community-state.json",
     "tickets-state.json",
     "community-engagement.json",
+    "saved-embeds.json",
     "prefix-config.json",
     "status.json",
     "embed-templates.json"
