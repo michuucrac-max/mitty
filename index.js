@@ -15,7 +15,7 @@ import {
 
 import express from "express";
 import { mountWebPortal, recordServerBump } from "./webPortal.js";
-import { startSpotifyPresence, getSpotifyCurrentTrack } from "./spotify.js";
+import { startSpotifyPresence, getSpotifyCurrentTrack, getSpotifyConnectionStatus } from "./spotify.js";
 import { flushProfileToGitHub } from "./githubStorage.js";
 import { closeDatabase } from "./database.js";
 import { flushSocialStorage } from "./socialFeatures.js";
@@ -291,6 +291,19 @@ mountWebPortal(app, client);
 app.get("/api/public-status", (_req, res) => {
     const online = client.isReady() && isDatabaseReady();
     res.status(online ? 200 : 503).json({ name: "Molly", status: online ? "online" : "starting" });
+});
+
+// Public Spotify card: expose only the current public track and connection state.
+app.get("/api/public-spotify-status", async (_req, res) => {
+    try {
+        const connection = await getSpotifyConnectionStatus();
+        const track = getSpotifyCurrentTrack();
+        res.setHeader("Cache-Control", "no-store, public");
+        res.json({ configured: Boolean(connection.configured), connected: Boolean(connection.connected), playing: Boolean(track), track: track?.name || null, artists: track?.artists || null, message: !connection.configured ? "La integración todavía no está configurada." : !connection.connected ? "Spotify aún no está vinculado." : track ? "Molly está escuchando música." : "Spotify está conectado, pero no hay reproducción activa." });
+    } catch (error) {
+        console.error("[MOLLY][SPOTIFY][PUBLIC_STATUS]", error.message);
+        res.status(503).json({ configured: false, connected: false, playing: false, track: null, artists: null, message: "No se pudo consultar Spotify." });
+    }
 });
 
 // The developer list is allowlisted in developers.json; visitors cannot self-assign badges.
