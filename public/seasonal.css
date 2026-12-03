@@ -1,0 +1,24 @@
+/* Molly seasonal atmosphere */
+:root{--molly-season-tint:rgba(160,190,255,.08)}
+html[data-season="winter"]{--molly-season-tint:rgba(180,215,255,.12)}
+html[data-season="spring"]{--molly-season-tint:rgba(255,170,220,.10)}
+html[data-season="summer"]{--molly-season-tint:rgba(255,210,120,.10)}
+html[data-season="autumn"]{--molly-season-tint:rgba(220,135,75,.12)}
+body{position:relative}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 12% 8%,var(--molly-season-tint),transparent 42%);transition:background .5s ease}
+#molly-season-particles{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden;contain:strict}
+.molly-season-particle{position:absolute;top:-12vh;left:var(--x);font-size:var(--size);opacity:0;animation:molly-season-fall var(--duration) linear var(--delay) infinite;will-change:transform,opacity;filter:drop-shadow(0 2px 5px #0002)}
+@keyframes molly-season-fall{0%{transform:translate3d(0,-5vh,0) rotate(0deg);opacity:0}10%{opacity:var(--alpha)}90%{opacity:var(--alpha)}100%{transform:translate3d(var(--drift),115vh,0) rotate(var(--spin));opacity:0}}
+#molly-release-backdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:18px;background:#090510c9;backdrop-filter:blur(8px)}
+#molly-release-backdrop[hidden]{display:none!important}
+#molly-release-card{width:min(560px,100%);max-height:min(80vh,720px);overflow:auto;border:1px solid #ffffff30;border-radius:24px;padding:24px;background:linear-gradient(145deg,#2b1b3b,#171020);color:#fff5ff;box-shadow:0 24px 90px #0009;animation:molly-release-in .25s ease both}
+#molly-release-card .eyebrow{color:#ffb7df;font-weight:850;letter-spacing:.12em;font-size:.72rem}
+#molly-release-card h2{margin:9px 0;font-size:1.6rem}
+#molly-release-card .version{color:#cbb9d9;font-size:.86rem}
+#molly-release-description{white-space:pre-line;line-height:1.75;color:#e4d8ed;margin:16px 0 22px}
+#molly-release-close{border:0;border-radius:12px;padding:11px 17px;background:linear-gradient(110deg,#d96db4,#9473ec);color:white;font:inherit;font-weight:850;cursor:pointer}
+@keyframes molly-release-in{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+html[data-optimization="true"] body::before{transition:none}
+html[data-optimization="true"] .molly-season-particle{filter:none;will-change:auto}
+html[data-animation="none"] #molly-season-particles{display:none}
+@media(prefers-reduced-motion:reduce){.molly-season-particle,#molly-release-card{animation:none!important}body::before{transition:none}}
