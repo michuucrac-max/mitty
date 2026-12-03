@@ -63,10 +63,21 @@ function appendCookie(res, value) {
   res.setHeader("Set-Cookie", [...cookies, value]);
 }
 function setSessionCookie(res, token, secure) {
-  appendCookie(res, "molly_session=" + encodeURIComponent(token) + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + Math.floor(SESSION_TTL / 1000) + (secure ? "; Secure" : ""));
+  res.cookie("molly_session", token, {
+    httpOnly: true,
+    secure: Boolean(secure),
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_TTL
+  });
 }
 function clearSessionCookie(res, secure) {
-  appendCookie(res, "molly_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" + (secure ? "; Secure" : ""));
+  res.clearCookie("molly_session", {
+    httpOnly: true,
+    secure: Boolean(secure),
+    sameSite: "lax",
+    path: "/"
+  });
 }
 async function getSession(req) {
   const token = cookieValue(req, "molly_session");
@@ -240,10 +251,24 @@ export function mountWebPortal(app, client) {
   });
 
   app.get("/api/auth/me", async (req, res) => {
-    res.setHeader("Cache-Control", "no-store, private");
-    const session = await getSession(req);
-    if (!session) return res.json({ authenticated: false });
-    res.json({ authenticated: true, user: session.user, csrfToken: session.csrfToken });
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.setHeader("Pragma", "no-cache");
+    try {
+      const hasCookie = Boolean(cookieValue(req, "molly_session"));
+      const session = await getSession(req);
+      console.info("[MOLLY][AUTH][ME]", {
+        hasSessionCookie: hasCookie,
+        authenticated: Boolean(session),
+        userId: session?.user?.id || null,
+        managedGuilds: session?.managedGuildIds?.length || 0,
+        databaseReady: isDatabaseReady()
+      });
+      if (!session) return res.json({ authenticated: false });
+      return res.json({ authenticated: true, user: session.user, csrfToken: session.csrfToken });
+    } catch (error) {
+      console.error("[MOLLY][AUTH][ME][ERROR]", { name: error.name, message: error.message, databaseReady: isDatabaseReady() });
+      return res.status(503).json({ authenticated: false, error: "No pudimos recuperar tu sesión. Intentá recargar en unos segundos." });
+    }
   });
 
   app.post("/api/auth/logout", requireSession, async (req, res) => {
