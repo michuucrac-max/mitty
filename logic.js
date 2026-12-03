@@ -90,7 +90,8 @@ function applyInteractionPlaceholders(template, guild, channel, member, target) 
         date: new Date().toLocaleDateString("es-CO"),
         time: new Date().toLocaleTimeString("es-CO", {hour:"2-digit",minute:"2-digit"})
     };
-    return String(template || "").replace(/\{(server|memberCount|channel|member|user|author|target|targetName|date|time)\}/gi,(match,key)=>values[key] ?? match);
+    const lookup=Object.fromEntries(Object.entries(values).map(([key,value])=>[key.toLowerCase(),value]));
+    return String(template ?? "").replace(/\{([a-z][a-z0-9_]*)\}/gi,(match,key)=>lookup[String(key).toLowerCase()] ?? match);
 }
 
 const HELP_PAGES = [
@@ -1356,11 +1357,14 @@ export async function handleCommand(
                 { name: "{date}", value: "Fecha actual", inline: true },
                 { name: "{time}", value: "Hora actual", inline: true },
                 { name: "{role}", value: "Mención del rol configurado", inline: true },
-                { name: "{member}", value: "Miembro relacionado con la acción", inline: true },
+                { name: "{member}", value: "Mención del miembro", inline: true },
                 { name: "{user}", value: "Alias de {member}", inline: true },
+                { name: "{username}", value: "Nombre de usuario", inline: true },
+                { name: "{userId}", value: "ID del usuario", inline: true },
                 { name: "{alliance}", value: "Nombre de la alianza", inline: true },
                 { name: "{allianceLink}", value: "Invitación de la alianza", inline: true },
-                { name: "{target}", value: "Usuario objetivo de la interacción", inline: true },
+                { name: "{author}", value: "Autor de una interacción compatible", inline: true },
+                { name: "{target}", value: "Mención del usuario objetivo", inline: true },
                 { name: "{targetName}", value: "Nombre del usuario objetivo", inline: true }
             )
             .setColor(0xE8A8D8)

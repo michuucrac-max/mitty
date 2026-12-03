@@ -189,18 +189,28 @@ function getGuildState(guildId) {
   }
   return state.guilds[guildId];
 }
-function applyPlaceholders(template, guild, channel, extra = {}) {
+export function applyCommunityPlaceholders(template, guild, channel, extra = {}) {
   const now = new Date();
   const values = {
-    server: guild?.name || "este servidor", memberCount: String(guild?.memberCount ?? 0),
+    server: guild?.name || "este servidor",
+    memberCount: String(guild?.memberCount ?? 0),
     channel: channel?.name ? "#" + channel.name : "este canal",
-    date: now.toLocaleDateString("es-CO"), time: now.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }),
-    role: "", member: "", user: "", alliance: "", allianceLink: "",
-    level: "", xp: "", nextLevel: "", username: "", userId: "", ...extra
+    date: now.toLocaleDateString("es-CO"),
+    time: now.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }),
+    role: "", member: "", user: "", author: "", target: "", targetName: "",
+    alliance: "", allianceLink: "", level: "", xp: "", nextLevel: "",
+    username: "", userId: "", ticketNumber: "", ticketType: "", ticketDescription: "",
+    ...extra
   };
   const lookup = Object.fromEntries(Object.entries(values).map(([key, value]) => [key.toLowerCase(), value]));
-  return String(template || "").replace(/\{(server|memberCount|channel|date|time|role|member|user|alliance|allianceLink|level|xp|nextLevel|username|userId)\}/gi, (match, key) => lookup[String(key).toLowerCase()] ?? match).replace(/@\(\s*rol\s*\)/gi, values.role || "");
+  return String(template ?? "")
+    .replace(/\{([a-z][a-z0-9_]*)\}/gi, (match, key) => {
+      const value = lookup[String(key).toLowerCase()];
+      return value === undefined || value === null ? match : String(value);
+    })
+    .replace(/@\(\s*rol\s*\)/gi, values.role || "");
 }
+const applyPlaceholders = applyCommunityPlaceholders;
 
 function isAdmin(member) {
   return Boolean(member?.permissions?.has(PermissionFlagsBits.ManageGuild));
@@ -526,9 +536,11 @@ function fillEventText(template, guild, channel, member, roleId = null) {
   return applyPlaceholders(template, guild, channel, {
     member: member ? "<@" + member.id + ">" : "",
     user: member ? "<@" + member.id + ">" : "",
+    author: member?.user?.username || member?.username || "",
+    username: member?.user?.username || member?.username || "",
+    userId: member?.id || "",
     role: roleId ? "<@&" + roleId + ">" : ""
-  }).replaceAll("{username}", member?.user?.username || "")
-    .replaceAll("{userId}", member?.id || "");
+  });
 }
 export async function handleGuildMemberAdd(member) {
   if (!configuredGuildIds().includes(member.guild.id)) return;

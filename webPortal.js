@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { getProfile } from "./logic.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
-import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings } from "./communityFeatures.js";
+import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders } from "./communityFeatures.js";
 import { getSavedEmbeds, saveEmbedTemplate } from "./embedStorage.js";
 import { getTicketDashboardSettings, updateTicketDashboardSettings, publishTicketDashboardPanel } from "./ticketFeatures.js";
 import { getWebApplicationForm, submitWebApplication } from "./engagementFeatures.js";
@@ -25,6 +25,12 @@ const publicFormRate = new Map();
 
 const snowflake = value => typeof value === "string" && /^\d{17,20}$/.test(value);
 const safeText = (value, max) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
+const safeMultilineText = (value, max) => String(value ?? "")
+  .replace(/\r\n?/g, "\n")
+  .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
+  .replace(/\t/g, "  ")
+  .trim()
+  .slice(0, max);
 const hash = value => crypto.createHmac("sha256", process.env.WEB_SESSION_SECRET || "unconfigured").update(value).digest("hex");
 const randomToken = () => crypto.randomBytes(32).toString("base64url");
 
@@ -561,14 +567,14 @@ export function mountWebPortal(app, client) {
     const bumpMinutes = Number(bump.reminderMinutes);
     if (revival.inactiveMinutes !== undefined && (!Number.isInteger(minutes) || minutes < 10 || minutes > 10080)) return res.status(400).json({ error: "La inactividad debe estar entre 10 y 10080 minutos." });
     if (bump.reminderMinutes !== undefined && (!Number.isInteger(bumpMinutes) || bumpMinutes < 15 || bumpMinutes > 10080)) return res.status(400).json({ error: "El recordatorio debe estar entre 15 y 10080 minutos." });
-    if (revival.message !== undefined) config.chatRevival.message = safeText(revival.message, 500);
+    if (revival.message !== undefined) config.chatRevival.message = safeMultilineText(revival.message, 500);
     if (revival.enabled !== undefined) config.chatRevival.enabled = Boolean(revival.enabled);
     if (revival.inactiveMinutes !== undefined) config.chatRevival.inactiveMinutes = minutes;
     if (channelId) config.chatRevival.channelIds[guild.id] = channelId; else if (revival.channelId === "") delete config.chatRevival.channelIds[guild.id];
     if (roleId) config.chatRevival.roleId = roleId;
     if (bump.enabled !== undefined) config.bump.enabled = Boolean(bump.enabled);
     if (bump.reminderMinutes !== undefined) config.bump.reminderMinutes = bumpMinutes;
-    if (bump.message !== undefined) config.bump.message = safeText(bump.message, 500);
+    if (bump.message !== undefined) config.bump.message = safeMultilineText(bump.message, 500);
     await updateWebCommunitySettings(guild.id, { chatRevival: revival, bump });
     res.json({ ok: true, message: "Configuración guardada." });
   });
@@ -590,7 +596,7 @@ export function mountWebPortal(app, client) {
     if (!name) return res.status(400).json({ error: "Poné un nombre para guardar el embed." });
     if (!/^[0-9a-fA-F]{6}$/.test(color)) return res.status(400).json({ error: "El color debe ser hexadecimal." });
     if (image && !validHttps(image)) return res.status(400).json({ error: "La imagen debe utilizar HTTPS." });
-    const saved = saveEmbedTemplate(guild.id, name, { title: safeText(body.title, 256), description: safeText(body.description, 4096), color, image });
+    const saved = saveEmbedTemplate(guild.id, name, { title: safeText(body.title, 256), description: safeMultilineText(body.description, 4096), color, image });
     if (!saved) return res.status(400).json({ error: "No se pudo guardar. Puede que hayas alcanzado el límite de 50 embeds." });
     return res.json({ ok: true, embed: saved, embeds: getSavedEmbeds(guild.id) });
   });
@@ -608,10 +614,10 @@ export function mountWebPortal(app, client) {
     const bot = await guild.members.fetchMe();
     if (!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) return res.status(403).json({ error: "Molly no tiene permisos para publicar embeds en ese canal." });
     const embed = new EmbedBuilder().setColor(Number.parseInt(saved.color || "E8A8D8", 16) || 0xE8A8D8);
-    if (saved.title) embed.setTitle(saved.title);
-    if (saved.description) embed.setDescription(saved.description);
+    if (saved.title) embed.setTitle(applyCommunityPlaceholders(saved.title, guild, channel).slice(0, 256));
+    if (saved.description) embed.setDescription(applyCommunityPlaceholders(saved.description, guild, channel).slice(0, 4096));
     if (saved.image) embed.setImage(saved.image);
-    await channel.send({ embeds: [embed] });
+    await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
     return res.json({ ok: true, channelId: channel.id });
   });
 
@@ -733,7 +739,7 @@ export function mountWebPortal(app, client) {
       patch.welcomeMode = body.welcomeMode;
     }
     const textKeys = ["welcomeMessage","welcomeDmMessage","welcomeEmbedTitle","welcomeEmbedDescription","welcomeDmEmbedTitle","welcomeDmEmbedDescription","goodbyeMessage","goodbyeEmbedTitle","goodbyeEmbedDescription","boostMessage","boostEmbedTitle","boostEmbedDescription"];
-    for (const key of textKeys) if (body[key] !== undefined) patch[key] = safeText(body[key], key.toLowerCase().includes("description") ? 4096 : key.toLowerCase().includes("title") ? 256 : 1800);
+    for (const key of textKeys) if (body[key] !== undefined) { const max = key.toLowerCase().includes("description") ? 4096 : key.toLowerCase().includes("title") ? 256 : 1800; patch[key] = key.toLowerCase().includes("title") ? safeText(body[key], max) : safeMultilineText(body[key], max); }
     const imageKeys = ["welcomeEmbedImage","welcomeDmEmbedImage","goodbyeEmbedImage","boostEmbedImage"];
     for (const key of imageKeys) if (body[key] !== undefined) {
       const value = safeText(body[key], 1000);
