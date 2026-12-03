@@ -231,7 +231,6 @@ export function mountWebPortal(app, client) {
   app.get("/terms", (_req, res) => res.sendFile("terms.html", { root: "public" }));
   app.get("/donate", (_req, res) => res.sendFile("donate.html", { root: "public" }));
   app.get("/servers", (_req, res) => res.sendFile("servers.html", { root: "public" }));
-  app.get("/community", (_req, res) => { res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private"); res.sendFile("community.html", { root: "public" }); });
   app.get("/fanarts", (_req, res) => res.sendFile("fanarts.html", { root: "public" }));
   const clientId = process.env.DISCORD_CLIENT_ID;
   const clientSecret = process.env.DISCORD_CLIENT_SECRET;
@@ -816,7 +815,7 @@ export function mountWebPortal(app, client) {
         .sort((a,b) => Number(b.pinned)-Number(a.pinned) || Number(b.createdAt)-Number(a.createdAt))
         .slice(0, 80).map(post => publicCommunityPost(post, viewerId));
       res.setHeader("Cache-Control", "no-store");
-      return res.json({ posts, authenticated: Boolean(viewerId) });
+      return res.json({ posts, authenticated: Boolean(viewerId), canModerate: Boolean(viewerId && isMollyDeveloper(viewerId)) });
     } catch (error) {
       console.error("[MOLLY][COMMUNITY][READ]", error.message);
       return res.status(503).json({ error: "No se pudo cargar Comunidad. Intentá nuevamente." });
