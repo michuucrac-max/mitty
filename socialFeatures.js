@@ -209,6 +209,10 @@ export async function handleSocialInteraction(interaction) {
         return true;
       }
       if (action === "preview") {
+        await interaction.reply({ content: "📝 **Borrador de actualización · todavía no se publicó**", embeds: [updatesEmbed(draft)], ephemeral: true });
+        return true;
+      }
+      const recipients = [...new Set(updates.subscribers)];
       if (!recipients.length) {
         await interaction.reply({ content: "Todavía no hay suscriptores. El borrador sigue pendiente; los usuarios pueden activar los avisos con /updates subscribe.", ephemeral: true });
         return true;
