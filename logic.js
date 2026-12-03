@@ -19,7 +19,8 @@ import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 
 import {
     loadProfileFromGitHub,
-    markProfileDirty
+    markProfileDirty,
+    uploadImageToGitHub
 } from "./githubStorage.js";
 import { saveEmbedTemplate } from "./embedStorage.js";
 import { getSocialProfile, isFollowing } from "./socialFeatures.js";
@@ -1273,20 +1274,30 @@ export async function handleCommand(
     }
 
     if (["imageurl", "imagen", "img"].includes(normalized)) {
-        let imageUrl = message.attachments.find(item => item.contentType?.startsWith("image/"))?.url || null;
-        if (!imageUrl && message.reference) {
+        let attachment = message.attachments.find(item => item.contentType?.startsWith("image/")) || null;
+        if (!attachment && message.reference) {
             try {
                 const replied = await message.fetchReference();
-                imageUrl = replied.attachments.find(item => item.contentType?.startsWith("image/"))?.url
-                    || replied.embeds.find(embed => embed.image?.url)?.image?.url
-                    || replied.embeds.find(embed => embed.thumbnail?.url)?.thumbnail?.url
-                    || null;
+                attachment = replied.attachments.find(item => item.contentType?.startsWith("image/")) || null;
             } catch {}
         }
-        if (!imageUrl) {
-            await message.reply("📷 Adjuntá una imagen o respondé al mensaje que contiene la imagen y volvé a usar `m;imageurl`.");
-        } else {
-            await message.reply({ content: "🔗 Enlace directo de la imagen:\n" + imageUrl });
+        if (!attachment) {
+            await message.reply("📷 Adjuntá una imagen o respondé a un mensaje que tenga una imagen adjunta y volvé a usar `m;imageurl`.");
+            return;
+        }
+        try {
+            const source = new URL(attachment.url);
+            if (!["cdn.discordapp.com", "media.discordapp.net"].includes(source.hostname)) {
+                throw new Error("La imagen debe ser un archivo adjunto de Discord.");
+            }
+            const downloaded = await fetch(source, { signal: AbortSignal.timeout(20000) });
+            if (!downloaded.ok) throw new Error("Discord ya no permite descargar ese adjunto. Volvé a adjuntar la imagen.");
+            const contentType = downloaded.headers.get("content-type") || attachment.contentType;
+            const buffer = Buffer.from(await downloaded.arrayBuffer());
+            const permanentUrl = await uploadImageToGitHub(buffer, contentType);
+            await message.reply({ content: "🔗 **Enlace permanente de la imagen:**\n" + permanentUrl });
+        } catch (error) {
+            await message.reply("⚠️ No pude guardar la imagen: " + String(error.message || "error desconocido").slice(0, 350));
         }
         return;
     }
@@ -1382,11 +1393,24 @@ export async function handleSlashCommand(interaction) {
     }
     if (command === "imageurl") {
         const attachment = interaction.options.getAttachment("archivo");
-        const imageUrl = attachment?.contentType?.startsWith("image/") ? attachment.url : null;
-        if (!imageUrl) {
-            await interaction.reply({ content: "Adjuntá una imagen con el comando para obtener su enlace directo.", ephemeral: true });
-        } else {
-            await interaction.reply({ content: "🔗 " + imageUrl, ephemeral: true });
+        if (!attachment?.contentType?.startsWith("image/")) {
+            await interaction.reply({ content: "Adjuntá una imagen para obtener su enlace permanente.", ephemeral: false });
+            return true;
+        }
+        await interaction.deferReply({ ephemeral: false });
+        try {
+            const source = new URL(attachment.url);
+            if (!["cdn.discordapp.com", "media.discordapp.net"].includes(source.hostname)) {
+                throw new Error("El archivo debe ser un adjunto de Discord.");
+            }
+            const downloaded = await fetch(source, { signal: AbortSignal.timeout(20000) });
+            if (!downloaded.ok) throw new Error("Discord ya no permite descargar ese adjunto. Adjuntá la imagen nuevamente.");
+            const contentType = downloaded.headers.get("content-type") || attachment.contentType;
+            const buffer = Buffer.from(await downloaded.arrayBuffer());
+            const permanentUrl = await uploadImageToGitHub(buffer, contentType);
+            await interaction.editReply("🔗 **Enlace permanente de la imagen:**\n" + permanentUrl);
+        } catch (error) {
+            await interaction.editReply("⚠️ No pude guardar la imagen: " + String(error.message || "error desconocido").slice(0, 350));
         }
         return true;
     }
