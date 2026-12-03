@@ -653,6 +653,7 @@ export function mountWebPortal(app, client) {
         const styles = { primary: ButtonStyle.Primary, secondary: ButtonStyle.Secondary, success: ButtonStyle.Success };
         const button = new ButtonBuilder().setLabel(item.label || "Abrir");
         if (item.action === "url") button.setStyle(ButtonStyle.Link).setURL(item.url);
+        else if (item.action === "channel") button.setStyle(ButtonStyle.Link).setURL("https://discord.com/channels/" + guild.id + "/" + item.channelId);
         else button.setStyle(styles[item.style] || ButtonStyle.Primary).setCustomId("molly:embed:" + saved.id + ":" + index);
         row.addComponents(button);
       }
