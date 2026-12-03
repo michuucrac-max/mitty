@@ -206,7 +206,7 @@ export function mountWebPortal(app, client) {
     const recent = (publicFormRate.get(key) || []).filter(time => now - time < 15 * 60 * 1000);
     if (recent.length >= 10) return res.status(429).json({ error: "Se alcanzó el límite temporal de respuestas. Intentá más tarde." });
     recent.push(now); publicFormRate.set(key, recent);
-    const result = submitWebApplication(String(req.params.guildId), String(req.body?.respondentId || ""), String(req.body?.name || ""), req.body?.answers);
+    const result = await submitWebApplication(String(req.params.guildId), String(req.body?.respondentId || ""), String(req.body?.name || ""), req.body?.answers);
     if (!result.ok) return res.status(result.status || 400).json({ error: result.error });
     const stored = await getStoredJson("community-engagement.json", {});
     const appData = stored?.guilds?.[String(req.params.guildId)]?.application;
