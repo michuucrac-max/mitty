@@ -521,7 +521,24 @@ function buildSavedCommunityEmbed(template, guild, channel, member, roleId = nul
   if (template?.title) embed.setTitle(fillEventText(template.title, guild, channel, member, roleId).slice(0, 256));
   if (template?.description) embed.setDescription(fillEventText(template.description, guild, channel, member, roleId).slice(0, 4096));
   if (template?.image) embed.setImage(template.image);
+  if (template?.thumbnail) embed.setThumbnail(template.thumbnail);
+  if (template?.footer) embed.setFooter({ text: String(template.footer).slice(0, 2048) });
   return embed;
+}
+function buildSavedEmbedButtonRows(template) {
+  const buttons = Array.isArray(template?.buttons) ? template.buttons.slice(0, 5) : [];
+  if (!buttons.length) return [];
+  const row = new ActionRowBuilder();
+  for (const [index, item] of buttons.entries()) {
+    const button = new ButtonBuilder().setLabel(String(item.label || "Abrir").slice(0, 80));
+    if (item.action === "url") button.setStyle(ButtonStyle.Link).setURL(item.url);
+    else {
+      const style = { primary: ButtonStyle.Primary, secondary: ButtonStyle.Secondary, success: ButtonStyle.Success };
+      button.setStyle(style[item.style] || ButtonStyle.Primary).setCustomId("molly:embed:" + template.id + ":" + index);
+    }
+    row.addComponents(button);
+  }
+  return [row];
 }
 async function sendGuildEvent(channel, settings, prefix, fallback, guild, member, allowedUsers = []) {
   const title=settings[prefix+"EmbedTitle"]||"", description=settings[prefix+"EmbedDescription"]||"";
@@ -530,7 +547,7 @@ async function sendGuildEvent(channel, settings, prefix, fallback, guild, member
   const savedTemplate=templateId?getSavedEmbed(guild.id,templateId):null;
   if(savedTemplate){
     const embed=buildSavedCommunityEmbed(savedTemplate,guild,channel,member,roleId);
-    await channel.send({embeds:[embed],allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}}).catch(()=>{});
+    await channel.send({embeds:[embed],components:buildSavedEmbedButtonRows(savedTemplate),allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}}).catch(()=>{});
     return;
   }
   if(title||description||settings[prefix+"EmbedImage"]){
@@ -988,6 +1005,35 @@ async function finishGiveaway(guild,messageId){
 
 
 export async function handleDashboardInteraction(interaction) {
+  if (interaction.isButton() && interaction.customId.startsWith("molly:embed:")) {
+    const [, , templateId, rawIndex] = interaction.customId.split(":");
+    const template = interaction.guildId ? getSavedEmbed(interaction.guildId, templateId) : null;
+    const button = template?.buttons?.[Number(rawIndex)];
+    if (!template || !button) {
+      await interaction.reply({ content: "Esta acción ya no está disponible. El embed pudo haber sido actualizado.", ephemeral: true }).catch(() => {});
+      return true;
+    }
+    if (button.action === "channel") {
+      const target = interaction.guild?.channels?.cache?.get(button.channelId) || await interaction.guild?.channels?.fetch(button.channelId).catch(() => null);
+      if (!target) await interaction.reply({ content: "No pude encontrar el canal configurado.", ephemeral: true });
+      else await interaction.reply({ content: "📍 Podés ir al canal desde aquí: <#" + target.id + ">\nhttps://discord.com/channels/" + interaction.guildId + "/" + target.id, ephemeral: true });
+      return true;
+    }
+    if (button.action === "ephemeral_embed") {
+      const selected = getSavedEmbed(interaction.guildId, button.embedId);
+      if (!selected) await interaction.reply({ content: "El embed privado ya no está disponible.", ephemeral: true });
+      else await interaction.reply({ embeds: [buildSavedCommunityEmbed(selected, interaction.guild, interaction.channel, interaction.member)], ephemeral: true, allowedMentions: { parse: [] } });
+      return true;
+    }
+    if (button.action === "ephemeral_embeds") {
+      const selected = (button.embedIds || []).map(id => getSavedEmbed(interaction.guildId, id)).filter(Boolean).slice(0, 10);
+      if (!selected.length) await interaction.reply({ content: "Los embeds privados ya no están disponibles.", ephemeral: true });
+      else await interaction.reply({ embeds: selected.map(item => buildSavedCommunityEmbed(item, interaction.guild, interaction.channel, interaction.member)), ephemeral: true, allowedMentions: { parse: [] } });
+      return true;
+    }
+    await interaction.reply({ content: "Esta acción no está configurada correctamente.", ephemeral: true });
+    return true;
+  }
   if (interaction.isAutocomplete() && interaction.commandName === "community") {
     if (!interaction.guildId) { await interaction.respond([]).catch(() => {}); return true; }
     const focused = interaction.options.getFocused(true);
