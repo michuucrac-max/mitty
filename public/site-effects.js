@@ -109,11 +109,6 @@
           save(current);
         }
       };
-      document.addEventListener("click",event=>{
-        const link=event.target.closest('a[href^="#"]');if(!link)return;
-        const id=(link.getAttribute("href")||"").slice(1);
-        if(order.includes(id)){const current=read(),expected=order[Number(current.info||0)];if(id===expected){current.info++;if(current.info>=order.length)current.stage=4;save(current);}}
-      },true);
       addEventListener("scroll",scan,{passive:true});addEventListener("resize",scan);scan();
     }
   })();
