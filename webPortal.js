@@ -120,6 +120,7 @@ export function mountWebPortal(app, client) {
   portalClient = client;
   app.get("/dashboard", (_req, res) => res.sendFile("dashboard.html", { root: "public" }));
   app.get("/help", (_req, res) => res.sendFile("help.html", { root: "public" }));
+  app.get("/donate", (_req, res) => res.sendFile("donate.html", { root: "public" }));
   app.get("/servers", (_req, res) => res.sendFile("servers.html", { root: "public" }));
   const clientId = process.env.DISCORD_CLIENT_ID;
   const clientSecret = process.env.DISCORD_CLIENT_SECRET;
