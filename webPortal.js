@@ -455,8 +455,6 @@ export function mountWebPortal(app, client) {
               client_id: clientId,
               scope: "bot applications.commands",
               permissions: String(invitePermissions),
-              guild_id: guildId,
-              disable_guild_select: "true"
             }).toString()
           : null;
         guilds.push({
