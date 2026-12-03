@@ -90,7 +90,8 @@ function applyInteractionPlaceholders(template, guild, channel, member, target) 
         date: new Date().toLocaleDateString("es-CO"),
         time: new Date().toLocaleTimeString("es-CO", {hour:"2-digit",minute:"2-digit"})
     };
-    return String(template || "").replace(/\{(server|memberCount|channel|member|user|author|target|targetName|date|time)\}/gi,(match,key)=>values[key] ?? match);
+    const lookup=Object.fromEntries(Object.entries(values).map(([key,value])=>[key.toLowerCase(),value]));
+    return String(template ?? "").replace(/\{([a-z][a-z0-9_]*)\}/gi,(match,key)=>lookup[String(key).toLowerCase()] ?? match);
 }
 
 const HELP_PAGES = [
