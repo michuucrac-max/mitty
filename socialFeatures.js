@@ -164,10 +164,11 @@ function updatesEmbed(draft) {
     .setFooter({ text: "Molly • Registro de novedades" });
 }
 
-export function detectUpdateDraft() {
+export async function detectUpdateDraft() {
   const pkg = readJson(PACKAGE_PATH, { version: "0.0.0" });
   const version = String(pkg.version || "0.0.0");
-  const notes = readJson(RELEASE_NOTES_PATH, {});
+  const storedNotes = isDatabaseReady() ? await getStoredJson("release-notes.json", null) : null;
+  const notes = storedNotes && typeof storedNotes === "object" ? storedNotes : readJson(RELEASE_NOTES_PATH, {});
   const release = notes[version] || {};
   const pending = [...updates.drafts].reverse().find(item => item.version === version && !item.publishedAt);
 
