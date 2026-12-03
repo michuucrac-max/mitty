@@ -98,7 +98,7 @@ function applyTicketPlaceholders(value, guild, channel = null, user = null, extr
     ...extra
   };
   const lookup = Object.fromEntries(Object.entries(values).map(([key, item]) => [key.toLowerCase(), item]));
-  return String(value || "").replace(/\{(server|memberCount|channel|member|user|username|userId|date|time|role|ticketNumber|ticketType|ticketDescription)\}/gi,
+  return String(value ?? "").replace(/\{([a-z][a-z0-9_]*)\}/gi,
     (match, key) => lookup[key.toLowerCase()] ?? match);
 }
 function makeEmbed(saved, title, description) {
