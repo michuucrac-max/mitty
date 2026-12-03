@@ -88,7 +88,8 @@
     claimReward();
   };
   if (riddle.unlocked || riddle.stage >= 5) {
-    notifyFound();
+    const rewardSection = document.getElementById("molly-secret-customization");
+    if (rewardSection) rewardSection.hidden = false;
   } else if (path === "/" && riddle.stage === 0) {
     let reachedBottom = false;
     addEventListener("scroll", () => {
