@@ -70,6 +70,54 @@
       card.append(eyebrow,title,version,description,close);backdrop.append(card);document.body.append(backdrop);
     }catch{}
   }
-  loadPrefs();
+
+  // Easter egg route progress is tracked globally, including pages other than the home page.
+  (function(){
+    const key="molly_web_secret_route_v3";
+    const defaults={stage:0,info:0,nachi:0,ellie:0,serversAt:0,homeRequested:false};
+    const read=()=>{try{return {...defaults,...JSON.parse(localStorage.getItem(key)||"{}")};}catch{return {...defaults};}};
+    const save=s=>{try{localStorage.setItem(key,JSON.stringify(s));}catch{}};
+    const path=location.pathname.replace(/\/$/,"")||"/";
+    let state=read();
+    const isHome=el=>Boolean(el?.closest?.(".molly-global-brand,.molly-global-links a[href=\"/\"]"));
+    if(path==="/servers"&&state.stage===1){state.stage=2;state.serversAt=Date.now();state.homeRequested=false;save(state);}
+    if(path==="/"&&state.stage===2&&state.homeRequested){
+      const remaining=Math.max(0,5000-(Date.now()-(state.serversAt||0)));
+      const complete=()=>{const current=read();if(current.stage===2&&current.homeRequested&&Date.now()-(current.serversAt||0)>=5000){current.stage=3;current.info=0;save(current);}};
+      if(remaining===0)complete();else setTimeout(complete,remaining);
+    }
+    document.addEventListener("click",event=>{
+      const target=event.target.closest(".molly-global-brand,.molly-global-links a[href=\"/\"]");
+      if(!target)return;
+      const current=read();
+      if(path==="/servers"&&current.stage===2){current.homeRequested=true;save(current);}
+      else if(path==="/"&&current.stage===2&&current.homeRequested){
+        const remaining=Math.max(0,5000-(Date.now()-(current.serversAt||0)));
+        if(remaining===0){current.stage=3;current.info=0;save(current);}
+      }
+    },true);
+    if(path==="/info"&&state.stage===3){
+      const order=["embeds","economia","novedades"];
+      let last="";
+      const scan=()=>{
+        const current=read(),id=order[Number(current.info||0)],el=id&&document.getElementById(id);
+        if(!el)return;
+        const rect=el.getBoundingClientRect();
+        if(rect.top<innerHeight*.78&&rect.bottom>innerHeight*.18&&last!==id){
+          last=id;current.info=Number(current.info||0)+1;
+          if(current.info>=order.length)current.stage=4;
+          save(current);
+        }
+      };
+      document.addEventListener("click",event=>{
+        const link=event.target.closest('a[href^="#"]');if(!link)return;
+        const id=(link.getAttribute("href")||"").slice(1);
+        if(order.includes(id)){const current=read(),expected=order[Number(current.info||0)];if(id===expected){current.info++;if(current.info>=order.length)current.stage=4;save(current);}}
+      },true);
+      addEventListener("scroll",scan,{passive:true});addEventListener("resize",scan);scan();
+    }
+  })();
+
+    loadPrefs();
   showRelease();
 })();
