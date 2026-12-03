@@ -30,7 +30,7 @@
     if(root.dataset.background!=="special" && root.dataset.background!=="solid") root.style.setProperty("--molly-season-image", 'url("' + selected.image + '")');
     if (document.body) {
       document.body.dataset.season = key;
-      document.body.style.setProperty("--molly-season-image", 'url("' + selected.image + '")');
+      if(root.dataset.background!=="special" && root.dataset.background!=="solid") document.body.style.setProperty("--molly-season-image", 'url("' + selected.image + '")');
     }
   };
 
