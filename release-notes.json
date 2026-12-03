@@ -63,5 +63,18 @@
   "0.30.9": {
     "title": "Novedades sincronizadas en la web y Discord",
     "description": "• La ventana de actualización de la web y la información pública utilizan una única fuente de novedades vinculada a la versión instalada.\\n• Se corrige la ruta duplicada que podía mostrar un anuncio antiguo en lugar de las notas de la versión actual.\\n• Se incorpora el comando de servidor m;updates (también m;novedades o m;actualizaciones) para consultar el anuncio oficial de la versión actual."
-  }
+  },
+  "releases": [
+    {
+      "version": "0.31.0",
+      "title": "Dashboard renovado y conexión de Discord corregida",
+      "date": "2026-12-03",
+      "notes": [
+        "La sincronización vuelve a consultar los permisos de Discord para incluir servidores nuevos.",
+        "El cierre de sesión elimina la sesión y limpia la cookie de acceso.",
+        "Se corrigieron identificadores duplicados en el editor de mensajes y se unificó el acceso al registro de servidores.",
+        "Se actualizó la interfaz del dashboard y la caché de estilos."
+      ]
+    }
+  ]
 }
