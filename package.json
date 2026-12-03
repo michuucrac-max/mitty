@@ -1,7 +1,7 @@
 {
   "name": "molly",
-  "version": "0.30.4",
-  "description": "Molly — personalización avanzada, mensajes animados y minijuego de bloques",
+  "version": "0.30.5",
+  "description": "Molly — comunidad social, personalización avanzada y Tetris secreto",
   "main": "index.js",
   "type": "module",
   "scripts": {
