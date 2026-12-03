@@ -174,8 +174,10 @@ async function openTicket(interaction, key, description) {
       topic: "Ticket #" + String(number).padStart(3, "0") + " · " + interaction.user.tag + " (" + interaction.user.id + ") · " + type.label,
       permissionOverwrites: overwrites, reason: "Ticket abierto por " + interaction.user.tag
     });
-    const closeRow = new ActionRowBuilder().addComponents(new ButtonBuilder()
-      .setCustomId("molly_ticket_close:" + channel.id).setLabel("Cerrar ticket").setEmoji("🔒").setStyle(ButtonStyle.Danger));
+    const closeRow = new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId("molly_ticket_claim:" + channel.id).setLabel("🙋 Tomar ticket").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("molly_ticket_close:" + channel.id).setLabel("🔒 Cerrar ticket").setStyle(ButtonStyle.Danger)
+    );
     const mentions = validRoles.map(id => "<@&" + id + ">").join(" ");
     try {
       await channel.send({
@@ -219,6 +221,11 @@ async function closeTicket(interaction, channelId) {
       .addFields({ name: "Tipo", value: String(record.categoryLabel || record.category || "—"), inline: true },
         { name: "Duración", value: Math.max(1, Math.round((record.closedAt - record.openedAt) / 60000)) + " min", inline: true })
       .setTimestamp(new Date(record.closedAt)));
+    const ratingRow = new ActionRowBuilder().addComponents([1,2,3,4,5].map(score =>
+      new ButtonBuilder().setCustomId("molly_ticket_rating:" + channel.id + ":" + score).setLabel(["⭐","⭐⭐","⭐⭐⭐","⭐⭐⭐⭐","⭐⭐⭐⭐⭐"][score-1] + " " + score).setStyle(score >= 4 ? ButtonStyle.Success : ButtonStyle.Secondary)
+    ));
+    const requester = await interaction.client.users.fetch(record.userId).catch(() => null);
+    await requester?.send({content:"¡Gracias por usar el sistema de tickets de Molly! ¿Cómo fue la atención que recibiste? Elegí una puntuación del 1 al 5.",components:[ratingRow]}).catch(() => {});
   } catch (e) { console.error("[MOLLY] Error cerrando ticket:", e); await interaction.editReply("No pude cerrar el ticket. Revisa los permisos y vuelve a intentarlo.").catch(() => {}); }
 }
 
@@ -288,6 +295,9 @@ export function ticketDashboardEmbed(guildId) {
       { name: "Formato de canal", value: format, inline: true },
       { name: "Tipos activos", value: String(Object.values(cfg.types).filter(x => x?.enabled !== false).length), inline: true },
       { name: "Embeds", value: "Panel: " + (cfg.panelCustomEmbed?"Personalizado":template(guildId, cfg.panelEmbedKey)?.name || "Predeterminado") + "\nTicket: " + (cfg.ticketCustomEmbed?"Personalizado":template(guildId, cfg.ticketEmbedKey)?.name || "Predeterminado"), inline: false }
+      { name: "Tickets abiertos", value: String(Object.values(cfg.records).filter(x=>x?.status==="open").length), inline: true },
+      { name: "Tickets cerrados", value: String(Object.values(cfg.records).filter(x=>x?.status==="closed").length), inline: true },
+      { name: "Valoración media", value: (()=>{const ratings=Object.values(cfg.records).map(x=>Number(x?.rating)).filter(x=>x>=1&&x<=5);return ratings.length?(ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1)+"/5 ("+ratings.length+")":"Sin valoraciones todavía";})(), inline: true },
     ).setFooter({ text: "Molly • Panel de administración" });
 }
 export function ticketDashboardRows(guildId, target = "panel", mode = "dashboard") {
@@ -471,6 +481,35 @@ export async function handleTicketsInteraction(interaction) {
     const key = interaction.customId.split(":")[1], description = interaction.fields.getTextInputValue("description").trim();
     if (description.length < 5) { await interaction.reply({ content: "Escribe un poco más sobre tu solicitud.", ephemeral: true }); return true; }
     await openTicket(interaction, key, description); return true;
+  }
+  if (interaction.isButton() && interaction.customId.startsWith("molly_ticket_claim:")) {
+    const channelId=interaction.customId.split(":")[1],cfg=cfgFor(interaction.guild?.id),record=cfg.records[channelId];
+    if(!interaction.guild||interaction.channelId!==channelId||!record||record.status!=="open"){await interaction.reply({content:"Este ticket ya no está disponible para asignar.",ephemeral:true});return true;}
+    const member=await interaction.guild.members.fetch(interaction.user.id).catch(()=>null);
+    const allowed=rolesOf(cfg).some(id=>member?.roles.cache.has(id))||interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels);
+    if(!allowed){await interaction.reply({content:"Solo el equipo de soporte puede tomar este ticket.",ephemeral:true});return true;}
+    if(record.claimedBy&&record.claimedBy!==interaction.user.id){await interaction.reply({content:"Este ticket ya está asignado a <@"+record.claimedBy+">.",ephemeral:true});return true;}
+    record.claimedBy=interaction.user.id;record.claimedAt=Date.now();save();
+    const row=new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId("molly_ticket_claim:"+channelId).setLabel("✅ Asignado a "+interaction.user.username.slice(0,65)).setStyle(ButtonStyle.Success).setDisabled(true),
+      new ButtonBuilder().setCustomId("molly_ticket_close:"+channelId).setLabel("🔒 Cerrar ticket").setStyle(ButtonStyle.Danger)
+    );
+    await interaction.update({components:[row]});
+    await log(interaction.guild,cfg,new EmbedBuilder().setColor(0x9BC7F2).setTitle("🙋 Ticket asignado").setDescription("Canal: <#"+channelId+">\nResponsable: <@"+interaction.user.id+">"));
+    return true;
+  }
+  if (interaction.isButton() && interaction.customId.startsWith("molly_ticket_rating:")) {
+    const [,channelId,rawScore]=interaction.customId.split(":"),score=Number(rawScore);
+    if(![1,2,3,4,5].includes(score)){await interaction.reply({content:"La puntuación no es válida.",ephemeral:true});return true;}
+    const guild=interaction.client.guilds.cache.find(g=>cfgFor(g.id).records[channelId]);
+    if(!guild){await interaction.reply({content:"No pude encontrar el registro de este ticket.",ephemeral:true});return true;}
+    const cfg=cfgFor(guild.id),record=cfg.records[channelId];
+    if(!record||record.userId!==interaction.user.id||record.status!=="closed"){await interaction.reply({content:"Esta encuesta no corresponde a tu ticket.",ephemeral:true});return true;}
+    if(record.rating){await interaction.reply({content:"Ya registramos tu valoración. ¡Gracias!",ephemeral:true});return true;}
+    record.rating=score;record.ratedAt=Date.now();save();
+    await log(guild,cfg,new EmbedBuilder().setColor(0xE8A8D8).setTitle("⭐ Valoración de ticket").setDescription("Canal: <#"+channelId+">\nUsuario: <@"+interaction.user.id+">\nPuntuación: **"+score+"/5**"));
+    await interaction.update({content:"¡Gracias por valorar la atención! Tu respuesta quedó registrada.",components:[]});
+    return true;
   }
   if (interaction.isButton() && interaction.customId.startsWith("molly_ticket_close:")) {
     await closeTicket(interaction, interaction.customId.split(":")[1]); return true;
