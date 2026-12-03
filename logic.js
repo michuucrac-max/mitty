@@ -15,6 +15,7 @@ import {
 } from "discord.js";
 
 import fs from "fs";
+import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 
 import {
     loadProfileFromGitHub,
@@ -161,6 +162,13 @@ function loadJSON(filePath, fallback = {}) {
 // 💾 GUARDAR JSON
 // =========================================================
 
+const STORAGE_KEYS = new Map([
+    [INTERACTIONS_PATH, "interactions.json"],
+    [EXTERNAL_INTERACTIONS_PATH, "external-interactions.json"],
+    [PROFILE_PATH, "profile.json"],
+    [UTILITY_PATH, "utility.json"]
+]);
+const pendingStorageWrites = new Map();
 function saveJSON(filePath, data) {
     const tempPath = filePath + ".tmp";
     const backupPath = filePath + ".bak";
@@ -173,6 +181,14 @@ function saveJSON(filePath, data) {
             if (backupIsOld) fs.copyFileSync(filePath, backupPath);
         }
         fs.renameSync(tempPath, filePath);
+        const key = STORAGE_KEYS.get(filePath);
+        if (key && isDatabaseReady()) {
+            const snapshot = structuredClone(data);
+            const previous = pendingStorageWrites.get(key) || Promise.resolve();
+            const next = previous.catch(() => {}).then(() => setStoredJson(key, snapshot));
+            pendingStorageWrites.set(key, next);
+            next.catch(error => console.error("[MOLLY][DB] Error guardando " + key + ":", error.message));
+        }
         return true;
     } catch (error) {
         try { if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath); } catch {}
@@ -180,46 +196,35 @@ function saveJSON(filePath, data) {
         return false;
     }
 }
+async function loadStoredDocument(filePath, key, fallback) {
+    if (isDatabaseReady()) {
+        const stored = await getStoredJson(key, null);
+        if (stored !== null && typeof stored === "object") return stored;
+    }
+    return loadJSON(filePath, fallback);
+}
+export async function flushLogicStorage() {
+    await Promise.all([...pendingStorageWrites.values()]);
+}
 
 
 // =========================================================
 // ⚙️ CONFIGURACIONES
 // =========================================================
 
-let externalInteractionLog = loadJSON(EXTERNAL_INTERACTIONS_PATH, { events: [] });
-const externalInteractionMessageIds = new Set();
+let externalInteractionLog = await loadStoredDocument(EXTERNAL_INTERACTIONS_PATH, "external-interactions.json", { events: [] });
+const externalInteractionMessageIds = new Set((externalInteractionLog.events || []).map(event => event.messageId).filter(Boolean));
 
-let interactionsConfig =
-    loadJSON(
-        INTERACTIONS_PATH,
-        {
-            commands: {},
-            settings: {}
-        }
-    );
-
-
-let utilityConfig =
-    loadJSON(
-        UTILITY_PATH,
-        {
-            commands: {},
-            settings: {}
-        }
-    );
+let interactionsConfig = await loadStoredDocument(INTERACTIONS_PATH, "interactions.json", { commands: {}, settings: {} });
+let utilityConfig = await loadStoredDocument(UTILITY_PATH, "utility.json", { commands: {}, settings: {} });
 
 
 // =========================================================
 // 👤 DATOS DE USUARIOS
 // =========================================================
 
-let profiles =
-    loadJSON(
-        PROFILE_PATH,
-        {
-            users: {}
-        }
-    );
+let profiles = await loadStoredDocument(PROFILE_PATH, "profile.json", { users: {} });
+const profileLoadedFromDatabase = isDatabaseReady();
 
 
 // =========================================================
@@ -350,6 +355,13 @@ function saveProfiles() {
 // =========================================================
 
 export async function initializeProfiles() {
+
+    // PostgreSQL is authoritative when it already contains a profile document.
+    if (profileLoadedFromDatabase) {
+        profiles.users ||= {};
+        console.log("[MOLLY] 🐘 Perfiles cargados desde PostgreSQL.");
+        return;
+    }
 
     const remote =
         await loadProfileFromGitHub();
