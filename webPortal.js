@@ -219,7 +219,7 @@ export function mountWebPortal(app, client) {
       res.setHeader("Cache-Control", "no-store, private");
       res.json({ accent: /^#[0-9a-fA-F]{6}$/.test(preferences.accent || "") ? preferences.accent : "#ff9ed2", theme: preferences.theme === "light" ? "light" : "dark" });
     } catch (error) {
-      console.error("[MOLLY][WEB] Error cargando preferencias:", error.message);
+      console.error("[MOLLY][WEB][PREFERENCES][ERROR]", { userId: req.mollySession?.user?.id || null, name: error.name, message: error.message });
       res.status(500).json({ error: "No se pudieron cargar tus preferencias." });
     }
   });
@@ -294,7 +294,8 @@ export function mountWebPortal(app, client) {
         }
       }
 
-      console.info("[MOLLY][DASHBOARD][GUILDS] Resultado", { userId, returnedCount: guilds.length, allowedCount: allowed.length });
+      console.info("[MOLLY][DASHBOARD][GUILDS] Resultado", { userId, returnedCount: guilds.length, allowedCount: allowed.length, botReady: Boolean(client?.isReady?.()), cachedGuilds: client?.guilds?.cache?.size ?? null });
+      if (!allowed.length) console.warn("[MOLLY][DASHBOARD][GUILDS] La sesión no contiene servidores con permisos de administración. Es necesario volver a autorizar Discord para actualizar los permisos.", { userId });
       res.setHeader("Cache-Control", "no-store, private");
       return res.json({ guilds });
     } catch (error) {
