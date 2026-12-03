@@ -536,9 +536,11 @@ function fillEventText(template, guild, channel, member, roleId = null) {
   return applyPlaceholders(template, guild, channel, {
     member: member ? "<@" + member.id + ">" : "",
     user: member ? "<@" + member.id + ">" : "",
+    author: member?.user?.username || member?.username || "",
+    username: member?.user?.username || member?.username || "",
+    userId: member?.id || "",
     role: roleId ? "<@&" + roleId + ">" : ""
-  }).replaceAll("{username}", member?.user?.username || "")
-    .replaceAll("{userId}", member?.id || "");
+  });
 }
 export async function handleGuildMemberAdd(member) {
   if (!configuredGuildIds().includes(member.guild.id)) return;
