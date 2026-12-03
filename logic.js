@@ -1669,7 +1669,7 @@ const saveInterval =
     ) || 30000;
 
 
-setInterval(
+const autoSaveInterval = setInterval(
     async () => {
 
         try {
@@ -1695,6 +1695,8 @@ setInterval(
     saveInterval
 );
 
+
+export function stopLogicBackgroundTasks() { clearInterval(autoSaveInterval); }
 
 // =========================================================
 // 📤 EXPORTACIONES
