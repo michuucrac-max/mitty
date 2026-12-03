@@ -270,12 +270,19 @@ export function mountWebPortal(app, client) {
       }
 
       const guilds = [];
+      const unavailableGuilds = [];
       for (const guildId of allowed) {
         try {
           let guild = client.guilds.cache.get(guildId);
-          if (!guild && client.isReady?.()) guild = await client.guilds.fetch(guildId);
+          if (client.isReady?.()) {
+            try { guild = await client.guilds.fetch(guildId, { force: true }); }
+            catch (fetchError) {
+              console.warn("[MOLLY][DASHBOARD][GUILDS][BOT_FETCH]", { guildId, code: fetchError.code || null, message: fetchError.message });
+            }
+          }
           if (!guild) {
-            console.warn("[MOLLY][DASHBOARD][GUILDS] Servidor no disponible para el bot", { guildId });
+            unavailableGuilds.push(guildId);
+            console.warn("[MOLLY][DASHBOARD][GUILDS] Servidor autorizado por Discord pero no disponible para Molly", { guildId });
             continue;
           }
           guilds.push({
@@ -297,7 +304,7 @@ export function mountWebPortal(app, client) {
       console.info("[MOLLY][DASHBOARD][GUILDS] Resultado", { userId, returnedCount: guilds.length, allowedCount: allowed.length, botReady: Boolean(client?.isReady?.()), cachedGuilds: client?.guilds?.cache?.size ?? null });
       if (!allowed.length) console.warn("[MOLLY][DASHBOARD][GUILDS] La sesión no contiene servidores con permisos de administración. Es necesario volver a autorizar Discord para actualizar los permisos.", { userId });
       res.setHeader("Cache-Control", "no-store, private");
-      return res.json({ guilds });
+      return res.json({ guilds, diagnostics: { discordAuthorizedCount: allowed.length, botAvailableCount: guilds.length, unavailableCount: unavailableGuilds.length } });
     } catch (error) {
       console.error("[MOLLY][DASHBOARD][GUILDS][ERROR]", {
         name: error.name,
