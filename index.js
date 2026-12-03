@@ -427,6 +427,8 @@ client.on(
         const args = parts;
 
         if (!commandName) return;
+        if (["tickets", "ticket"].includes(commandName)) { await message.reply("🎟️ Para administrar tickets usa **/tickets**."); return; }
+        if (["prefix", "prefijo"].includes(commandName)) { await message.reply("⚙️ Para administrar el prefijo usa **/prefix**."); return; }
 
         // =====================================================
         // ⚙️ EJECUTAR COMANDO
