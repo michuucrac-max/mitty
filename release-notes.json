@@ -26,5 +26,10 @@
   "0.20.0": {
     "title": "Actividades interactivas y herramientas avanzadas del servidor",
     "description": "• Los trabajos ahora tienen tareas según el empleo, incluido Maid, con intentos configurables desde el dashboard.\n• Se agregan eventos aleatorios distintos para trabajo, minería, pesca, recolección y aventuras; los errores descuentan vidas.\n• La bolsa reemplaza al inventario, incluye botón para salir y permite abrir cajas con objetos aleatorios que aparecen al realizar actividades.\n• Se agregan juegos de palabras y se amplía la guía de comandos m;.\n• AutoMod incorpora filtros de spam, enlaces, invitaciones, mayúsculas, menciones y palabras bloqueadas.\n• Se añaden contadores de miembros, personas, bots, baneados y roles; sus etiquetas pueden renombrarse conservando el formato etiqueta:número.\n• El juego de conteo admite operaciones matemáticas, incluidas potencias y raíces.\n• Se incorporan mensajes automáticos con embeds, estadísticas del servidor y estados dinámicos de Molly.\n• El dashboard incluye accesos a las nuevas herramientas y el sistema de tickets incorpora un constructor visual de embeds."
+  },
+  "0.22.0": {
+    "title": "Comunidad multi-servidor, AutoMod y comandos globales",
+    "summary": "Molly amplía sus herramientas para funcionar en varios servidores, incorpora registros de AutoMod nativo y mejora la publicación de comandos y novedades.",
+    "description": "• Se habilita la configuración independiente por servidor para los módulos de comunidad.\n• Se agregan mensajes anónimos con canal configurable y respuestas automáticas que coinciden con el mensaje completo.\n• Se incorpora el museo comunitario, que cuenta reacciones y actualiza una publicación con el total.\n• Se añaden autoroles al ingresar y roles persistentes que se restauran cuando el miembro vuelve.\n• Las sugerencias se envían al equipo de desarrollo por mensaje privado.\n• Molly escucha las acciones de AutoMod nativo de Discord y puede registrarlas en un canal elegido desde /dashboard.\n• Los comandos Slash se publican globalmente y /dashboard se coloca primero en el registro para destacarlo en el perfil de la aplicación."
   }
 }
