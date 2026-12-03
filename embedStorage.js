@@ -60,6 +60,18 @@ export function saveEmbedTemplate(guildId, name, draft) {
     description: String(draft.description || "").slice(0, 4096),
     color: String(draft.color || "E8A8D8").replace(/^#/, "").slice(0, 6),
     image: String(draft.image || "").slice(0, 1000),
+    thumbnail: String(draft.thumbnail || "").slice(0, 1000),
+    footer: String(draft.footer || "").slice(0, 2048),
+    buttons: Array.isArray(draft.buttons) ? draft.buttons.slice(0, 5).map((button, index) => ({
+      id: String(button.id || index).slice(0, 32),
+      label: String(button.label || "Botón").slice(0, 80),
+      style: ["primary", "secondary", "success"].includes(button.style) ? button.style : "primary",
+      action: ["channel", "url", "ephemeral_embed", "ephemeral_embeds"].includes(button.action) ? button.action : "channel",
+      channelId: String(button.channelId || "").slice(0, 20),
+      url: String(button.url || "").slice(0, 1000),
+      embedId: String(button.embedId || "").slice(0, 32),
+      embedIds: Array.isArray(button.embedIds) ? button.embedIds.slice(0, 10).map(id => String(id).slice(0, 32)) : []
+    })) : [],
     updatedAt: Date.now()
   };
   if (existing) Object.assign(existing, item);
