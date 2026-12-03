@@ -285,11 +285,23 @@ export function mountWebPortal(app, client) {
           ? guild.iconURL({ size: 128 })
           : item.icon ? "https://cdn.discordapp.com/icons/" + guildId + "/" + item.icon + ".png?size=128" : null;
         const clientId = process.env.DISCORD_CLIENT_ID || client.user?.id;
+        const invitePermissions =
+          PermissionFlagsBits.ViewChannel |
+          PermissionFlagsBits.SendMessages |
+          PermissionFlagsBits.EmbedLinks |
+          PermissionFlagsBits.ReadMessageHistory |
+          PermissionFlagsBits.AttachFiles |
+          PermissionFlagsBits.ManageChannels |
+          PermissionFlagsBits.ManageMessages |
+          PermissionFlagsBits.ManageRoles |
+          PermissionFlagsBits.KickMembers |
+          PermissionFlagsBits.BanMembers |
+          PermissionFlagsBits.ModerateMembers;
         const inviteUrl = clientId
           ? "https://discord.com/oauth2/authorize?" + new URLSearchParams({
               client_id: clientId,
               scope: "bot applications.commands",
-              permissions: "0",
+              permissions: String(invitePermissions),
               guild_id: guildId,
               disable_guild_select: "true"
             }).toString()
