@@ -371,9 +371,9 @@ export function mountWebPortal(app, client) {
   app.get("/api/public-release", (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json({
-      version: "0.30.6",
-      title: "Comunidad y Tetris secreto",
-      description: "Llega Comunidad, un espacio para compartir publicaciones, comentar, reaccionar, pedir ayuda y conversar sobre las actualizaciones de Molly. También renovamos el desafío secreto con un Tetris que incluye controles táctiles, niveles, puntuación y récord personal."
+      version: "0.30.7",
+      title: "Tetris mejorado y soporte mult servidor",
+      description: "Mejoramos el Tetris con una cola de piezas y vista previa de la siguiente figura. También actualizamos los enlaces de invitación para que Molly pueda agregarse a distintos servidores sin fijar uno específico."
     });
   });
 
