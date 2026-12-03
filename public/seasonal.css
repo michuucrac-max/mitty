@@ -61,3 +61,7 @@ html[data-button-animation="glow"] button:hover,
 html[data-button-animation="glow"] .btn:hover{animation:molly-button-glow 1.1s ease-in-out infinite}
 html[data-optimization="true"][data-button-animation] button:hover,
 html[data-optimization="true"][data-button-animation] .btn:hover{animation:none!important}
+
+html[data-background="solid"] body::before{background-image:none!important;background:#171020!important}
+html[data-background="special"] body::before{background-image:linear-gradient(180deg,rgba(12,8,20,.58),rgba(12,8,20,.78)),url("https://cdn.discordapp.com/attachments/1578097808995782769/1578131068559564933/molly-image-1796326166349.jpg?ex=6b131497&is=6b11c317&hm=a564fcfaf6629b2cf2d64ca29d595e95b69c9ec6dcc453dda92b03f32783a3e0&")!important;background-position:center;background-size:cover;background-repeat:no-repeat}
+html[data-optimization="true"][data-background="special"] body::before{display:block!important;background-image:linear-gradient(#17102088,#171020aa),url("https://cdn.discordapp.com/attachments/1578097808995782769/1578131068559564933/molly-image-1796326166349.jpg?ex=6b131497&is=6b11c317&hm=a564fcfaf6629b2cf2d64ca29d595e95b69c9ec6dcc453dda92b03f32783a3e0&")!important}
