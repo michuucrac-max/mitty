@@ -252,29 +252,59 @@ export function mountWebPortal(app, client) {
   });
 
   app.get("/api/dashboard/guilds", requireSession, async (req, res) => {
+    const userId = req.mollySession?.user?.id || null;
     try {
-      const allowed = [...new Set(req.mollySession.managedGuildIds || [])];
+      const rawAllowed = req.mollySession?.managedGuildIds;
+      const allowed = Array.isArray(rawAllowed) ? [...new Set(rawAllowed.map(String).filter(id => snowflake(id)))] : [];
+      console.info("[MOLLY][DASHBOARD][GUILDS] Solicitud", {
+        userId,
+        sessionGuildsType: Array.isArray(rawAllowed) ? "array" : typeof rawAllowed,
+        allowedCount: allowed.length,
+        botReady: Boolean(client?.isReady?.()),
+        cachedGuilds: client?.guilds?.cache?.size ?? null
+      });
+
+      if (!client?.guilds?.cache) {
+        console.error("[MOLLY][DASHBOARD][GUILDS] El cliente de Discord no tiene caché de servidores disponible.");
+        return res.status(503).json({ error: "Molly todavía está conectándose a Discord. Esperá unos segundos y recargá el dashboard." });
+      }
+
       const guilds = [];
-      console.info("[MOLLY][DASHBOARD][GUILDS] Solicitud", { userId: req.mollySession.user?.id, allowedCount: allowed.length, botReady: client.isReady(), cachedGuilds: client.guilds.cache.size });
       for (const guildId of allowed) {
-        let guild = client.guilds.cache.get(guildId);
-        if (!guild) {
-          try { guild = await client.guilds.fetch(guildId); }
-          catch (fetchError) {
-            console.warn("[MOLLY][DASHBOARD][GUILDS] Molly no pudo obtener un servidor", { guildId, code: fetchError.code || null, message: fetchError.message });
+        try {
+          let guild = client.guilds.cache.get(guildId);
+          if (!guild && client.isReady?.()) guild = await client.guilds.fetch(guildId);
+          if (!guild) {
+            console.warn("[MOLLY][DASHBOARD][GUILDS] Servidor no disponible para el bot", { guildId });
             continue;
           }
+          guilds.push({
+            id: String(guild.id),
+            name: String(guild.name || "Servidor sin nombre"),
+            icon: typeof guild.iconURL === "function" ? guild.iconURL({ size: 96 }) : null,
+            memberCount: Number.isFinite(guild.memberCount) ? guild.memberCount : 0
+          });
+        } catch (guildError) {
+          console.error("[MOLLY][DASHBOARD][GUILDS][SERVER_ERROR]", {
+            guildId,
+            name: guildError.name,
+            code: guildError.code || null,
+            message: guildError.message
+          });
         }
-        if (!guild) continue;
-        // OAuth already verified the user's Administrator/Manage Guild permission.
-        guilds.push({ id: guild.id, name: guild.name, icon: guild.iconURL({ size: 96 }), memberCount: guild.memberCount });
       }
-      console.info("[MOLLY][DASHBOARD][GUILDS] Resultado", { userId: req.mollySession.user?.id, returnedCount: guilds.length, allowedCount: allowed.length });
+
+      console.info("[MOLLY][DASHBOARD][GUILDS] Resultado", { userId, returnedCount: guilds.length, allowedCount: allowed.length });
       res.setHeader("Cache-Control", "no-store, private");
-      res.json({ guilds });
+      return res.json({ guilds });
     } catch (error) {
-      console.error("[MOLLY][DASHBOARD][GUILDS][ERROR]", { name: error.name, message: error.message, stack: error.stack, userId: req.mollySession?.user?.id });
-      res.status(500).json({ error: "No se pudieron cargar tus servidores. Revisá los registros de Molly en Render." });
+      console.error("[MOLLY][DASHBOARD][GUILDS][ERROR]", {
+        name: error.name,
+        message: error.message,
+        stack: error.stack,
+        userId
+      });
+      return res.status(500).json({ error: "Error interno al preparar la lista de servidores. Revisá los registros [MOLLY][DASHBOARD][GUILDS][ERROR] en Render." });
     }
   });
 
