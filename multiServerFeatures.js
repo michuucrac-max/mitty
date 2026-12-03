@@ -208,7 +208,14 @@ export const multiServerSlashCommands = [
 // The sender is not included in the public message and is not saved.
 // =============================================================
 
+const anonymousCooldowns = new Map();
 async function publishAnonymous(interaction) {
+  const cooldownKey = interaction.guild.id + ":" + interaction.user.id;
+  const lastSent = anonymousCooldowns.get(cooldownKey) || 0;
+  if (Date.now() - lastSent < 30_000) {
+    await interaction.reply({ content: "Esperá 30 segundos antes de enviar otro mensaje anónimo.", ephemeral: true });
+    return;
+  }
   const data = guildConfig(interaction.guild.id);
   if (!data.anonymous.enabled || !data.anonymous.channelId) {
     await interaction.reply({ content: "Los mensajes anónimos todavía no están configurados en este servidor.", ephemeral: true });
@@ -228,6 +235,7 @@ async function publishAnonymous(interaction) {
     embeds: [makeEmbed("🕊️ Mensaje anónimo", body)],
     allowedMentions: { parse: [] }
   });
+  anonymousCooldowns.set(cooldownKey, Date.now());
   await interaction.reply({ content: "✅ Tu mensaje anónimo fue publicado.", ephemeral: true });
 }
 
@@ -310,7 +318,7 @@ function reactionMatches(reaction, configuredEmoji) {
 async function updateMuseumPost(reaction) {
   const message = reaction.message;
   const guild = message.guild;
-  if (!guild) return;
+  if (!guild || message.author?.bot) return;
   const data = guildConfig(guild.id);
   const museum = data.museum;
   if (!museum.enabled || !museum.sourceChannelId || !museum.outputChannelId) return;
