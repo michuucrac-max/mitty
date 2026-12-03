@@ -49,6 +49,7 @@ import { handleEconomyPrefix, handleEconomySlash, handleEconomyComponent, handle
 import {
     registerDashboard,
     isSlashCommandEnabled,
+    getBumpReminderStatus,
     startCommunityFeatures,
     handleCommunityMessage,
     handleBumpMessage,
@@ -462,16 +463,26 @@ client.on(
         if (!message.author.bot && message.guild) {
             const activePrefix = getGuildPrefix(message.guild.id);
             const prefixCommand = message.content.startsWith(activePrefix) ? message.content.slice(activePrefix.length).trim().split(/\s+/)[0]?.toLowerCase() : "";
+            if (prefixCommand === "recordatorio") {
+                const status = getBumpReminderStatus(message.guild.id);
+                const reply = !status.lastBumpAt
+                    ? "Todavía no tengo un bump confirmado para este servidor."
+                    : status.remainingMs > 0
+                        ? "🔔 El próximo recordatorio llegará <t:" + Math.floor(status.dueAt / 1000) + ":R>."
+                        : "🌷 Ya corresponde el recordatorio de bump. Si DISBOARD todavía no permite hacerlo, esperá a que confirme el próximo bump.";
+                await message.reply(reply);
+                return;
+            }
             if (prefixCommand === "bump") {
                 const result = await recordServerBump(message.guild.id, message.author.id, "discord");
                 if (result.ok) {
-                    await message.reply("🚀 ¡Bump realizado! Tu servidor quedó destacado en **Molly Servers**. Podés volver a hacerlo en 2 horas.");
+                    await message.reply("🚀 ¡Bump realizado! Tu servidor quedó destacado en **Molly Servers**. Podés volver a hacerlo en 1 hora.");
                 } else if (result.remainingMs) {
                     await message.reply("⏳ Este servidor ya hizo bump. Podés volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.");
                 } else if (result.error === "not_registered") {
                     await message.reply("🌷 Primero registrá este servidor en https://mitty-stoz.onrender.com/dashboard y después usá el bump.");
                 } else {
-                    await message.reply("⚠️ No pude registrar el bump ahora. Revisá que Molly y la base de datos estén disponibles.");
+                    await message.reply("Oops, no pude registrar el bump. Intentá de nuevo en un momento.");
                 }
                 return;
             }
@@ -587,6 +598,40 @@ client.on(Events.GuildMemberUpdate, async (oldMember, newMember) => {
 client.on(
     Events.InteractionCreate,
     async interaction => {
+
+        try {
+            if (interaction.isChatInputCommand() && ["bump", "recordatorio"].includes(interaction.commandName)) {
+                if (!interaction.guild) {
+                    await interaction.reply({ content: "Este comando funciona dentro de un servidor.", ephemeral: true });
+                    return;
+                }
+                if (interaction.commandName === "recordatorio") {
+                    const status = getBumpReminderStatus(interaction.guild.id);
+                    const reply = !status.lastBumpAt
+                        ? "Todavía no tengo un bump confirmado para este servidor."
+                        : status.remainingMs > 0
+                            ? "🔔 El próximo recordatorio llegará <t:" + Math.floor(status.dueAt / 1000) + ":R>."
+                            : "🌷 Ya corresponde el recordatorio de bump. Esperá la confirmación del servicio de bump para actualizarlo.";
+                    await interaction.reply({ content: reply, ephemeral: true });
+                    return;
+                }
+                const result = await recordServerBump(interaction.guild.id, interaction.user.id, "discord");
+                if (result.ok) {
+                    await interaction.reply({ content: "🚀 ¡Bump realizado! Tu servidor quedó destacado en **Molly Servers**. Podés volver a hacerlo en 1 hora.", ephemeral: true });
+                } else if (result.remainingMs) {
+                    await interaction.reply({ content: "⏳ Este servidor ya hizo bump. Podés volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.", ephemeral: true });
+                } else if (result.error === "not_registered") {
+                    await interaction.reply({ content: "🌷 Primero registrá este servidor en https://mitty-stoz.onrender.com/dashboard y después usá el bump.", ephemeral: true });
+                } else {
+                    await interaction.reply({ content: "Oops, no pudimos registrar el bump. Intentá de nuevo en un momento.", ephemeral: true });
+                }
+                return;
+            }
+        } catch (error) {
+            console.error("[MOLLY] Error en comando bump/recordatorio:", error);
+            if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Oops, parece que hubo algunos fallos. Intentá de nuevo.", ephemeral: true }).catch(() => {});
+            return;
+        }
 
         try {
             if (interaction.isChatInputCommand() && interaction.commandName !== "dashboard" &&
