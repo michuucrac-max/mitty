@@ -125,4 +125,5 @@ $("register-server").addEventListener("click",async()=>{try{await api("/api/serv
 $("save-profile").addEventListener("click",async()=>{try{await api("/api/servers/"+selected,{method:"PUT",body:JSON.stringify({description:$("server-description").value,invite:$("server-invite").value,website:$("server-website").value,banner:$("server-banner").value,tags:$("server-tags").value.split(",").map(x=>x.trim()).filter(Boolean)})});msg("profile-message","✓ Perfil actualizado.");}catch(e){msg("profile-message",friendly,true);}});
 boot();
 </script><script defer src="/site-effects.js"></script>
+  <script src="/seasonal.js" defer></script>
 </body></html>
