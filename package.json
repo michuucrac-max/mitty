@@ -1,7 +1,7 @@
 {
   "name": "molly",
-  "version": "0.30.7",
-  "description": "Molly — comunidad social, personalización avanzada, Tetris y soporte multiserver",
+  "version": "0.30.8",
+  "description": "Molly — comunidad social, personalización avanzada y soporte multiserver",
   "main": "index.js",
   "type": "module",
   "scripts": {
