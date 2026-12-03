@@ -37,4 +37,5 @@ export async function handleServerToolsMemberAdd(member){refresh(member.guild).c
 export async function handleServerToolsMemberRemove(member){await refresh(member.guild).catch(()=>{});}
 export async function handleServerToolsBanChange(guild){await refresh(guild).catch(()=>{});}
 export async function handleServerToolsMemberUpdate(oldMember,newMember){await refresh(newMember.guild).catch(()=>{});}
-export function startServerTools(client){if(globalThis.__mollyCounters)clearInterval(globalThis.__mollyCounters);globalThis.__mollyCounters=setInterval(async()=>{for(const g of client.guilds.cache.values())await refresh(g).catch(()=>{});},900000);for(const g of client.guilds.cache.values())refresh(g).catch(()=>{});}
+export function stopServerTools(){if(globalThis.__mollyCounters){clearInterval(globalThis.__mollyCounters);globalThis.__mollyCounters=null;}}
+export function startServerTools(client){stopServerTools();globalThis.__mollyCounters=setInterval(async()=>{for(const g of client.guilds.cache.values())await refresh(g).catch(()=>{});},900000);for(const g of client.guilds.cache.values())refresh(g).catch(()=>{});}
