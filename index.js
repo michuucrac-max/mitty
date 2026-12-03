@@ -14,6 +14,7 @@ import {
 } from "discord.js";
 
 import express from "express";
+import { mountWebPortal, recordServerBump } from "./webPortal.js";
 import { flushProfileToGitHub } from "./githubStorage.js";
 import { closeDatabase } from "./database.js";
 import { flushSocialStorage } from "./socialFeatures.js";
@@ -266,9 +267,11 @@ const client = new Client({
 // =========================================================
 
 const app = express();
+app.use(express.json({ limit: "32kb" }));
 
 // Public website assets. Express serves public/index.html at /.
 app.use(express.static(path.join(__dirname, "public"), { etag: true, maxAge: "1h" }));
+mountWebPortal(app, client);
 
 // Public status exposes only service availability, never secrets or internal diagnostics.
 app.get("/api/public-status", (_req, res) => {
@@ -458,6 +461,17 @@ client.on(
         if (!message.author.bot && message.guild) {
             const activePrefix = getGuildPrefix(message.guild.id);
             const prefixCommand = message.content.startsWith(activePrefix) ? message.content.slice(activePrefix.length).trim().split(/\s+/)[0]?.toLowerCase() : "";
+            if (prefixCommand === "bump") {
+                const result = await recordServerBump(message.guild.id, message.author.id, "discord");
+                if (result.ok) {
+                    await message.reply("🚀 ¡Bump realizado! Tu servidor quedó destacado en **Molly Servers**. Podés volver a hacerlo en 2 horas.");
+                } else if (result.remainingMs) {
+                    await message.reply("⏳ Este servidor ya hizo bump. Podés volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.");
+                } else {
+                    await message.reply("🌷 Para usar el bump, primero registrá este servidor en https://mitty-stoz.onrender.com/dashboard.");
+                }
+                return;
+            }
             const previousAfk = ["afk","back","backafk","volver"].includes(prefixCommand) ? null : clearAfkStatus(message.guild.id, message.author.id);
             if (previousAfk) await message.reply("👋 ¡Bienvenido/a de vuelta! Tu estado AFK fue retirado.").catch(() => {});
             for (const user of message.mentions.users.values()) {
