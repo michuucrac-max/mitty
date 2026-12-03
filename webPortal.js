@@ -19,15 +19,17 @@ const hash = value => crypto.createHmac("sha256", process.env.WEB_SESSION_SECRET
 const randomToken = () => crypto.randomBytes(32).toString("base64url");
 
 async function loadSessions() {
-  if (sessionCache) return sessionCache;
-  sessionCache = isDatabaseReady() ? await getStoredJson(SESSION_KEY, {}) : {};
-  if (!sessionCache || typeof sessionCache !== "object" || Array.isArray(sessionCache)) sessionCache = {};
+  if (!isDatabaseReady()) throw new Error("PostgreSQL no está disponible para recuperar la sesión.");
+  const stored = await getStoredJson(SESSION_KEY, {});
+  sessionCache = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
   return sessionCache;
 }
 async function saveSessions() {
+  if (!isDatabaseReady()) throw new Error("PostgreSQL no está disponible para guardar la sesión.");
   const snapshot = structuredClone(sessionCache || {});
   sessionWrite = sessionWrite.catch(() => {}).then(() => setStoredJson(SESSION_KEY, snapshot));
-  return sessionWrite;
+  await sessionWrite;
+  return true;
 }
 async function loadDirectory() {
   if (directoryCache) return directoryCache;
@@ -182,7 +184,7 @@ export function mountWebPortal(app, client) {
       for (const [key, value] of Object.entries(sessions)) if (Number(value.expiresAt) < Date.now()) delete sessions[key];
       await saveSessions();
       setSessionCookie(res, rawSession, secureRequest(req));
-      res.redirect("/dashboard");
+      res.redirect("/dashboard?login=success");
     } catch (error) {
       console.error("[MOLLY][WEB] Error OAuth:", error.message);
       res.redirect("/dashboard?login=error");
