@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
 import { exchangeSpotifyCode, getSpotifyConnectionStatus, isSpotifyConfigured } from "./spotify.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
@@ -18,6 +19,20 @@ let portalClient = null;
 
 const snowflake = value => typeof value === "string" && /^\d{17,20}$/.test(value);
 const safeText = (value, max) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
+function canManageSpotify(session) {
+  const userId = String(session?.user?.id || "");
+  if (!snowflake(userId)) return false;
+  if (process.env.OWNER_ID && userId === String(process.env.OWNER_ID)) return true;
+  try {
+    const config = JSON.parse(fs.readFileSync(new URL("./developers.json", import.meta.url), "utf8"));
+    return (Array.isArray(config.developers) ? config.developers : []).some(developer =>
+      String(developer?.id || "") === userId && developer.verified !== false
+    );
+  } catch (error) {
+    console.error("[MOLLY][SPOTIFY] No se pudo leer developers.json:", error.message);
+    return false;
+  }
+}
 const hash = value => crypto.createHmac("sha256", process.env.WEB_SESSION_SECRET || "unconfigured").update(value).digest("hex");
 const randomToken = () => crypto.randomBytes(32).toString("base64url");
 
