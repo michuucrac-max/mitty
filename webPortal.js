@@ -11,10 +11,11 @@ let sessionCache = null;
 let directoryCache = null;
 let sessionWrite = Promise.resolve();
 let directoryWrite = Promise.resolve();
+let portalClient = null;
 
 const snowflake = value => typeof value === "string" && /^\d{17,20}$/.test(value);
 const safeText = (value, max) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
-const hash = value => crypto.createHash("sha256").update(value).digest("hex");
+const hash = value => crypto.createHmac("sha256", process.env.WEB_SESSION_SECRET || "unconfigured").update(value).digest("hex");
 const randomToken = () => crypto.randomBytes(32).toString("base64url");
 
 async function loadSessions() {
@@ -116,6 +117,9 @@ function validHttps(value) {
 }
 
 export function mountWebPortal(app, client) {
+  portalClient = client;
+  app.get("/dashboard", (_req, res) => res.sendFile("dashboard.html", { root: "public" }));
+  app.get("/servers", (_req, res) => res.sendFile("servers.html", { root: "public" }));
   const clientId = process.env.DISCORD_CLIENT_ID;
   const clientSecret = process.env.DISCORD_CLIENT_SECRET;
   const redirectUri = process.env.DISCORD_REDIRECT_URI;
@@ -249,7 +253,7 @@ export function mountWebPortal(app, client) {
     if (bump.enabled !== undefined) config.bump.enabled = Boolean(bump.enabled);
     if (bump.reminderMinutes !== undefined) config.bump.reminderMinutes = bumpMinutes;
     if (bump.message !== undefined) config.bump.message = safeText(bump.message, 500);
-    await setStoredJson("community-config.json", config);
+    await updateWebCommunitySettings(guild.id, { chatRevival: revival, bump });
     res.json({ ok: true, message: "Configuración guardada." });
   });
 
@@ -325,7 +329,7 @@ export function mountWebPortal(app, client) {
 export async function recordServerBump(guildId, userId, source = "discord") {
   if (!isDatabaseReady()) return { ok: false, error: "database_unavailable" };
   if (!snowflake(String(guildId))) return { ok: false, error: "invalid_guild" };
-  const guild = globalThis.__mollyClient?.guilds?.cache?.get(String(guildId));
+  const guild = portalClient?.guilds?.cache?.get(String(guildId));
   if (!guild) return { ok: false, error: "bot_not_in_server" };
   const directory = await loadDirectory();
   const item = directory.servers[String(guildId)];
