@@ -765,6 +765,147 @@ export function mountWebPortal(app, client) {
     }
   });
 
+
+  // Comunidad pública de Molly: publicaciones, comentarios, reacciones y moderación.
+  const COMMUNITY_KEY = "molly-community-feed-v1";
+  let communityCache = null;
+  let communityWrite = Promise.resolve();
+  const communityRate = new Map();
+  async function loadCommunity() {
+    if (communityCache) return communityCache;
+    const stored = await getStoredJson(COMMUNITY_KEY, { posts: {} });
+    communityCache = stored && typeof stored === "object" && stored.posts && typeof stored.posts === "object" ? stored : { posts: {} };
+    return communityCache;
+  }
+  async function saveCommunity() {
+    if (!isDatabaseReady()) throw new Error("La base de datos no está disponible.");
+    const snapshot = structuredClone(communityCache || { posts: {} });
+    communityWrite = communityWrite.catch(() => {}).then(() => setStoredJson(COMMUNITY_KEY, snapshot));
+    await communityWrite;
+  }
+  function communityLimit(userId, action, max, windowMs) {
+    const key = String(userId) + ":" + action;
+    const now = Date.now();
+    const recent = (communityRate.get(key) || []).filter(time => now - time < windowMs);
+    if (recent.length >= max) return false;
+    recent.push(now);
+    communityRate.set(key, recent);
+    return true;
+  }
+  function publicCommunityPost(post, viewerId = "") {
+    const comments = Array.isArray(post.comments) ? post.comments : [];
+    const reactions = post.reactions && typeof post.reactions === "object" ? post.reactions : {};
+    return {
+      id: post.id, text: post.text, category: post.category, pinned: post.pinned === true,
+      author: post.author, authorId: post.authorId, createdAt: post.createdAt,
+      reactionCount: Object.keys(reactions).length, reacted: Boolean(viewerId && reactions[viewerId]),
+      comments: comments.slice(-30).map(comment => ({ id: comment.id, text: comment.text, author: comment.author, authorId: comment.authorId, createdAt: comment.createdAt }))
+    };
+  }
+  app.get("/community", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.sendFile("community.html", { root: "public" });
+  });
+  app.get("/api/community/posts", async (req, res) => {
+    try {
+      const data = await loadCommunity();
+      let viewerId = "";
+      try { viewerId = (await getSession(req))?.user?.id || ""; } catch {}
+      const posts = Object.values(data.posts).filter(post => !post.deletedAt)
+        .sort((a,b) => Number(b.pinned)-Number(a.pinned) || Number(b.createdAt)-Number(a.createdAt))
+        .slice(0, 80).map(post => publicCommunityPost(post, viewerId));
+      res.setHeader("Cache-Control", "no-store");
+      return res.json({ posts, authenticated: Boolean(viewerId) });
+    } catch (error) {
+      console.error("[MOLLY][COMMUNITY][READ]", error.message);
+      return res.status(503).json({ error: "No se pudo cargar Comunidad. Intentá nuevamente." });
+    }
+  });
+  app.post("/api/community/posts", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    if (!isDatabaseReady()) return res.status(503).json({ error: "La base de datos no está disponible." });
+    const text = safeText(req.body?.text, 1200);
+    const category = String(req.body?.category || "general");
+    if (text.length < 2) return res.status(400).json({ error: "Escribí un mensaje un poco más largo." });
+    if (!["general","updates","help","ideas"].includes(category)) return res.status(400).json({ error: "Elegí una categoría válida." });
+    const userId = req.mollySession.user.id;
+    if (!communityLimit(userId, "post", 8, 60 * 60 * 1000)) return res.status(429).json({ error: "Llegaste al límite temporal de publicaciones. Probá más tarde." });
+    try {
+      const data = await loadCommunity();
+      const id = crypto.randomUUID();
+      data.posts[id] = {
+        id, text, category, authorId: userId,
+        author: { ...publicUser(req.mollySession.user), avatarUrl: avatarUrl(req.mollySession.user) },
+        createdAt: Date.now(), pinned: false, comments: [], reactions: {}
+      };
+      await saveCommunity();
+      return res.status(201).json({ ok: true, post: publicCommunityPost(data.posts[id], userId) });
+    } catch (error) {
+      console.error("[MOLLY][COMMUNITY][POST]", error.message);
+      return res.status(503).json({ error: "No se pudo publicar. Intentá nuevamente." });
+    }
+  });
+  app.post("/api/community/posts/:id/comments", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const text = safeText(req.body?.text, 500);
+    if (text.length < 1) return res.status(400).json({ error: "Escribí un comentario." });
+    const userId = req.mollySession.user.id;
+    if (!communityLimit(userId, "comment", 30, 60 * 60 * 1000)) return res.status(429).json({ error: "Estás comentando muy rápido. Probá más tarde." });
+    try {
+      const data = await loadCommunity();
+      const post = data.posts[String(req.params.id)];
+      if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación ya no está disponible." });
+      post.comments ||= [];
+      if (post.comments.length >= 300) return res.status(400).json({ error: "Esta publicación alcanzó el límite de comentarios." });
+      const comment = { id: crypto.randomUUID(), text, authorId: userId, author: { ...publicUser(req.mollySession.user), avatarUrl: avatarUrl(req.mollySession.user) }, createdAt: Date.now() };
+      post.comments.push(comment);
+      await saveCommunity();
+      return res.status(201).json({ ok: true, comment: { ...comment } });
+    } catch (error) {
+      console.error("[MOLLY][COMMUNITY][COMMENT]", error.message);
+      return res.status(503).json({ error: "No se pudo guardar el comentario." });
+    }
+  });
+  app.post("/api/community/posts/:id/react", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    try {
+      const data = await loadCommunity();
+      const post = data.posts[String(req.params.id)];
+      if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación ya no está disponible." });
+      post.reactions ||= {};
+      const userId = req.mollySession.user.id;
+      if (post.reactions[userId]) delete post.reactions[userId]; else post.reactions[userId] = "like";
+      await saveCommunity();
+      return res.json({ ok: true, reacted: Boolean(post.reactions[userId]), reactionCount: Object.keys(post.reactions).length });
+    } catch (error) {
+      console.error("[MOLLY][COMMUNITY][REACTION]", error.message);
+      return res.status(503).json({ error: "No se pudo guardar la reacción." });
+    }
+  });
+  app.delete("/api/community/posts/:id", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const data = await loadCommunity();
+    const post = data.posts[String(req.params.id)];
+    if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación no existe." });
+    const moderator = isMollyDeveloper(req.mollySession.user.id);
+    if (post.authorId !== req.mollySession.user.id && !moderator) return res.status(403).json({ error: "Solo quien publicó o el equipo de Molly puede eliminar esto." });
+    post.deletedAt = Date.now();
+    post.deletedBy = req.mollySession.user.id;
+    await saveCommunity();
+    return res.json({ ok: true });
+  });
+  app.post("/api/community/posts/:id/pin", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    if (!isMollyDeveloper(req.mollySession.user.id)) return res.status(403).json({ error: "Solo el equipo de Molly puede destacar anuncios." });
+    const data = await loadCommunity();
+    const post = data.posts[String(req.params.id)];
+    if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación no existe." });
+    post.pinned = !post.pinned;
+    post.pinnedAt = post.pinned ? Date.now() : null;
+    await saveCommunity();
+    return res.json({ ok: true, pinned: post.pinned });
+  });
+
   app.get("/api/fanarts", async (_req, res) => {
     const data = await loadFanarts();
     const items = Object.values(data.items).filter(item => item.status === "approved").map(item => ({ id: item.id, image: item.image, title: item.title, authorName: item.authorName, authorId: item.authorId, likes: Number(item.likes) || 0, dislikes: Number(item.dislikes) || 0, createdAt: item.createdAt, featured: false }));
