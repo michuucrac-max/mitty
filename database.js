@@ -94,7 +94,7 @@ export async function initializeDatabase() {
 export async function importLegacyJsonFiles() {
     if (!ready || !pool) return { imported: 0, skipped: 0, errors: 0 };
 
-    const migrationKey = "legacy-json-import-v1";
+    const migrationKey = "legacy-json-import-v2";
     const prior = await pool.query(
         "SELECT migration_key FROM molly_migrations WHERE migration_key = $1",
         [migrationKey]
