@@ -522,7 +522,7 @@ function buildSavedCommunityEmbed(template, guild, channel, member, roleId = nul
   if (template?.description) embed.setDescription(fillEventText(template.description, guild, channel, member, roleId).slice(0, 4096));
   if (template?.image) embed.setImage(template.image);
   if (template?.thumbnail) embed.setThumbnail(template.thumbnail);
-  if (template?.footer) embed.setFooter({ text: String(template.footer).slice(0, 2048) });
+  if (template?.footer) embed.setFooter({ text: fillEventText(template.footer, guild, channel, member, roleId).slice(0, 2048) });
   return embed;
 }
 function buildSavedEmbedButtonRows(template) {
@@ -596,6 +596,7 @@ export async function handleGuildMemberAdd(member) {
     const payload={content,allowedMentions:{users:[member.id]}};
     if(savedDmEmbed){
       payload.embeds=[buildSavedCommunityEmbed(savedDmEmbed,member.guild,null,member)];
+      payload.components=buildSavedEmbedButtonRows(savedDmEmbed);
     }else{
       const title=settings.welcomeDmEmbedTitle||"",description=settings.welcomeDmEmbedDescription||"",image=settings.welcomeDmEmbedImage||"";
       if(title||description||image){
