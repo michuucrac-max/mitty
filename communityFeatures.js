@@ -309,6 +309,9 @@ export async function registerDashboard(client) {
       seenCommandNames.add(name);
       return true;
     });
+    // Discord can feature the first registered command in the application profile.
+    // Put /dashboard first so members can discover the main administration panel.
+    activeCommands.sort((a, b) => (a.name === "dashboard" ? -1 : b.name === "dashboard" ? 1 : 0));
 
     // Publicar la lista completa en el endpoint GLOBAL de Discord.
     // PUT reemplaza la lista global anterior y evita mantener versiones duplicadas.
@@ -1616,7 +1619,8 @@ export async function handleDashboardInteraction(interaction) {
       settings.trapChannelId = channelId;
       if (previousTrapId !== channelId) await publishHoneypotNotice(interaction.guild, settings);
     } else if (target === "automod_logs") {
-      const settings = guildSettings("security", interaction.guild.id);\n      settings.autoModLogChannelId = channelId;
+      const settings = guildSettings("security", interaction.guild.id);
+      settings.autoModLogChannelId = channelId;
     } else if (target === "verification_channel") {
       config.verification[interaction.guild.id] ||= {enabled:false,expiresSeconds:300,maxAttempts:5};
       config.verification[interaction.guild.id].channelId = channelId;
