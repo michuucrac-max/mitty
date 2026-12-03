@@ -262,7 +262,7 @@ export function mountWebPortal(app, client) {
       const legacyIds = Array.isArray(session.managedGuildIds) ? session.managedGuildIds : [];
       const metadata = Array.isArray(session.managedGuilds) ? session.managedGuilds : [];
       const byId = new Map(metadata.map(item => [String(item.id), item]));
-      for (const id of legacyIds) if (!byId.has(String(id))) byId.set(String(id), { id: String(id), name: "Servidor de Discord", icon: null });
+      for (const id of legacyIds) if (!byId.has(String(id))) byId.set(String(id), { id: String(id), name: "Servidor · " + String(id).slice(-4), icon: null, nameUnavailable: true });
       const allowed = [...byId.values()].filter(item => snowflake(String(item.id)));
       console.info("[MOLLY][DASHBOARD][GUILDS] Solicitud", {
         userId, allowedCount: allowed.length,
@@ -309,7 +309,7 @@ export function mountWebPortal(app, client) {
           : null;
         guilds.push({
           id: guildId,
-          name: String(guild?.name || item.name || "Servidor sin nombre"),
+          name: String(guild?.name || (item.nameUnavailable ? item.name : item.name) || ("Servidor · " + guildId.slice(-4))),\n          nameUnavailable: Boolean(!guild?.name && item.nameUnavailable),
           icon: icon || "https://cdn.discordapp.com/embed/avatars/" + (Number(guildId.slice(-1)) % 6) + ".png",
           memberCount: Number.isFinite(guild?.memberCount) ? guild.memberCount : 0,
           installed: Boolean(guild),
