@@ -614,8 +614,8 @@ export function mountWebPortal(app, client) {
     const bot = await guild.members.fetchMe();
     if (!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) return res.status(403).json({ error: "Molly no tiene permisos para publicar embeds en ese canal." });
     const embed = new EmbedBuilder().setColor(Number.parseInt(saved.color || "E8A8D8", 16) || 0xE8A8D8);
-    if (saved.title) embed.setTitle(saved.title);
-    if (saved.description) embed.setDescription(saved.description);
+    if (saved.title) embed.setTitle(applyCommunityPlaceholders(saved.title, guild, channel).slice(0, 256));
+    if (saved.description) embed.setDescription(applyCommunityPlaceholders(saved.description, guild, channel).slice(0, 4096));
     if (saved.image) embed.setImage(saved.image);
     await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
     return res.json({ ok: true, channelId: channel.id });
