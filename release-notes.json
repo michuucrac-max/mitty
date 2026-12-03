@@ -57,7 +57,7 @@
     "title": "Dashboard avanzado, estadísticas, filtros y fanarts",
     "description": "• Al elegir un servidor, el dashboard abre un resumen con miembros, canales, roles, boosts, tu nivel y tu rol más alto.\n• Se incorporan gráficas de mensajes, entradas, salidas y bumps; la recopilación histórica comienza con esta versión.\n• Molly Servers suma filtros por categoría e idioma, búsqueda por etiquetas y orden por bump, antigüedad o miembros.\n• Se añade el muro público de fanarts con likes, dislikes, clasificación y revisión antes de publicar.\n• El modo de optimización elimina fondos de temporada, partículas, degradados y transiciones; ahora hay estilos de animación para botones.\n• Se amplía el aviso visual de actualizaciones con esta versión."
   },
-  "version": "0.30.0",
-  "title": "Personalización avanzada y experiencia interactiva",
-  "description": "Mensajes animados configurables, distribuciones predefinidas, fondos y partículas seleccionables, además de un nuevo juego de bloques."
+  "version": "0.30.1",
+  "title": "Correcciones de personalización y experiencia visual",
+  "description": "Las preferencias ahora se aplican en la web, los mensajes se alternan y las opciones especiales se habilitan al conseguir la recompensa."
 }
