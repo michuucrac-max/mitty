@@ -317,7 +317,7 @@ export function mountWebPortal(app, client) {
         animation: ["seasonal", "snow", "petals", "sparkles", "none"].includes(preferences.animation) ? preferences.animation : "seasonal",
         buttonAnimation: ["none", "pulse", "bounce", "glow"].includes(preferences.buttonAnimation) ? preferences.buttonAnimation : "glow",
         optimization: preferences.optimization === true,
-        layout: ["default","compact","wide","centered","classic"].includes(preferences.layout) ? preferences.layout : "default",
+        layout: ["default","compact","wide","centered","classic","secret"].includes(preferences.layout) ? preferences.layout : "default",
         background: ["seasonal","special","solid"].includes(preferences.background) ? preferences.background : "seasonal",
         particles: ["seasonal","soft","rgb","none"].includes(preferences.particles) ? preferences.particles : "seasonal",
         ticker: preferences.ticker !== false,
@@ -346,7 +346,7 @@ export function mountWebPortal(app, client) {
     const particles = String(req.body?.particles || "seasonal");
     const ticker = req.body?.ticker !== false;
     const secretReward = req.body?.secretReward === true;
-    if (!["default","compact","wide","centered","classic"].includes(layout)) return res.status(400).json({ error: "La organización seleccionada no es válida." });
+    if (!["default","compact","wide","centered","classic","secret"].includes(layout)) return res.status(400).json({ error: "La organización seleccionada no es válida." });
     if (!["seasonal","special","solid"].includes(background)) return res.status(400).json({ error: "El fondo seleccionado no es válido." });
     if (!["seasonal","soft","rgb","none"].includes(particles)) return res.status(400).json({ error: "El estilo de partículas no es válido." });
     const preferenceKey = "molly-web-preferences-" + req.mollySession.user.id;
