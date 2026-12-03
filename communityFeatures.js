@@ -257,7 +257,8 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     const editRow = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_dash_edit_message:"+target).setLabel(["multiplier","thoughts","antiSpam","trap_days","captcha_settings"].includes(target)?"Editar ajustes":"Editar mensaje y embed").setStyle(ButtonStyle.Primary).setDisabled(!canEditMessage)
     );
-    if (category === "security") {\n      if (target === "automod_logs") return [categorySelect, commandSelect, targetRow, channelRow];
+    if (category === "security") {
+      if (target === "automod_logs") return [categorySelect, commandSelect, targetRow, channelRow];
       if (target === "antiSpam") return [categorySelect, commandSelect, targetRow, channelRow, editRow];
       if (target === "verification_channel" || target === "verification_role") {
         const actionRow = new ActionRowBuilder().addComponents(
@@ -1614,7 +1615,9 @@ export async function handleDashboardInteraction(interaction) {
       const previousTrapId = settings.trapChannelId || null;
       settings.trapChannelId = channelId;
       if (previousTrapId !== channelId) await publishHoneypotNotice(interaction.guild, settings);
-    } else if (target === "automod_logs") {\n      const settings = guildSettings("security", interaction.guild.id);\n      settings.autoModLogChannelId = channelId;\n    } else if (target === "verification_channel") {
+    } else if (target === "automod_logs") {
+      const settings = guildSettings("security", interaction.guild.id);\n      settings.autoModLogChannelId = channelId;
+    } else if (target === "verification_channel") {
       config.verification[interaction.guild.id] ||= {enabled:false,expiresSeconds:300,maxAttempts:5};
       config.verification[interaction.guild.id].channelId = channelId;
     } else {
