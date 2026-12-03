@@ -877,6 +877,8 @@ export function mountWebPortal(app, client) {
   });
 }
 
+export async function recordServerMetric(guildId, type, amount = 1) { await addMetric(guildId, type, amount); }
+
 export async function recordServerBump(guildId, userId, source = "discord") {
   if (!isDatabaseReady()) return { ok: false, error: "database_unavailable" };
   if (!snowflake(String(guildId))) return { ok: false, error: "invalid_guild" };

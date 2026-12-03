@@ -14,7 +14,7 @@ import {
 } from "discord.js";
 
 import express from "express";
-import { mountWebPortal, recordServerBump } from "./webPortal.js";
+import { mountWebPortal, recordServerBump, recordServerMetric } from "./webPortal.js";
 import { flushProfileToGitHub } from "./githubStorage.js";
 import { closeDatabase } from "./database.js";
 import { flushSocialStorage } from "./socialFeatures.js";
@@ -271,7 +271,7 @@ const client = new Client({
 
 const app = express();
 app.set("trust proxy", 1);
-app.use(express.json({ limit: "32kb" }));
+app.use(express.json({ limit: "10mb" }));
 
 // Public website assets. Express serves public/index.html at /.
 app.use(express.static(path.join(__dirname, "public"), { etag: true, maxAge: "1h" }));
@@ -511,6 +511,7 @@ client.on(
 
         if (!message.author.bot && message.guild) {
             try {
+                recordServerMetric(message.guild.id, "messages").catch(error => console.error("[MOLLY] Error registrando estadística de mensajes:", error));
                 recordEngagement(message.guild.id, message.author.id, "message");
                 if (message.content.startsWith(getGuildPrefix(message.guild.id))) recordEngagement(message.guild.id, message.author.id, "command");
                 const xp = grantMessageXp(message);
@@ -629,10 +630,12 @@ client.on(Events.MessageReactionRemove, async (reaction, user) => {
 });
 
 client.on(Events.GuildMemberAdd, async member => {
+    recordServerMetric(member.guild.id, "joins").catch(error => console.error("[MOLLY] Error registrando entrada:", error));
     try { await handleServerToolsMemberAdd(member); await handleGuildMemberAdd(member); await handleEngagementMemberAdd(member); await handleMultiServerMemberAdd(member); }
     catch (error) { console.error("[MOLLY] Error en bienvenida:", error); }
 });
 client.on(Events.GuildMemberRemove, async member => {
+    recordServerMetric(member.guild.id, "leaves").catch(error => console.error("[MOLLY] Error registrando salida:", error));
     try { await handleServerToolsMemberRemove(member); await handleGuildMemberRemove(member); await handleEngagementMemberRemove(member); await handleMultiServerMemberRemove(member); }
     catch (error) { console.error("[MOLLY] Error en despedida:", error); }
 });
