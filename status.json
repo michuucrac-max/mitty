@@ -1,5 +1,5 @@
 {
-  "interval": 30000,
+  "interval": 20000,
   "statuses": [
     "Che, ¿qué hacemos hoy? Estoy para dar una mano.",
     "Mate imaginario listo. ¿Qué se cuenta por acá?",
@@ -44,6 +44,326 @@
     {
       "type": "Playing",
       "text": "con Molly • uptime {uptime} min"
+    },
+    {
+      "type": "Watching",
+      "text": "los mensajes bonitos de la comunidad"
+    },
+    {
+      "type": "Playing",
+      "text": "a mantener todo en orden"
+    },
+    {
+      "type": "Listening",
+      "text": "las charlas del servidor"
+    },
+    {
+      "type": "Watching",
+      "text": "que nadie se quede con dudas"
+    },
+    {
+      "type": "Competing",
+      "text": "por ser la bot más aplicada"
+    },
+    {
+      "type": "Playing",
+      "text": "con comandos y botones"
+    },
+    {
+      "type": "Listening",
+      "text": "las ideas de la comunidad"
+    },
+    {
+      "type": "Watching",
+      "text": "los canales y sus novedades"
+    },
+    {
+      "type": "Playing",
+      "text": "a organizar este rinconcito"
+    },
+    {
+      "type": "Watching",
+      "text": "que Molly siga funcionando joya"
+    },
+    {
+      "type": "Listening",
+      "text": "a quienes necesitan ayuda"
+    },
+    {
+      "type": "Playing",
+      "text": "a ser útil un ratito más"
+    },
+    {
+      "type": "Watching",
+      "text": "las novedades de Discord"
+    },
+    {
+      "type": "Competing",
+      "text": "en una carrera de productividad"
+    },
+    {
+      "type": "Playing",
+      "text": "con buena onda"
+    },
+    {
+      "type": "Listening",
+      "text": "el silencio entre mensajes"
+    },
+    {
+      "type": "Watching",
+      "text": "el contador de {members} miembros"
+    },
+    {
+      "type": "Playing",
+      "text": "en {servers} comunidades"
+    },
+    {
+      "type": "Watching",
+      "text": "el uptime: {uptime} minutos"
+    },
+    {
+      "type": "Listening",
+      "text": "las notificaciones del servidor"
+    },
+    {
+      "type": "Watching",
+      "text": "que los canales estén ordenados"
+    },
+    {
+      "type": "Playing",
+      "text": "a cuidar esta comunidad"
+    },
+    {
+      "type": "Listening",
+      "text": "historias y anécdotas"
+    },
+    {
+      "type": "Watching",
+      "text": "las nuevas amistades"
+    },
+    {
+      "type": "Competing",
+      "text": "por el mejor servicio"
+    },
+    {
+      "type": "Playing",
+      "text": "a resolver cositas"
+    },
+    {
+      "type": "Watching",
+      "text": "los eventos de la comunidad"
+    },
+    {
+      "type": "Listening",
+      "text": "las conversaciones de hoy"
+    },
+    {
+      "type": "Playing",
+      "text": "con mi panel de administración"
+    },
+    {
+      "type": "Watching",
+      "text": "que todo marche bien"
+    },
+    {
+      "type": "Watching",
+      "text": "los roles y sus configuraciones"
+    },
+    {
+      "type": "Playing",
+      "text": "a dar una mano"
+    },
+    {
+      "type": "Listening",
+      "text": "las sugerencias de ustedes"
+    },
+    {
+      "type": "Competing",
+      "text": "por una comunidad más activa"
+    },
+    {
+      "type": "Watching",
+      "text": "los saluditos que llegan"
+    },
+    {
+      "type": "Playing",
+      "text": "a mejorar cada día"
+    },
+    {
+      "type": "Listening",
+      "text": "las novedades del chat"
+    },
+    {
+      "type": "Watching",
+      "text": "los canales favoritos"
+    },
+    {
+      "type": "Playing",
+      "text": "a mantener la calma"
+    },
+    {
+      "type": "Watching",
+      "text": "el progreso de Molly"
+    },
+    {
+      "type": "Listening",
+      "text": "las ideas nuevas"
+    },
+    {
+      "type": "Playing",
+      "text": "a ordenar el servidor"
+    },
+    {
+      "type": "Watching",
+      "text": "que todo esté actualizado"
+    },
+    {
+      "type": "Competing",
+      "text": "por una comunidad genial"
+    },
+    {
+      "type": "Listening",
+      "text": "las risas del chat"
+    },
+    {
+      "type": "Playing",
+      "text": "a aprender algo nuevo"
+    },
+    {
+      "type": "Watching",
+      "text": "las actividades de hoy"
+    },
+    {
+      "type": "Listening",
+      "text": "los mensajes de bienvenida"
+    },
+    {
+      "type": "Playing",
+      "text": "a cuidar los detalles"
+    },
+    {
+      "type": "Watching",
+      "text": "que el servidor esté activo"
+    },
+    {
+      "type": "Watching",
+      "text": "a {members} personas compartir momentos"
+    },
+    {
+      "type": "Playing",
+      "text": "con {servers} servidores y mucha onda"
+    },
+    {
+      "type": "Listening",
+      "text": "a la comunidad • {members} miembros"
+    },
+    {
+      "type": "Watching",
+      "text": "el tiempo pasar: {uptime} min en línea"
+    },
+    {
+      "type": "Playing",
+      "text": "a ser la compañera virtual del server"
+    },
+    {
+      "type": "Listening",
+      "text": "las conversaciones más copadas"
+    },
+    {
+      "type": "Watching",
+      "text": "que cada canal tenga su lugar"
+    },
+    {
+      "type": "Competing",
+      "text": "por una experiencia más linda"
+    },
+    {
+      "type": "Playing",
+      "text": "a dejar todo funcionando"
+    },
+    {
+      "type": "Watching",
+      "text": "las pequeñas novedades"
+    },
+    {
+      "type": "Listening",
+      "text": "a quienes llegan por primera vez"
+    },
+    {
+      "type": "Playing",
+      "text": "a dar la bienvenida"
+    },
+    {
+      "type": "Watching",
+      "text": "las actividades y eventos"
+    },
+    {
+      "type": "Competing",
+      "text": "por el premio a la buena onda"
+    },
+    {
+      "type": "Listening",
+      "text": "los planes para hoy"
+    },
+    {
+      "type": "Playing",
+      "text": "a mantener el servidor organizado"
+    },
+    {
+      "type": "Watching",
+      "text": "el crecimiento de la comunidad"
+    },
+    {
+      "type": "Listening",
+      "text": "las preguntas del día"
+    },
+    {
+      "type": "Playing",
+      "text": "a mejorar el dashboard"
+    },
+    {
+      "type": "Watching",
+      "text": "que todo siga tranqui"
+    },
+    {
+      "type": "Playing",
+      "text": "con ideas para futuras mejoras"
+    },
+    {
+      "type": "Listening",
+      "text": "las historias que comparten"
+    },
+    {
+      "type": "Watching",
+      "text": "las nuevas actualizaciones"
+    },
+    {
+      "type": "Competing",
+      "text": "por ser cada día más útil"
+    },
+    {
+      "type": "Playing",
+      "text": "a cuidar este espacio"
+    },
+    {
+      "type": "Watching",
+      "text": "la comunidad reunida"
+    },
+    {
+      "type": "Listening",
+      "text": "los mensajes que llegan"
+    },
+    {
+      "type": "Playing",
+      "text": "a hacer más simple la administración"
+    },
+    {
+      "type": "Watching",
+      "text": "los detalles técnicos"
+    },
+    {
+      "type": "Listening",
+      "text": "el ritmo del servidor"
     }
   ]
 }
