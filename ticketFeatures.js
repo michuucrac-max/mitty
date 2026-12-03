@@ -273,7 +273,7 @@ async function editTypes(interaction) {
 }
 
 
-function ticketDashboardEmbed(guildId) {
+export function ticketDashboardEmbed(guildId) {
   const cfg = cfgFor(guildId);
   const channel = id => id ? "<#" + id + ">" : "Sin configurar";
   const roles = rolesOf(cfg);
@@ -290,7 +290,7 @@ function ticketDashboardEmbed(guildId) {
       { name: "Embeds", value: "Panel: " + (cfg.panelCustomEmbed?"Personalizado":template(guildId, cfg.panelEmbedKey)?.name || "Predeterminado") + "\nTicket: " + (cfg.ticketCustomEmbed?"Personalizado":template(guildId, cfg.ticketEmbedKey)?.name || "Predeterminado"), inline: false }
     ).setFooter({ text: "Molly • Panel de administración" });
 }
-function ticketDashboardRows(guildId, target = "panel", standalone = false) {
+export function ticketDashboardRows(guildId, target = "panel", mode = "dashboard") {
   const cfg = cfgFor(guildId);
   const targets = [
     { label: "Canal del panel", value: "panel" },
@@ -303,12 +303,10 @@ function ticketDashboardRows(guildId, target = "panel", standalone = false) {
     { label: "Editar tipos de ticket", value: "types" }
   ];
   const rows = [];
-  if (!standalone) rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_category").setPlaceholder("1 · Cambiar sección del dashboard")
-    .addOptions([{label:"General",value:"general"},{label:"XP y rangos",value:"xp"},{label:"Comunidad",value:"community"},{label:"Seguridad y moderación",value:"security"},{label:"Herramientas",value:"tools"},{label:"Tickets",value:"tickets",default:true},{label:"Economía",value:"economy"},{label:"Comandos Slash · 1",value:"commands"},{label:"Comandos Slash · 2",value:"commands2"}])));
   rows.push(
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
-        .setCustomId(standalone ? "molly_ticket_prefix_target" : "molly_ticket_dash_target")
+        .setCustomId(mode === "direct" ? "molly_ticket_prefix_target" : "molly_ticket_dash_target")
         .setPlaceholder("Qué quieres configurar")
         .addOptions(targets.map(x => ({ ...x, default: x.value === target })))
     )
@@ -338,10 +336,10 @@ function ticketDashboardRows(guildId, target = "panel", standalone = false) {
       .addOptions(Object.entries(cfg.types).map(([key, x]) => ({ label: String(x.label || key).slice(0,100), value: key, description: String(x.description || "Tipo de ticket").slice(0,100) })))));
   }
   rows.push(new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("molly_ticket_dash_publish").setLabel("📨").setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId("molly_ticket_dash_refresh").setLabel("🔄").setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId("molly_ticket_dash_builder:panel").setLabel("🎨").setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId("molly_ticket_dash_builder:ticket").setLabel("🎟️").setStyle(ButtonStyle.Primary)
+    new ButtonBuilder().setCustomId("molly_ticket_dash_publish").setLabel("📨 Publicar / actualizar").setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId("molly_ticket_dash_refresh").setLabel("🔄 Actualizar vista").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId("molly_ticket_dash_builder:panel").setLabel("🎨 Diseñar panel").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId("molly_ticket_dash_builder:ticket").setLabel("🎟️ Diseñar ticket").setStyle(ButtonStyle.Primary)
   ));
   return rows;
 }
@@ -367,18 +365,19 @@ export async function handleTicketsInteraction(interaction) {
   if (interaction.isChatInputCommand() && interaction.commandName === "tickets") {
     if (!interaction.guild) { await interaction.reply({ content: "Este comando solo funciona dentro de un servidor.", ephemeral: true }); return true; }
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) { await interaction.reply({ content: "Necesitas el permiso Gestionar servidor.", ephemeral: true }); return true; }
-    const payload = { embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, "panel", true) };
+    const payload = { embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, "panel", "direct") };
     await interaction.reply({ content: "🎟️ **Molly · Editor de tickets**\\nEsta configuración es privada y solo tú puedes interactuar con ella.", ...payload, ephemeral: true });
     return true;
   }
-  const standalone = interaction.message?.components?.[0]?.components?.[0]?.customId === "molly_ticket_prefix_target";
+  const dashboardContext = interaction.message?.components?.[0]?.components?.[0]?.customId === "molly_dash_category";
+  const mode = dashboardContext ? "dashboard" : "direct";
   if (interaction.guild && (interaction.customId?.startsWith("molly_ticket_dash_") || interaction.customId === "molly_ticket_prefix_target")) {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
       await interaction.reply({ content: "Necesitas el permiso Gestionar servidor.", ephemeral: true }); return true;
     }
     if (interaction.isStringSelectMenu() && (interaction.customId === "molly_ticket_dash_target" || interaction.customId === "molly_ticket_prefix_target")) {
       const target = interaction.values[0];
-      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, standalone) }); return true;
+      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, mode) }); return true;
     }
     if (interaction.isChannelSelectMenu() && interaction.customId.startsWith("molly_ticket_dash_channel:")) {
       const target = interaction.customId.split(":")[1], channel = await interaction.guild.channels.fetch(interaction.values[0]).catch(() => null);
@@ -390,7 +389,7 @@ export async function handleTicketsInteraction(interaction) {
       else if (target === "category") cfg.categoryId = channel.id;
       else if (target === "logs") cfg.logsChannelId = channel.id;
       save();
-      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, standalone) }); return true;
+      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, mode) }); return true;
     }
     if (interaction.isRoleSelectMenu() && interaction.customId.startsWith("molly_ticket_dash_role:")) {
       const target = interaction.customId.split(":")[1], roleId = interaction.values[0], role = await interaction.guild.roles.fetch(roleId).catch(() => null);
@@ -402,18 +401,18 @@ export async function handleTicketsInteraction(interaction) {
       cfg.supportRoleIds = roles.filter(Boolean).slice(0,5);
       cfg.supportRoleId = cfg.supportRoleIds[0] || null;
       save();
-      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, standalone) }); return true;
+      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, mode) }); return true;
     }
     if (interaction.isStringSelectMenu() && interaction.customId === "molly_ticket_dash_format") {
       const cfg = cfgFor(interaction.guild.id); cfg.nameFormat = interaction.values[0]; save();
-      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, "format", standalone) }); return true;
+      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, "format", mode) }); return true;
     }
     if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_ticket_dash_embed:")) {
       const target = interaction.customId.split(":")[1], value = interaction.values[0], cfg = cfgFor(interaction.guild.id);
       const key = target === "panel_embed" ? "panelEmbedKey" : "ticketEmbedKey";
       if (value !== "none" && !getSavedEmbed(interaction.guild.id, value)) { await interaction.reply({ content: "Ese embed guardado ya no existe.", ephemeral: true }); return true; }
       cfg[key] = value === "none" ? null : value; if(target==="panel_embed")delete cfg.panelCustomEmbed;else delete cfg.ticketCustomEmbed; save();
-      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target) }); return true;
+      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, target, mode) }); return true;
     }
     if (interaction.isStringSelectMenu() && interaction.customId === "molly_ticket_dash_type") {
       const key = interaction.values[0], cfg = cfgFor(interaction.guild.id), item = cfg.types[key];
@@ -453,7 +452,7 @@ export async function handleTicketsInteraction(interaction) {
     }
     if (interaction.isButton() && interaction.customId === "molly_ticket_dash_publish") { await publishTicketPanel(interaction); return true; }
     if (interaction.isButton() && interaction.customId === "molly_ticket_dash_refresh") {
-      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, "panel", standalone) }); return true;
+      await interaction.update({ embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, "panel", mode) }); return true;
     }
   }
 
