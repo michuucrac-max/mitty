@@ -173,7 +173,13 @@ async function pollSpotify(client) {
       return;
     }
     if (response.status === 429) return;
-    if (!response.ok) throw new Error("Spotify API respondió HTTP " + response.status);
+    if (!response.ok) {
+      let detail = "";
+      try { detail = (await response.text()).slice(0, 500); } catch {}
+      const error = new Error("Spotify API respondió HTTP " + response.status + (detail ? " — " + detail : ""));
+      error.status = response.status;
+      throw error;
+    }
     const data = await response.json();
     currentTrack = data.is_playing ? normalizeTrack(data.item) : null;
   } catch (error) {
