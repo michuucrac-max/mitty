@@ -25,7 +25,14 @@
     .brand img{width:42px;height:42px;border-radius:14px;object-fit:cover;box-shadow:0 0 24px #e78bc65c}
     .brand span{background:linear-gradient(90deg,var(--pink),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
     .links{display:flex;align-items:center;gap:26px;color:var(--muted);font-size:.9rem}
-    .links a{transition:color .2s}.links a:hover{color:var(--pink)}
+    .links{gap:10px}
+    .nav-pop{position:relative}
+    .nav-pop summary{list-style:none;display:grid;place-items:center;width:42px;height:42px;border-radius:14px;border:1px solid var(--line);background:#ffffff0b;font-size:1.25rem;cursor:pointer;transition:background .2s,transform .2s}
+    .nav-pop summary::-webkit-details-marker{display:none}
+    .nav-pop[open] summary,.nav-pop summary:hover{background:#ed9dcc25;transform:translateY(-2px)}
+    .nav-card{position:absolute;top:52px;right:-18px;width:220px;padding:16px;border:1px solid #ffffff25;border-radius:16px;background:#21152ff2;box-shadow:var(--shadow);z-index:30;color:var(--ink)}
+    .nav-card strong{font-size:.95rem}.nav-card p{font-size:.82rem;line-height:1.55;color:var(--muted);margin:8px 0 12px}.nav-card a{font-size:.84rem;font-weight:800;color:var(--pink)}
+    .nav-pop[open]{z-index:31}
     .nav-cta,.btn{display:inline-flex;justify-content:center;align-items:center;gap:9px;padding:12px 18px;border-radius:14px;font-weight:800;font-size:.9rem;transition:transform .22s,box-shadow .22s,filter .22s}
     .nav-cta,.btn.primary{background:linear-gradient(110deg,#d96db4,#9473ec);color:white;box-shadow:0 9px 28px #b66be33a}
     .btn.secondary{border:1px solid #ffffff28;background:#ffffff0b;color:var(--ink)}
@@ -93,7 +100,14 @@
 <header>
   <nav class="wrap">
     <a class="brand" href="#inicio"><img src="https://cdn.discordapp.com/ephemeral-attachments/1577884457581416582/1577914871318577273/file_00000000227881f5a54418646a7f0571.webp?ex=6b124b3d&is=6b10f9bd&hm=89205ad96363646f834a9b8ea02751ccb99e8a1d4ff392dee8db1554798c504f&" alt="Molly"><span>Molly</span></a>
-    <div class="links"><a href="#funciones">Funciones</a><a href="/servers">Servidores</a><a href="/dashboard">Dashboard</a><a href="/help">Ayuda</a><a href="/donate">Donaciones</a><a href="#equipo">Equipo</a></div>
+    <div class="links" aria-label="Navegación principal">
+      <details class="nav-pop"><summary aria-label="Funciones">🌸</summary><div class="nav-card"><strong>Funciones</strong><p>Conocé las herramientas de Molly para tu comunidad.</p><a href="#funciones">Ver funciones ↗</a></div></details>
+      <details class="nav-pop"><summary aria-label="Servidores">🌐</summary><div class="nav-card"><strong>Servidores</strong><p>Explorá comunidades registradas en Molly Servers.</p><a href="/servers">Explorar servidores ↗</a></div></details>
+      <details class="nav-pop"><summary aria-label="Dashboard">⚙️</summary><div class="nav-card"><strong>Dashboard</strong><p>Administrá las funciones y la apariencia de tu espacio.</p><a href="/dashboard">Abrir panel ↗</a></div></details>
+      <details class="nav-pop"><summary aria-label="Ayuda">❔</summary><div class="nav-card"><strong>Centro de ayuda</strong><p>Consultá guías y explicaciones de las funciones.</p><a href="/help">Ver ayuda ↗</a></div></details>
+      <details class="nav-pop"><summary aria-label="Donaciones">💗</summary><div class="nav-card"><strong>Donaciones</strong><p>Las contribuciones son voluntarias y no ofrecen ventajas de pago.</p><a href="/donate">Apoyar a Molly ↗</a></div></details>
+      <details class="nav-pop"><summary aria-label="Equipo">👥</summary><div class="nav-card"><strong>Equipo</strong><p>Conocé a quienes trabajan en el proyecto.</p><a href="#equipo">Ver equipo ↗</a></div></details>
+    </div>
     <a class="nav-cta" href="/auth/discord">Iniciar sesión ↗</a>
   </nav>
 </header>
@@ -163,6 +177,15 @@
 <footer><div class="wrap foot"><span>♡ <strong>Molly</strong> · Un mundo mejor para tu comunidad.</span><span><a href="/help">Ayuda</a> · <a href="/donate">Donaciones</a></span><span>© <span id="year"></span> Molly. Hecha con dedicación.</span></div></footer>
 <script>
   document.getElementById("year").textContent = new Date().getFullYear();
+  document.querySelectorAll(".nav-pop").forEach(item => {
+    item.addEventListener("toggle", () => {
+      if (!item.open) return;
+      document.querySelectorAll(".nav-pop").forEach(other => { if (other !== item) other.open = false; });
+    });
+  });
+  document.addEventListener("click", event => {
+    if (!event.target.closest(".links")) document.querySelectorAll(".nav-pop").forEach(item => item.open = false);
+  });
 
   async function refreshStatus(){
     const dot=document.getElementById("status-dot"),title=document.getElementById("status-title"),detail=document.getElementById("status-detail");
