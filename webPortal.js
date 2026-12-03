@@ -1,4 +1,6 @@
 import crypto from "node:crypto";
+import { readFileSync } from "node:fs";
+import { getProfile } from "./logic.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings } from "./communityFeatures.js";
@@ -7,10 +9,14 @@ import { getTicketDashboardSettings, updateTicketDashboardSettings, publishTicke
 
 const SESSION_KEY = "molly-web-sessions.json";
 const DIRECTORY_KEY = "molly-server-directory.json";
+const METRICS_KEY = "molly-server-metrics.json";
+const FANARTS_KEY = "molly-fanarts.json";
 const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;
 const BUMP_COOLDOWN = 60 * 60 * 1000;
 let sessionCache = null;
 let directoryCache = null;
+let metricsCache = null;
+let fanartsCache = null;
 let sessionWrite = Promise.resolve();
 let directoryWrite = Promise.resolve();
 let portalClient = null;
@@ -62,6 +68,43 @@ function appendCookie(res, value) {
   const cookies = current ? (Array.isArray(current) ? current : [current]) : [];
   res.setHeader("Set-Cookie", [...cookies, value]);
 }
+async function loadMetrics() {
+  if (metricsCache) return metricsCache;
+  metricsCache = await getStoredJson(METRICS_KEY, { guilds: {} });
+  if (!metricsCache || typeof metricsCache !== "object" || !metricsCache.guilds) metricsCache = { guilds: {} };
+  return metricsCache;
+}
+async function saveMetrics() {
+  if (!isDatabaseReady()) return;
+  await setStoredJson(METRICS_KEY, metricsCache || { guilds: {} });
+}
+function utcDay(timestamp = Date.now()) { return new Date(timestamp).toISOString().slice(0, 10); }
+async function addMetric(guildId, type, amount = 1) {
+  if (!snowflake(String(guildId)) || !["messages","joins","leaves","bumps"].includes(type) || !isDatabaseReady()) return;
+  const data = await loadMetrics();
+  const guild = data.guilds[String(guildId)] ||= { days: {}, firstTrackedAt: Date.now() };
+  const day = guild.days[utcDay()] ||= { messages: 0, joins: 0, leaves: 0, bumps: 0 };
+  day[type] = Math.max(0, Number(day[type]) || 0) + Math.max(0, Number(amount) || 0);
+  guild.lastUpdatedAt = Date.now();
+  await saveMetrics();
+}
+async function loadFanarts() {
+  if (fanartsCache) return fanartsCache;
+  fanartsCache = await getStoredJson(FANARTS_KEY, { items: {} });
+  if (!fanartsCache || typeof fanartsCache !== "object" || !fanartsCache.items) fanartsCache = { items: {} };
+  return fanartsCache;
+}
+async function saveFanarts() {
+  if (!isDatabaseReady()) throw new Error("La base de datos no está disponible.");
+  await setStoredJson(FANARTS_KEY, fanartsCache || { items: {} });
+}
+function isMollyDeveloper(userId) {
+  try {
+    const data = JSON.parse(readFileSync(new URL("./developers.json", import.meta.url), "utf8"));
+    return Array.isArray(data.developers) && data.developers.some(item => String(item.id) === String(userId) && item.verified === true);
+  } catch { return false; }
+}
+
 function setSessionCookie(res, token, secure) {
   res.cookie("molly_session", token, {
     httpOnly: true,
@@ -158,6 +201,7 @@ export function mountWebPortal(app, client) {
   app.get("/terms", (_req, res) => res.sendFile("terms.html", { root: "public" }));
   app.get("/donate", (_req, res) => res.sendFile("donate.html", { root: "public" }));
   app.get("/servers", (_req, res) => res.sendFile("servers.html", { root: "public" }));
+  app.get("/fanarts", (_req, res) => res.sendFile("fanarts.html", { root: "public" }));
   const clientId = process.env.DISCORD_CLIENT_ID;
   const clientSecret = process.env.DISCORD_CLIENT_SECRET;
   const redirectUri = process.env.DISCORD_REDIRECT_URI;
@@ -241,6 +285,7 @@ export function mountWebPortal(app, client) {
         accent: /^#[0-9a-fA-F]{6}$/.test(preferences.accent || "") ? preferences.accent : "#ff9ed2",
         theme: preferences.theme === "light" ? "light" : "dark",
         animation: ["seasonal", "snow", "petals", "sparkles", "none"].includes(preferences.animation) ? preferences.animation : "seasonal",
+        buttonAnimation: ["none", "pulse", "bounce", "glow"].includes(preferences.buttonAnimation) ? preferences.buttonAnimation : "glow",
         optimization: preferences.optimization === true
       });
     } catch (error) {
@@ -256,11 +301,13 @@ export function mountWebPortal(app, client) {
     const theme = String(req.body?.theme || "dark");
     const animation = String(req.body?.animation || "seasonal");
     const optimization = req.body?.optimization === true;
+    const buttonAnimation = String(req.body?.buttonAnimation || "glow");
     if (!/^#[0-9a-fA-F]{6}$/.test(accent)) return res.status(400).json({ error: "Elegí un color hexadecimal válido." });
     if (!["dark", "light"].includes(theme)) return res.status(400).json({ error: "El tema seleccionado no es válido." });
     if (!["seasonal", "snow", "petals", "sparkles", "none"].includes(animation)) return res.status(400).json({ error: "La animación seleccionada no es válida." });
-    await setStoredJson("molly-web-preferences-" + req.mollySession.user.id, { accent, theme, animation, optimization, updatedAt: Date.now() });
-    res.json({ ok: true, accent, theme, animation, optimization });
+    if (!["none", "pulse", "bounce", "glow"].includes(buttonAnimation)) return res.status(400).json({ error: "La animación de botón no es válida." });
+    await setStoredJson("molly-web-preferences-" + req.mollySession.user.id, { accent, theme, animation, buttonAnimation, optimization, updatedAt: Date.now() });
+    res.json({ ok: true, accent, theme, animation, buttonAnimation, optimization });
   });
 
   app.get("/api/auth/me", async (req, res) => {
@@ -374,6 +421,35 @@ export function mountWebPortal(app, client) {
         name: error.name, message: error.message, stack: error.stack, userId
       });
       return res.status(500).json({ error: "Error interno al preparar la lista de servidores. Revisá los registros [MOLLY][DASHBOARD][GUILDS][ERROR] en Render." });
+    }
+  });
+
+  app.get("/api/dashboard/:guildId/overview", requireSession, async (req, res) => {
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor." });
+    try {
+      const member = await guild.members.fetch(req.mollySession.user.id).catch(() => null);
+      if (!member) return res.status(403).json({ error: "No pudimos consultar tu miembro en este servidor." });
+      const profile = getProfile(req.mollySession.user.id);
+      const rank = profile?.guildStats?.[guild.id] || { level: 0, xp: 0 };
+      const metrics = await loadMetrics();
+      const guildMetrics = metrics.guilds[guild.id] || { days: {}, firstTrackedAt: Date.now() };
+      const today = new Date();
+      const series = [];
+      for (let offset = 13; offset >= 0; offset--) {
+        const date = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - offset));
+        const key = date.toISOString().slice(0, 10);
+        series.push({ date: key, ...(guildMetrics.days[key] || { messages: 0, joins: 0, leaves: 0, bumps: 0 }) });
+      }
+      return res.json({
+        guild: { id: guild.id, name: guild.name, icon: guild.iconURL({ size: 256 }), ownerId: guild.ownerId, createdAt: guild.createdTimestamp, memberCount: guild.memberCount, channelCount: guild.channels.cache.size, roleCount: guild.roles.cache.size, boostCount: guild.premiumSubscriptionCount || 0, verificationLevel: guild.verificationLevel },
+        user: { id: member.id, username: member.user.globalName || member.user.username, avatar: member.displayAvatarURL({ size: 128 }), level: Number(rank.level) || 0, xp: Number(rank.xp) || 0, highestRole: member.roles.highest?.name || "@everyone", highestRoleColor: member.roles.highest?.hexColor || "#99aab5", joinedAt: member.joinedTimestamp || null },
+        metrics: series, firstTrackedAt: guildMetrics.firstTrackedAt || null,
+        statsNotice: "Las estadísticas históricas comienzan a recopilarse desde que se activa esta versión. Los días anteriores pueden aparecer en cero."
+      });
+    } catch (error) {
+      console.error("[MOLLY][DASHBOARD][OVERVIEW][ERROR]", { guildId: guild.id, message: error.message });
+      return res.status(500).json({ error: "No se pudo cargar la información del servidor." });
     }
   });
 
@@ -622,6 +698,86 @@ export function mountWebPortal(app, client) {
     }
   });
 
+  app.get("/api/fanarts", async (_req, res) => {
+    const data = await loadFanarts();
+    const items = Object.values(data.items).filter(item => item.status === "approved").map(item => ({ id: item.id, image: item.image, title: item.title, authorName: item.authorName, authorId: item.authorId, likes: Number(item.likes) || 0, dislikes: Number(item.dislikes) || 0, createdAt: item.createdAt, featured: false }));
+    items.sort((a,b) => (b.likes-a.likes) || (a.dislikes-b.dislikes) || (b.createdAt-a.createdAt));
+    if (items[0]) items[0].featured = true;
+    res.setHeader("Cache-Control", "public, max-age=30");
+    res.json({ fanarts: items, featured: items[0] || null });
+  });
+
+  app.post("/api/fanarts", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const title = safeText(req.body?.title || "Fanart de Molly", 80);
+    const mime = String(req.body?.mime || "").toLowerCase();
+    const raw = String(req.body?.imageData || "");
+    const match = raw.match(/^data:(image\/(?:png|jpeg|webp|gif));base64,([a-z0-9+/=]+)$/i);
+    if (!match || match[1].toLowerCase() !== mime || raw.length > 8_500_000) return res.status(400).json({ error: "Subí una imagen PNG, JPG, WEBP o GIF de hasta 6 MB." });
+    const buffer = Buffer.from(match[2], "base64");
+    if (!buffer.length || buffer.length > 6 * 1024 * 1024) return res.status(400).json({ error: "La imagen supera el límite de 6 MB." });
+    const storageId = process.env.MOLLY_IMAGE_CHANNEL_ID;
+    if (!storageId) return res.status(503).json({ error: "El almacenamiento de imágenes todavía no está configurado." });
+    try {
+      const channel = await client.channels.fetch(storageId);
+      if (!channel?.isTextBased?.()) return res.status(503).json({ error: "El canal de almacenamiento no está disponible." });
+      const ext = { "image/png":"png", "image/jpeg":"jpg", "image/webp":"webp", "image/gif":"gif" }[mime];
+      const fileName = "fanart-" + Date.now() + "-" + req.mollySession.user.id.slice(-5) + "." + ext;
+      const message = await channel.send({ content: "🎨 Fanart enviado para revisión · " + req.mollySession.user.id, files: [{ attachment: buffer, name: fileName }] });
+      const attachment = message.attachments.first();
+      if (!attachment?.url) throw new Error("Discord no devolvió el archivo.");
+      const data = await loadFanarts();
+      const id = crypto.randomUUID();
+      data.items[id] = { id, title, image: attachment.url.split("?")[0], authorId: req.mollySession.user.id, authorName: safeText(req.mollySession.user.globalName || req.mollySession.user.username, 64), likes: 0, dislikes: 0, votes: {}, status: "pending", createdAt: Date.now(), storageMessageId: message.id };
+      await saveFanarts();
+      return res.status(201).json({ ok: true, message: "¡Fanart enviado! Aparecerá públicamente después de la revisión." });
+    } catch (error) {
+      console.error("[MOLLY][FANART][UPLOAD][ERROR]", { message: error.message });
+      return res.status(503).json({ error: "No se pudo guardar el fanart. Revisá el almacenamiento de imágenes." });
+    }
+  });
+
+  app.post("/api/fanarts/:id/vote", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const type = String(req.body?.type || "");
+    if (!["like","dislike"].includes(type)) return res.status(400).json({ error: "Voto no válido." });
+    const data = await loadFanarts();
+    const item = data.items[String(req.params.id)];
+    if (!item || item.status !== "approved") return res.status(404).json({ error: "Ese fanart no está disponible." });
+    const userId = req.mollySession.user.id;
+    if (item.authorId === userId) return res.status(403).json({ error: "No podés votar tu propio fanart." });
+    const previous = item.votes?.[userId];
+    if (previous === type) return res.status(409).json({ error: "Ya registraste ese voto." });
+    item.votes ||= {};
+    if (previous === "like") item.likes = Math.max(0, Number(item.likes)-1);
+    if (previous === "dislike") item.dislikes = Math.max(0, Number(item.dislikes)-1);
+    item.votes[userId] = type;
+    if (type === "like") item.likes = (Number(item.likes)||0)+1;
+    else item.dislikes = (Number(item.dislikes)||0)+1;
+    await saveFanarts();
+    return res.json({ ok: true, likes: item.likes, dislikes: item.dislikes });
+  });
+
+  app.get("/api/fanarts/moderation", requireSession, async (req, res) => {
+    if (!isMollyDeveloper(req.mollySession.user.id)) return res.status(403).json({ error: "Solo el equipo de Molly puede moderar fanarts." });
+    const data = await loadFanarts();
+    return res.json({ pending: Object.values(data.items).filter(item => item.status === "pending") });
+  });
+  app.post("/api/fanarts/:id/moderate", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    if (!isMollyDeveloper(req.mollySession.user.id)) return res.status(403).json({ error: "Solo el equipo de Molly puede moderar fanarts." });
+    const status = String(req.body?.status || "");
+    if (!["approved","rejected"].includes(status)) return res.status(400).json({ error: "Estado no válido." });
+    const data = await loadFanarts();
+    const item = data.items[String(req.params.id)];
+    if (!item) return res.status(404).json({ error: "No se encontró el fanart." });
+    item.status = status;
+    item.moderatedAt = Date.now();
+    item.moderatedBy = req.mollySession.user.id;
+    await saveFanarts();
+    return res.json({ ok: true });
+  });
+
   app.get("/api/servers/:guildId/bump-status", requireSession, async (req, res) => {
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
     if (!guild) return res.status(403).json({ error: "No podés administrar este servidor ahora." });
@@ -639,8 +795,8 @@ export function mountWebPortal(app, client) {
       return {
         id: guild.id, name: guild.name, icon: guild.iconURL({ size: 128 }) || "https://cdn.discordapp.com/embed/avatars/" + (Number(guild.id.slice(-1)) % 6) + ".png",
         memberCount: guild.memberCount, description: item.description,
-        invite: item.invite, tags: item.tags, website: item.website,
-        banner: item.banner, bumpCount: item.bumpCount || 0, lastBumpAt: item.lastBumpAt || null
+        invite: item.invite, tags: item.tags, category: item.category || "community", language: item.language || "es", website: item.website,
+        banner: item.banner, bumpCount: item.bumpCount || 0, lastBumpAt: item.lastBumpAt || null, verifiedAt: item.verifiedAt || null
       };
     });
     servers.sort((a, b) => Number(b.lastBumpAt || 0) - Number(a.lastBumpAt || 0));
@@ -657,7 +813,7 @@ export function mountWebPortal(app, client) {
     directory.servers[guild.id] = {
       guildId: guild.id, ownerId: guild.ownerId,
       description: current.description || "¡Bienvenidos a nuestra comunidad!",
-      invite: current.invite || "", tags: current.tags || [],
+      invite: current.invite || "", tags: current.tags || [], category: current.category || "community", language: current.language || "es",
       website: current.website || "", banner: current.banner || "",
       bumpCount: current.bumpCount || 0, lastBumpAt: current.lastBumpAt || null,
       verifiedAt: current.verifiedAt || Date.now()
@@ -672,7 +828,7 @@ export function mountWebPortal(app, client) {
     const directory = await loadDirectory();
     const item = directory.servers[guild.id];
     if (!item) return res.status(404).json({ error: "El servidor todavía no está registrado." });
-    res.json({ description: item.description, invite: item.invite, website: item.website, banner: item.banner, tags: item.tags || [] });
+    res.json({ description: item.description, invite: item.invite, website: item.website, banner: item.banner, tags: item.tags || [], category: item.category || "community", language: item.language || "es" });
   });
 
   app.put("/api/servers/:guildId", requireSession, async (req, res) => {
@@ -688,6 +844,11 @@ export function mountWebPortal(app, client) {
     const website = safeText(body.website, 250);
     const banner = safeText(body.banner, 500);
     const tags = Array.isArray(body.tags) ? body.tags.slice(0, 5).map(x => safeText(x, 24)).filter(Boolean) : [];
+    const category = safeText(body.category || "community", 32).toLowerCase();
+    const language = safeText(body.language || "es", 12).toLowerCase();
+    const allowedCategories = ["community","gaming","anime","art","music","education","technology","roleplay","social","support","other"];
+    if (!allowedCategories.includes(category)) return res.status(400).json({ error: "Elegí una categoría válida." });
+    if (!/^[a-z]{2,3}(-[a-z]{2})?$/.test(language)) return res.status(400).json({ error: "El idioma debe ser un código corto, por ejemplo es o en." });
     if (invite && !validInvite(invite)) return res.status(400).json({ error: "La invitación debe ser un enlace oficial de Discord." });
     if (!validHttps(website) || !validHttps(banner)) return res.status(400).json({ error: "Los enlaces deben utilizar HTTPS." });
     if (banner && !/^https:\/\//i.test(banner)) return res.status(400).json({ error: "El banner debe usar HTTPS." });
@@ -696,6 +857,8 @@ export function mountWebPortal(app, client) {
     item.website = website;
     item.banner = banner;
     item.tags = [...new Set(tags)];
+    item.category = category;
+    item.language = language;
     await saveDirectory();
     res.json({ ok: true });
   });
@@ -731,5 +894,6 @@ export async function recordServerBump(guildId, userId, source = "discord") {
   item.lastBumpSource = source === "web" ? "web" : "discord";
   item.lastBumpedBy = String(userId || "");
   await saveDirectory();
+  await addMetric(guildId, "bumps", 1);
   return { ok: true, nextBumpAt: now + BUMP_COOLDOWN };
 }

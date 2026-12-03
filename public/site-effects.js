@@ -8,6 +8,7 @@
     if(!p)return;
     if(/^#[0-9a-f]{6}$/i.test(p.accent||""))root.style.setProperty("--accent",p.accent);
     root.dataset.animation=p.animation||"seasonal";
+    root.dataset.buttonAnimation=p.buttonAnimation||"glow";
     root.dataset.optimization=p.optimization?"true":"false";
     const light=p.theme==="light";
     if(root.style.getPropertyValue("--bg")||document.querySelector("meta[name='theme-color']")){

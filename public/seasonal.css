@@ -31,3 +31,33 @@ html[data-animation="none"] *,html[data-animation="none"] *::before,html[data-an
 body::after{content:none}
 html[data-season="spring"] body::before,html[data-season="summer"] body::before,html[data-season="autumn"] body::before,html[data-season="winter"] body::before{background-image:linear-gradient(180deg,rgba(12,8,20,.70),rgba(12,8,20,.80)),radial-gradient(ellipse at 12% 8%,var(--molly-season-tint),transparent 42%),var(--molly-season-image)}
 @media(prefers-reduced-motion:reduce){body::before{transition:none}}
+
+/* Optimización completa: superficies sólidas y sin efectos ambientales. */
+html[data-optimization="true"] body,
+html[data-optimization="true"] body::before{background:#171020!important;background-image:none!important}
+html[data-optimization="true"] body::before,
+html[data-optimization="true"] #molly-season-particles{display:none!important}
+html[data-optimization="true"] *,
+html[data-optimization="true"] *::before,
+html[data-optimization="true"] *::after{animation:none!important;transition:none!important;filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+html[data-optimization="true"] .panel,
+html[data-optimization="true"] .card,
+html[data-optimization="true"] .tile,
+html[data-optimization="true"] .server-card,
+html[data-optimization="true"] .stat-card,
+html[data-optimization="true"] .chart-wrap{background:#21152f!important;background-image:none!important}
+html[data-optimization="true"] button,
+html[data-optimization="true"] .btn{background:#4d3764!important;background-image:none!important;transform:none!important}
+html[data-button-animation="none"] button,
+html[data-button-animation="none"] .btn{animation:none!important}
+@keyframes molly-button-pulse{50%{transform:scale(1.035)}}
+@keyframes molly-button-bounce{50%{transform:translateY(-3px)}}
+@keyframes molly-button-glow{50%{box-shadow:0 0 0 4px #ff9ed244}}
+html[data-button-animation="pulse"] button:hover,
+html[data-button-animation="pulse"] .btn:hover{animation:molly-button-pulse .7s ease-in-out infinite}
+html[data-button-animation="bounce"] button:hover,
+html[data-button-animation="bounce"] .btn:hover{animation:molly-button-bounce .45s ease-in-out infinite}
+html[data-button-animation="glow"] button:hover,
+html[data-button-animation="glow"] .btn:hover{animation:molly-button-glow 1.1s ease-in-out infinite}
+html[data-optimization="true"][data-button-animation] button:hover,
+html[data-optimization="true"][data-button-animation] .btn:hover{animation:none!important}

@@ -1,7 +1,7 @@
 {
   "name": "molly",
-  "version": "0.25.1",
-  "description": "Molly — comunidad, moderación, tickets, economía y dashboard estacional",
+  "version": "0.26.0",
+  "description": "Molly — dashboard de servidores, estadísticas, directorio y fanarts",
   "main": "index.js",
   "type": "module",
   "scripts": {

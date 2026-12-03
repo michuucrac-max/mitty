@@ -122,7 +122,7 @@
 .molly-profile-menu a:hover,.molly-profile-menu button:hover{background:#ffffff12}
 @media(max-width:560px){.molly-global-nav{gap:6px;padding:0 10px}.molly-global-brand{font-size:.95rem}.molly-global-links{gap:4px}.molly-global-links>a{min-width:34px;width:36px;padding:0;font-size:.76rem}.molly-profile-trigger{padding:4px 7px}.molly-profile-trigger span.name{display:none}}
 </style>
-<link rel="stylesheet" href="/seasonal.css?v=0.25.1">
+<link rel="stylesheet" href="/seasonal.css?v=0.26.0">
 </head>
 <body>
 <header>
@@ -173,6 +173,16 @@
     </div>
   </section>
 
+  <section id="fanart-feature">
+    <div class="wrap">
+      <div class="section-head reveal"><div class="kicker">Arte de la comunidad</div><h2>Fanart destacado <span class="gradient-text">♡</span></h2><p>La obra mejor valorada por la comunidad de Molly.</p></div>
+      <article class="feature reveal" id="community-fanart-card" style="display:flex;gap:22px;align-items:center;max-width:850px;margin:0 auto">
+        <img id="community-fanart-image" src="" alt="" loading="lazy" style="width:min(38%,260px);aspect-ratio:4/3;object-fit:cover;border-radius:16px;background:#21152f">
+        <div><h3 id="community-fanart-title">Todavía no hay fanarts destacados</h3><p id="community-fanart-author">Compartí tu arte en el muro de Molly.</p><a class="btn secondary" href="/fanarts">Ver muro de fanarts ↗</a></div>
+      </article>
+    </div>
+  </section>
+
   <section class="status-section" id="estado">
     <div class="wrap">
       <div class="section-head reveal"><div class="kicker">Todo en orden</div><h2>Estado del servicio</h2><p>Conocé el estado en tiempo real, el alcance y algunas de las herramientas de Molly.</p></div>
@@ -205,6 +215,8 @@
 <script>
   document.getElementById("year").textContent = new Date().getFullYear();
 
+
+  fetch("/api/fanarts",{cache:"no-store"}).then(r=>r.json()).then(data=>{const f=data.featured;if(!f)return;const image=document.getElementById("community-fanart-image");if(image){image.src=f.image;image.alt=f.title;}document.getElementById("community-fanart-title").textContent=f.title;document.getElementById("community-fanart-author").textContent="Por "+f.authorName+" · "+f.likes+" likes";}).catch(()=>{});
 
   async function refreshStatus(){
     const dot=document.getElementById("status-dot"),title=document.getElementById("status-title"),detail=document.getElementById("status-detail");
@@ -289,7 +301,7 @@
 (function(){
  const nav=document.querySelector("header nav");if(!nav||nav.dataset.mollyGlobal==="1")return;
  nav.dataset.mollyGlobal="1";nav.classList.add("molly-global-nav");
- nav.innerHTML='<a class="molly-global-brand" href="/">♡ Molly</a><div class="molly-global-links" aria-label="Navegación principal"><a href="/" aria-label="Inicio" title="Inicio">🏠</a><a href="/servers" aria-label="Servidores" title="Servidores">🌐</a><a href="/dashboard" aria-label="Dashboard" title="Dashboard">⚙️</a><a href="/preferences" aria-label="Personalizar página" title="Personalizar página">🎨</a><a href="/help" aria-label="Ayuda" title="Ayuda">❔</a><a href="/terms" aria-label="Términos y condiciones" title="Términos">📜</a></div><div class="molly-profile"><button class="molly-profile-trigger" id="molly-profile-trigger" type="button" aria-expanded="false" aria-controls="molly-profile-menu"><img id="molly-profile-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt=""><span class="name" id="molly-profile-name">Perfil</span><span aria-hidden="true">⌄</span></button><div class="molly-profile-menu" id="molly-profile-menu" hidden><a href="/donate">💗 Donaciones</a><a href="/#equipo">👥 Equipo</a><a href="/dashboard">⚙️ Mi dashboard</a><a href="/auth/discord" id="molly-profile-login">Iniciar sesión con Discord</a><button type="button" id="molly-profile-logout" hidden>Cerrar sesión</button></div></div>';
+ nav.innerHTML='<a class="molly-global-brand" href="/">♡ Molly</a><div class="molly-global-links" aria-label="Navegación principal"><a href="/" aria-label="Inicio" title="Inicio">🏠</a><a href="/servers" aria-label="Servidores" title="Servidores">🌐</a><a href="/fanarts" aria-label="Fanarts" title="Fanarts">🎨</a><a href="/dashboard" aria-label="Dashboard" title="Dashboard">⚙️</a><a href="/preferences" aria-label="Personalizar página" title="Personalizar página">🎨</a><a href="/help" aria-label="Ayuda" title="Ayuda">❔</a><a href="/terms" aria-label="Términos y condiciones" title="Términos">📜</a></div><div class="molly-profile"><button class="molly-profile-trigger" id="molly-profile-trigger" type="button" aria-expanded="false" aria-controls="molly-profile-menu"><img id="molly-profile-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt=""><span class="name" id="molly-profile-name">Perfil</span><span aria-hidden="true">⌄</span></button><div class="molly-profile-menu" id="molly-profile-menu" hidden><a href="/donate">💗 Donaciones</a><a href="/#equipo">👥 Equipo</a><a href="/dashboard">⚙️ Mi dashboard</a><a href="/auth/discord" id="molly-profile-login">Iniciar sesión con Discord</a><button type="button" id="molly-profile-logout" hidden>Cerrar sesión</button></div></div>';
  const trigger=document.getElementById("molly-profile-trigger"),menu=document.getElementById("molly-profile-menu");
  trigger.addEventListener("click",()=>{const open=menu.hidden;menu.hidden=!open;trigger.setAttribute("aria-expanded",String(open));});
  document.addEventListener("click",e=>{if(!e.target.closest(".molly-profile")){menu.hidden=true;trigger.setAttribute("aria-expanded","false");}});
@@ -304,6 +316,6 @@
 })();
 </script>
 <script defer src="/site-effects.js"></script>
-<script src="/seasonal.js?v=0.25.1" defer></script>
+<script src="/seasonal.js?v=0.26.0" defer></script>
 </body>
 </html>
