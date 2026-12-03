@@ -267,6 +267,7 @@ const client = new Client({
 // =========================================================
 
 const app = express();
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "32kb" }));
 
 // Public website assets. Express serves public/index.html at /.
