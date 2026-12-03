@@ -94,7 +94,7 @@ export async function initializeDatabase() {
 export async function importLegacyJsonFiles() {
     if (!ready || !pool) return { imported: 0, skipped: 0, errors: 0 };
 
-    const migrationKey = "legacy-json-import-v2";
+    const migrationKey = "legacy-json-import-v3";
     const prior = await pool.query(
         "SELECT migration_key FROM molly_migrations WHERE migration_key = $1",
         [migrationKey]
@@ -131,13 +131,19 @@ export async function importLegacyJsonFiles() {
         }
     }
 
-    await pool.query(
-        "INSERT INTO molly_migrations (migration_key, details) VALUES ($1, $2::jsonb) ON CONFLICT (migration_key) DO NOTHING",
-        [migrationKey, JSON.stringify({ imported, skipped, errors, files: LEGACY_JSON_FILES })]
-    );
+    // Do not mark this migration complete while any file failed. A later
+    // restart can retry the missing documents; ON CONFLICT keeps prior data safe.
+    if (errors === 0) {
+        await pool.query(
+            "INSERT INTO molly_migrations (migration_key, details) VALUES ($1, $2::jsonb) ON CONFLICT (migration_key) DO NOTHING",
+            [migrationKey, JSON.stringify({ imported, skipped, errors, files: LEGACY_JSON_FILES })]
+        );
+    } else {
+        console.error("[MOLLY][DB] La importación queda pendiente para reintentar los archivos fallidos.");
+    }
 
     console.log(`[MOLLY][DB] Importación inicial: ${imported} importados, ${skipped} omitidos, ${errors} errores.`);
-    return { imported, skipped, errors };
+    return { imported, skipped, errors, completed: errors === 0 };
 }
 
 export async function getStoredJson(key, fallback = null) {
