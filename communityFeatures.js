@@ -583,6 +583,8 @@ async function handleSecurityMessage(message) {
   return false;
 }
 
+export function stopCommunityFeatures() { if (revivalInterval) clearInterval(revivalInterval); revivalInterval = null; }
+
 export function startCommunityFeatures(client) {
   if (revivalInterval) clearInterval(revivalInterval);
   revivalInterval = setInterval(async () => {
