@@ -340,10 +340,17 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     const roleTarget = ["welcome_role","goodbye_role","boost_role"].includes(target);
     if (["welcome_embed","welcome_dm_embed","goodbye_embed","boost_embed","apply","invites"].includes(target)) {
       const saved = getSavedEmbeds(guildId);
-      const options = [{label:"Quitar embed guardado",value:"none",description:"Volver al mensaje o embed manual"}];
-      options.push(...saved.slice(0,24).map(item=>({label:item.name.slice(0,100),value:item.id,description:(item.title||item.description||"Plantilla guardada").slice(0,100)})));
+      const prefix = target === "welcome_dm_embed" ? "welcomeDm" : target.replace("_embed", "");
+      const selectedId = guildSettings("guildEvents", guildId)[prefix + "EmbedTemplateId"] || "";
+      const options = [{label:"Quitar embed guardado",value:"none",description:"Volver al mensaje o embed manual",default:!selectedId}];
+      options.push(...saved.slice(0,24).map(item=>({
+        label:item.name.slice(0,100),
+        value:item.id,
+        description:(item.title||item.description||"Plantilla guardada").slice(0,100),
+        default:item.id===selectedId
+      })));
       const row = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
-        .setCustomId("molly_dash_saved_embed:"+target).setPlaceholder(saved.length?"Elegí un embed guardado":"No hay embeds guardados todavía")
+        .setCustomId("molly_dash_saved_embed:"+target).setPlaceholder(selectedId ? "Embed guardado seleccionado" : (saved.length?"Elegí un embed guardado":"No hay embeds guardados todavía"))
         .addOptions(options).setDisabled(!saved.length));
       return [categorySelect, commandSelect, targetRow, row];
     }
@@ -507,16 +514,22 @@ async function sendConfiguredLog(guild, content) {
   const channel = await guild.channels.fetch(settings.logChannelId).catch(() => null);
   if (channel?.isTextBased()) await channel.send({ content }).catch(() => {});
 }
+function buildSavedCommunityEmbed(template, guild, channel, member, roleId = null) {
+  const rawColor = String(template?.color || "E8A8D8").replace(/^#/, "");
+  const color = /^[0-9a-f]{6}$/i.test(rawColor) ? Number.parseInt(rawColor, 16) : 0xE8A8D8;
+  const embed = new EmbedBuilder().setColor(color);
+  if (template?.title) embed.setTitle(fillEventText(template.title, guild, channel, member, roleId).slice(0, 256));
+  if (template?.description) embed.setDescription(fillEventText(template.description, guild, channel, member, roleId).slice(0, 4096));
+  if (template?.image) embed.setImage(template.image);
+  return embed;
+}
 async function sendGuildEvent(channel, settings, prefix, fallback, guild, member, allowedUsers = []) {
   const title=settings[prefix+"EmbedTitle"]||"", description=settings[prefix+"EmbedDescription"]||"";
   const roleId=settings[prefix+"RoleId"];
   const templateId=settings[prefix+"EmbedTemplateId"];
   const savedTemplate=templateId?getSavedEmbed(guild.id,templateId):null;
   if(savedTemplate){
-    const embed=new EmbedBuilder().setColor(Number.parseInt(savedTemplate.color||"E8A8D8",16)||0xE8A8D8);
-    if(savedTemplate.title)embed.setTitle(fillEventText(savedTemplate.title,guild,channel,member,roleId).slice(0,256));
-    if(savedTemplate.description)embed.setDescription(fillEventText(savedTemplate.description,guild,channel,member,roleId).slice(0,4096));
-    if(savedTemplate.image)embed.setImage(savedTemplate.image);
+    const embed=buildSavedCommunityEmbed(savedTemplate,guild,channel,member,roleId);
     await channel.send({embeds:[embed],allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}}).catch(()=>{});
     return;
   }
@@ -563,9 +576,21 @@ export async function handleGuildMemberAdd(member) {
     const replace=value=>fillEventText(value,member.guild,null,member);
     const content=replace(settings.welcomeDmMessage||"¡Hola {member}! 🌷 Bienvenido/a a {server}. Nos alegra tenerte acá.").slice(0,1900);
     const savedDmEmbed=settings.welcomeDmEmbedTemplateId?getSavedEmbed(member.guild.id,settings.welcomeDmEmbedTemplateId):null;
-    const title=savedDmEmbed?.title||settings.welcomeDmEmbedTitle||"",description=savedDmEmbed?.description||settings.welcomeDmEmbedDescription||"",image=savedDmEmbed?.image||settings.welcomeDmEmbedImage||"";
     const payload={content,allowedMentions:{users:[member.id]}};
-    if(title||description||image){const color=String(savedDmEmbed?.color||settings.welcomeDmEmbedColor||"E8A8D8").replace(/^#/,"");const embed=new EmbedBuilder().setColor(/^[0-9a-f]{6}$/i.test(color)?parseInt(color,16):0xE8A8D8);if(title)embed.setTitle(replace(title).slice(0,256));if(description)embed.setDescription(replace(description).slice(0,4096));if(image)embed.setImage(image);payload.embeds=[embed];}
+    if(savedDmEmbed){
+      payload.embeds=[buildSavedCommunityEmbed(savedDmEmbed,member.guild,null,member)];
+    }else{
+      const title=settings.welcomeDmEmbedTitle||"",description=settings.welcomeDmEmbedDescription||"",image=settings.welcomeDmEmbedImage||"";
+      if(title||description||image){
+        const rawColor=String(settings.welcomeDmEmbedColor||"E8A8D8").replace(/^#/,"");
+        const color=/^[0-9a-f]{6}$/i.test(rawColor)?Number.parseInt(rawColor,16):0xE8A8D8;
+        const embed=new EmbedBuilder().setColor(color);
+        if(title)embed.setTitle(replace(title).slice(0,256));
+        if(description)embed.setDescription(replace(description).slice(0,4096));
+        if(image)embed.setImage(image);
+        payload.embeds=[embed];
+      }
+    }
     await member.user.send(payload).catch(()=>{});
   }
   await sendConfiguredLog(member.guild, "📥 Entró " + member.user.tag + " (" + member.id + ").");
@@ -1694,8 +1719,12 @@ export async function handleDashboardInteraction(interaction) {
   if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_dash_saved_embed:")) {
     const target=interaction.customId.split(":")[1], value=interaction.values[0];
     const prefix=target==="welcome_dm_embed"?"welcomeDm":target.replace("_embed","");
+    if (value !== "none" && !getSavedEmbed(interaction.guild.id, value)) {
+      await interaction.reply({content:"Ese embed ya no está en la biblioteca. Volvé a abrir el selector y elegí uno guardado.",ephemeral:true});
+      return true;
+    }
     const settings=guildSettings("guildEvents",interaction.guild.id);
-    settings[prefix+"EmbedTemplateId"]=value==="none"?null:value;
+    settings[prefix+"EmbedTemplateId"]=value==="none"?"":value;
     saveConfig();
     await interaction.update({embeds:[dashboardEmbed("community",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"community",target)});
     return true;
