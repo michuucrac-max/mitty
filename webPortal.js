@@ -663,11 +663,14 @@ export function mountWebPortal(app, client) {
 
   app.post("/api/servers/:guildId/bump", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "No podés hacer bump de este servidor desde esta cuenta." });
     const directory = await loadDirectory();
-    const item = directory.servers[req.params.guildId];
-    if (!item || !item.verifiedAt || !client.guilds.cache.has(req.params.guildId)) return res.status(404).json({ error: "Servidor no registrado." });
-    const result = await recordServerBump(req.params.guildId, req.mollySession.user.id, "web");
-    if (!result.ok) return res.status(429).json({ error: "Este servidor ya hizo bump. Podés volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.", remainingMs: result.remainingMs });
+    const item = directory.servers[guild.id];
+    if (!item || !item.verifiedAt) return res.status(404).json({ error: "Primero registrá este servidor en Molly Servers." });
+    const result = await recordServerBump(guild.id, req.mollySession.user.id, "web");
+    if (!result.ok && result.remainingMs) return res.status(429).json({ error: "Este servidor ya hizo bump. Podés volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.", remainingMs: result.remainingMs });
+    if (!result.ok) return res.status(503).json({ error: "Oops, no pudimos registrar el bump. Intentá de nuevo." });
     res.json({ ok: true, nextBumpAt: result.nextBumpAt });
   });
 }
