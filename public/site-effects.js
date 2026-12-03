@@ -9,6 +9,7 @@
     if(/^#[0-9a-f]{6}$/i.test(p.accent||""))root.style.setProperty("--accent",p.accent);
     root.dataset.animation=p.animation||"seasonal";
     root.dataset.buttonAnimation=p.buttonAnimation||"glow";
+    root.dataset.layout=p.layout||"default";root.dataset.background=p.background||"seasonal";root.dataset.particles=p.particles||"seasonal";root.dataset.ticker=p.ticker===false?"false":"true";root.dataset.rgb=p.particles==="rgb"?"true":"false";
     root.dataset.optimization=p.optimization?"true":"false";
     const light=p.theme==="light";
     if(root.style.getPropertyValue("--bg")||document.querySelector("meta[name='theme-color']")){
@@ -26,7 +27,7 @@
     makeParticles();
     makeTicker();
   }
-  function makeTicker(){if(location.pathname!=="/")return;const ticker=document.createElement("div");ticker.className="molly-home-ticker";ticker.setAttribute("aria-hidden","true");const line=document.createElement("span");line.textContent="♡ Molly · Una compañera para tu comunidad · ¡Que tengas un día increíble! · ✨";ticker.append(line);document.body.append(ticker);fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(d=>{if(d?.authenticated&&d.user){line.textContent="♡ ¡Hola, "+(d.user.globalName||d.user.username||"") +"! · Molly está lista para ayudarte · ✨";}}).catch(()=>{});}
+  function makeTicker(){if(location.pathname!=="/"||root.dataset.ticker==="false")return;const ticker=document.createElement("div");ticker.className="molly-home-ticker";ticker.setAttribute("aria-hidden","true");const line=document.createElement("span");line.textContent="♡ Molly · Una compañera para tu comunidad · ¡Que tengas un día increíble! · ✨";ticker.append(line);document.body.append(ticker);fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(d=>{if(d?.authenticated&&d.user){line.textContent="♡ ¡Hola, "+(d.user.globalName||d.user.username||"") +"! · Molly está lista para ayudarte · ✨";}}).catch(()=>{});}
   function makeParticles(){
     let mode=root.dataset.animation||"seasonal";
     if(mode==="none"||root.dataset.optimization==="true"||root.dataset.particles==="none")return;
