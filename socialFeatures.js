@@ -71,7 +71,7 @@ export function getSocialUpdates(userId) {
   return ensureSocial(userId).updates.slice(-20).reverse().map(item => ({ id: item.id, text: item.text, createdAt: item.createdAt }));
 }
 export function publishSocialUpdate(userId, text) {
-  const value = String(text || "").replace(/[\\u0000-\\u001f\\u007f]/g, " ").trim().slice(0, 280);
+  const value = String(text || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 280);
   if (value.length < 2) throw new Error("La actualización debe tener al menos 2 caracteres.");
   const p = ensureSocial(userId);
   const update = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), text: value, createdAt: Date.now() };
