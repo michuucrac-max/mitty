@@ -280,7 +280,7 @@ export function mountWebPortal(app, client) {
     const directory = await loadDirectory();
     const current = directory.servers[guild.id] || {};
     directory.servers[guild.id] = {
-      guildId: guild.id, ownerId: current.ownerId || req.mollySession.user.id,
+      guildId: guild.id, ownerId: guild.ownerId,
       description: current.description || "¡Bienvenidos a nuestra comunidad!",
       invite: current.invite || "", tags: current.tags || [],
       website: current.website || "", banner: current.banner || "",
@@ -296,7 +296,7 @@ export function mountWebPortal(app, client) {
     if (!guild) return res.status(403).json({ error: "No tenés permisos para administrar este servidor." });
     const directory = await loadDirectory();
     const item = directory.servers[guild.id];
-    if (!item || String(item.ownerId) !== String(req.mollySession.user.id)) return res.status(404).json({ error: "El servidor todavía no está registrado por tu cuenta." });
+    if (!item) return res.status(404).json({ error: "El servidor todavía no está registrado." });
     res.json({ description: item.description, invite: item.invite, website: item.website, banner: item.banner, tags: item.tags || [] });
   });
 
@@ -306,7 +306,7 @@ export function mountWebPortal(app, client) {
     if (!guild) return res.status(403).json({ error: "No tenés permisos para editar este servidor." });
     const directory = await loadDirectory();
     const item = directory.servers[guild.id];
-    if (!item || String(item.ownerId) !== String(req.mollySession.user.id)) return res.status(404).json({ error: "Primero registrá este servidor en el directorio." });
+    if (!item) return res.status(404).json({ error: "Primero registrá este servidor en el directorio." });
     const body = req.body || {};
     const description = safeText(body.description, 500);
     const invite = safeText(body.invite, 250);
