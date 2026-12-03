@@ -467,8 +467,10 @@ client.on(
                     await message.reply("🚀 ¡Bump realizado! Tu servidor quedó destacado en **Molly Servers**. Podés volver a hacerlo en 2 horas.");
                 } else if (result.remainingMs) {
                     await message.reply("⏳ Este servidor ya hizo bump. Podés volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.");
+                } else if (result.error === "not_registered") {
+                    await message.reply("🌷 Primero registrá este servidor en https://mitty-stoz.onrender.com/dashboard y después usá el bump.");
                 } else {
-                    await message.reply("🌷 Para usar el bump, primero registrá este servidor en https://mitty-stoz.onrender.com/dashboard.");
+                    await message.reply("⚠️ No pude registrar el bump ahora. Revisá que Molly y la base de datos estén disponibles.");
                 }
                 return;
             }
