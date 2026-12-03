@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 import { getProfile } from "./logic.js";
-import { PermissionFlagsBits, ChannelType, EmbedBuilder } from "discord.js";
+import { PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders } from "./communityFeatures.js";
 import { getSavedEmbeds, saveEmbedTemplate } from "./embedStorage.js";
@@ -593,10 +593,37 @@ export function mountWebPortal(app, client) {
     const name = safeText(body.name, 80);
     const color = String(body.color || "E8A8D8").replace(/^#/, "");
     const image = safeText(body.image, 1000);
+    const thumbnail = safeText(body.thumbnail, 1000);
+    const footer = safeText(body.footer, 2048);
+    const rawButtons = Array.isArray(body.buttons) ? body.buttons : [];
     if (!name) return res.status(400).json({ error: "Poné un nombre para guardar el embed." });
     if (!/^[0-9a-fA-F]{6}$/.test(color)) return res.status(400).json({ error: "El color debe ser hexadecimal." });
-    if (image && !validHttps(image)) return res.status(400).json({ error: "La imagen debe utilizar HTTPS." });
-    const saved = saveEmbedTemplate(guild.id, name, { title: safeText(body.title, 256), description: safeMultilineText(body.description, 4096), color, image });
+    if ([image, thumbnail].some(url => url && !validHttps(url))) return res.status(400).json({ error: "Las imágenes deben utilizar HTTPS." });
+    if (rawButtons.length > 5) return res.status(400).json({ error: "Cada embed puede tener hasta 5 botones." });
+    const buttons = [];
+    for (const [index, item] of rawButtons.entries()) {
+      const action = String(item?.action || "channel");
+      const style = String(item?.style || "primary");
+      const label = safeText(item?.label || "Abrir", 80);
+      if (!label || !["channel", "url", "ephemeral_embed", "ephemeral_embeds"].includes(action) || !["primary", "secondary", "success"].includes(style)) return res.status(400).json({ error: "Revisá la configuración de uno de los botones." });
+      const button = { id: String(index), label, action, style, channelId: "", url: "", embedId: "", embedIds: [] };
+      if (action === "channel") {
+        button.channelId = String(item.channelId || "");
+        const target = snowflake(button.channelId) ? await guild.channels.fetch(button.channelId).catch(() => null) : null;
+        if (!target || !target.isTextBased() || target.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Uno de los botones apunta a un canal no válido de este servidor." });
+      } else if (action === "url") {
+        button.url = safeText(item.url, 1000);
+        if (!validHttps(button.url)) return res.status(400).json({ error: "Los botones web necesitan una URL HTTPS válida." });
+      } else if (action === "ephemeral_embed") {
+        button.embedId = String(item.embedId || "");
+        if (!getSavedEmbeds(guild.id).some(embed => embed.id === button.embedId)) return res.status(400).json({ error: "Elegí un embed guardado para la respuesta privada." });
+      } else {
+        button.embedIds = Array.isArray(item.embedIds) ? item.embedIds.map(String).slice(0, 10) : [];
+        if (!button.embedIds.length || button.embedIds.some(id => !getSavedEmbeds(guild.id).some(embed => embed.id === id))) return res.status(400).json({ error: "Elegí uno o varios embeds guardados para la respuesta privada." });
+      }
+      buttons.push(button);
+    }
+    const saved = saveEmbedTemplate(guild.id, name, { title: safeText(body.title, 256), description: safeMultilineText(body.description, 4096), color, image, thumbnail, footer, buttons });
     if (!saved) return res.status(400).json({ error: "No se pudo guardar. Puede que hayas alcanzado el límite de 50 embeds." });
     return res.json({ ok: true, embed: saved, embeds: getSavedEmbeds(guild.id) });
   });
@@ -617,7 +644,21 @@ export function mountWebPortal(app, client) {
     if (saved.title) embed.setTitle(applyCommunityPlaceholders(saved.title, guild, channel).slice(0, 256));
     if (saved.description) embed.setDescription(applyCommunityPlaceholders(saved.description, guild, channel).slice(0, 4096));
     if (saved.image) embed.setImage(saved.image);
-    await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+    if (saved.thumbnail) embed.setThumbnail(saved.thumbnail);
+    if (saved.footer) embed.setFooter({ text: saved.footer.slice(0, 2048) });
+    const rows = [];
+    if (Array.isArray(saved.buttons) && saved.buttons.length) {
+      const row = new ActionRowBuilder();
+      for (const [index, item] of saved.buttons.slice(0, 5).entries()) {
+        const styles = { primary: ButtonStyle.Primary, secondary: ButtonStyle.Secondary, success: ButtonStyle.Success };
+        const button = new ButtonBuilder().setLabel(item.label || "Abrir");
+        if (item.action === "url") button.setStyle(ButtonStyle.Link).setURL(item.url);
+        else button.setStyle(styles[item.style] || ButtonStyle.Primary).setCustomId("molly:embed:" + saved.id + ":" + index);
+        row.addComponents(button);
+      }
+      rows.push(row);
+    }
+    await channel.send({ embeds: [embed], components: rows, allowedMentions: { parse: [] } });
     return res.json({ ok: true, channelId: channel.id });
   });
 
