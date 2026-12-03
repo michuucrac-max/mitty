@@ -27,7 +27,7 @@
   }
   function makeParticles(){
     let mode=root.dataset.animation||"seasonal";
-    if(mode==="none")return;
+    if(mode==="none"||root.dataset.optimization==="true")return;
     const kind=mode==="seasonal"?season:mode;
     const glyphs=kind==="snow"?symbols.winter:kind==="petals"?symbols.spring:kind==="sparkles"?symbols.summer:(symbols[kind]||symbols[season]);
     const optimized=root.dataset.optimization==="true";
