@@ -24,11 +24,13 @@
     try{const me=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());if(me.authenticated){const p=await fetch("/api/preferences",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());applyPrefs(p);}}
     catch{}
     makeParticles();
+    makeTicker();
   }
+  function makeTicker(){if(location.pathname!=="/")return;const ticker=document.createElement("div");ticker.className="molly-home-ticker";ticker.setAttribute("aria-hidden","true");const line=document.createElement("span");line.textContent="♡ Molly · Una compañera para tu comunidad · ¡Que tengas un día increíble! · ✨";ticker.append(line);document.body.append(ticker);fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(d=>{if(d?.authenticated&&d.user){line.textContent="♡ ¡Hola, "+(d.user.globalName||d.user.username||"") +"! · Molly está lista para ayudarte · ✨";}}).catch(()=>{});}
   function makeParticles(){
     let mode=root.dataset.animation||"seasonal";
-    if(mode==="none"||root.dataset.optimization==="true")return;
-    const kind=mode==="seasonal"?season:mode;
+    if(mode==="none"||root.dataset.optimization==="true"||root.dataset.particles==="none")return;
+    const kind=root.dataset.particles==="rgb"?"sparkles":root.dataset.particles==="soft"?"sparkles":mode==="seasonal"?season:mode;
     const glyphs=kind==="snow"?symbols.winter:kind==="petals"?symbols.spring:kind==="sparkles"?symbols.summer:(symbols[kind]||symbols[season]);
     const optimized=root.dataset.optimization==="true";
     const count=optimized?8:24;
