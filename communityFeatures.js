@@ -92,6 +92,46 @@ function atomicJsonWrite(file, data, key) {
   }
 }
 function saveConfig() { setCommunityXpConfig(config); atomicJsonWrite(CONFIG_PATH, config, "community-config.json"); }
+
+export function getWebCommunitySettings(guildId) {
+  return {
+    chatRevival: {
+      enabled: config.chatRevival?.enabled !== false,
+      channelId: config.chatRevival?.channelIds?.[String(guildId)] || "",
+      roleId: config.chatRevival?.roleId || "",
+      inactiveMinutes: Number(config.chatRevival?.inactiveMinutes) || 90,
+      message: config.chatRevival?.message || ""
+    },
+    bump: {
+      enabled: config.bump?.enabled !== false,
+      reminderMinutes: Number(config.bump?.reminderMinutes) || 120,
+      message: config.bump?.message || ""
+    }
+  };
+}
+
+export async function updateWebCommunitySettings(guildId, patch = {}) {
+  const id = String(guildId);
+  config.chatRevival ||= {};
+  config.chatRevival.channelIds ||= {};
+  config.bump ||= {};
+  const revival = patch.chatRevival || {};
+  const bump = patch.bump || {};
+  if (revival.enabled !== undefined) config.chatRevival.enabled = Boolean(revival.enabled);
+  if (revival.channelId !== undefined) {
+    if (revival.channelId) config.chatRevival.channelIds[id] = String(revival.channelId);
+    else delete config.chatRevival.channelIds[id];
+  }
+  if (revival.roleId !== undefined && revival.roleId) config.chatRevival.roleId = String(revival.roleId);
+  if (revival.inactiveMinutes !== undefined) config.chatRevival.inactiveMinutes = Number(revival.inactiveMinutes);
+  if (revival.message !== undefined) config.chatRevival.message = String(revival.message);
+  if (bump.enabled !== undefined) config.bump.enabled = Boolean(bump.enabled);
+  if (bump.reminderMinutes !== undefined) config.bump.reminderMinutes = Number(bump.reminderMinutes);
+  if (bump.message !== undefined) config.bump.message = String(bump.message);
+  saveConfig();
+  await flushCommunityStorage();
+  return getWebCommunitySettings(id);
+}
 function saveState() { atomicJsonWrite(STATE_PATH, state, "community-state.json"); }
 // Legacy IDs are used only to preserve old configuration migrations. Message
 // handling is no longer restricted to an allowlist: every connected guild works.
