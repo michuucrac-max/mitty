@@ -74,8 +74,7 @@ html[data-optimization="true"][data-background="special"] body::before{display:b
 #molly-game-entry[hidden]{display:none!important}
 #molly-mini-game.molly-game-overlay{position:fixed;inset:0;z-index:12000;overflow-y:auto;padding:28px 14px 40px;background:rgba(10,6,18,.94);backdrop-filter:blur(14px)}
 #molly-mini-game.molly-game-overlay:not([hidden]){display:block}
-body.molly-game-open{overflow:hidden}
-.molly-game-overlay .wrap{max-width:620px;margin:0 auto}
+body
 .molly-game-overlay .section-head{padding-top:14px}
 #block-close{border:1px solid #ffffff30;border-radius:10px;background:#ffffff12;color:#fff;padding:9px 12px;font:inherit;font-weight:800}
 .block-piece{touch-action:none;user-select:none;-webkit-user-select:none}
@@ -88,7 +87,7 @@ body.molly-game-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.block-board.combo-pop,.combo-text{animation:none!important}}
 
 
-/* Molly Tetris */
+
 .tetris-card{max-width:430px}
 #tetris-canvas{display:block;width:min(100%,300px);height:auto;margin:18px auto;border:2px solid #ffffff22;border-radius:12px;background:#100a18;box-shadow:0 0 28px #a76df044;touch-action:pan-y}
 .tetris-controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:390px;margin:14px auto}
@@ -102,7 +101,7 @@ body.molly-game-open{overflow:hidden}
 @media(max-width:560px){.molly-global-links>a:nth-child(6){display:none}}
 
 
-/* Tetris next-piece preview and stable playfield */
+
 .tetris-stage{display:flex;justify-content:center;align-items:flex-start;gap:14px;margin:18px auto;max-width:440px}
 .tetris-stage #tetris-canvas{margin:0;flex:0 0 min(300px,calc(100vw - 145px))}
 .tetris-next{width:120px;flex:0 0 120px;padding:9px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff09;display:grid;justify-items:center;gap:7px;color:#fff5ff;font-size:.8rem}
