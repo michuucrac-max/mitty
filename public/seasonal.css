@@ -4,8 +4,9 @@ html[data-season="winter"]{--molly-season-tint:rgba(180,215,255,.12)}
 html[data-season="spring"]{--molly-season-tint:rgba(255,170,220,.10)}
 html[data-season="summer"]{--molly-season-tint:rgba(255,210,120,.10)}
 html[data-season="autumn"]{--molly-season-tint:rgba(220,135,75,.12)}
-body{position:relative}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 12% 8%,var(--molly-season-tint),transparent 42%);transition:background .5s ease}
+body{position:relative;isolation:isolate}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 12% 8%,var(--molly-season-tint),transparent 42%),linear-gradient(145deg,rgba(255,255,255,.018),transparent 58%);transition:background .5s ease}
+body>header,body>main,body>footer{z-index:1}body>main,body>footer{position:relative}
 #molly-season-particles{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden;contain:strict}
 .molly-season-particle{position:absolute;top:-12vh;left:var(--x);font-size:var(--size);opacity:0;animation:molly-season-fall var(--duration) linear var(--delay) infinite;will-change:transform,opacity;filter:drop-shadow(0 2px 5px #0002)}
 @keyframes molly-season-fall{0%{transform:translate3d(0,-5vh,0) rotate(0deg);opacity:0}10%{opacity:var(--alpha)}90%{opacity:var(--alpha)}100%{transform:translate3d(var(--drift),115vh,0) rotate(var(--spin));opacity:0}}
