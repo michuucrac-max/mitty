@@ -237,6 +237,8 @@ export function getEconomyProfileSummary(guildId, userId) {
  };
 }
 
+export function stopEconomyEvents(){if(globalThis.__mollyEconomyTimer){clearInterval(globalThis.__mollyEconomyTimer);globalThis.__mollyEconomyTimer=null;}}
+
 export function startEconomyEvents(client){
  if(globalThis.__mollyEconomyTimer)clearInterval(globalThis.__mollyEconomyTimer);
  globalThis.__mollyEconomyTimer=setInterval(async()=>{
