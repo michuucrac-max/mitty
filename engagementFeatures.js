@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, ChannelSelectMenuBuilder, EmbedBuilder,
   ModalBuilder, PermissionFlagsBits, TextInputBuilder, TextInputStyle,
@@ -7,9 +8,25 @@ import {
 } from "discord.js";
 
 const FILE = path.resolve("./community-engagement.json");
-function load() { try { const x=JSON.parse(fs.readFileSync(FILE,"utf8")); return x&&typeof x==="object"?x:{guilds:{}}; } catch { return {guilds:{}}; } }
-const store=load();
-function save(){const tmp=FILE+".tmp";try{fs.writeFileSync(tmp,JSON.stringify(store,null,2));fs.renameSync(tmp,FILE);return true;}catch(e){try{fs.unlinkSync(tmp);}catch{}console.error("[MOLLY] No se pudo guardar community-engagement.json:",e);return false;}}
+function loadLocal() { try { const x=JSON.parse(fs.readFileSync(FILE,"utf8")); return x&&typeof x==="object"?x:{guilds:{}}; } catch { return {guilds:{}}; } }
+const storedEngagement = isDatabaseReady() ? await getStoredJson("community-engagement.json", null) : null;
+const store = storedEngagement && typeof storedEngagement === "object" ? storedEngagement : loadLocal();
+store.guilds ||= {};
+let pendingWrite = Promise.resolve();
+function save(){
+ const tmp=FILE+".tmp";
+ try{
+  fs.writeFileSync(tmp,JSON.stringify(store,null,2));
+  fs.renameSync(tmp,FILE);
+  if(isDatabaseReady()){
+   const snapshot=structuredClone(store);
+   pendingWrite=pendingWrite.catch(()=>{}).then(()=>setStoredJson("community-engagement.json",snapshot));
+   pendingWrite.catch(e=>console.error("[MOLLY][DB] No se pudo guardar community-engagement.json:",e.message));
+  }
+  return true;
+ }catch(e){try{fs.unlinkSync(tmp);}catch{}console.error("[MOLLY] No se pudo guardar community-engagement.json:",e);return false;}
+}
+export async function flushEngagementStorage(){await pendingWrite;}
 function guildData(id){store.guilds||={};store.guilds[id]||={application:{questions:[],submissions:[],channelId:null,title:"Formulario de Molly",description:"Responde con sinceridad.",enabled:false},invites:{enabled:false,channelId:null,joinMessage:"🌷 {member} llegó gracias a {inviter}.",leaveMessage:"🍃 {member} salió del servidor. Invitó: {inviter}.",joins:{},leaves:{},inviterStats:{}}};const d=store.guilds[id];d.application||={questions:[],submissions:[],channelId:null,title:"Formulario de Molly",description:"Responde con sinceridad.",enabled:false};d.application.questions||=[];d.application.submissions||=[];d.application.sessions||={};d.invites||={enabled:false,joins:{},leaves:{},inviterStats:{}};d.invites.joins||={};d.invites.leaves||={};d.invites.inviterStats||={};return d;}
 const admin=i=>Boolean(i.memberPermissions?.has(PermissionFlagsBits.Administrator)||i.memberPermissions?.has(PermissionFlagsBits.ManageGuild));
 const em=(title,description)=>new EmbedBuilder().setColor(0xE8A8D8).setTitle(title).setDescription(description).setFooter({text:"Molly • Comunidad"});
