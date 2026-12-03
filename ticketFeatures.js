@@ -53,6 +53,7 @@ async function save() {
     return false;
   }
 }
+export async function flushTicketStorage() { await save(); }
 function cfgFor(id) {
   data.guilds[id] ||= { open: {}, records: {}, types: structuredClone(DEFAULT_TYPES), ticketCounter: 0, supportRoleIds: [] };
   const cfg = data.guilds[id];
