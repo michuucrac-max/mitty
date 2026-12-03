@@ -980,7 +980,7 @@ function dashboardEmbed(section = "general", guildId = null) {
   const embed = dashboardEmbedRaw(section, guildId);
   if (dashLocale(guildId) === "es-AR") return embed;
   const data = embed.toJSON();
-  const translated = new EmbedBuilder(embed);
+  const translated = new EmbedBuilder(data);
   if (data.title) translated.setTitle(dashTranslate(data.title, guildId));
   if (data.description) translated.setDescription(dashTranslate(data.description, guildId));
   if (data.footer?.text) translated.setFooter({ text: dashTranslate(data.footer.text, guildId) });
@@ -1833,7 +1833,7 @@ export async function handleDashboardInteraction(interaction) {
       : category === "economy" ? "Configura el canal de anuncios y la disponibilidad del mercado nocturno."
       : category === "tickets" ? "Configura canales, roles, nombres, embeds y tipos de solicitud desde este panel."
       : "Selecciona una función para configurarla desde este panel. Los comandos Slash siguen disponibles como alternativa.";
-    await interaction.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🐾 Molly • "+labels[category]).setDescription(description)],components:dashboardRows(interaction.guild.id,category)});
+    await interaction.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🐾 Molly • "+dashTranslate(labels[category],interaction.guild.id)).setDescription(dashTranslate(description,interaction.guild.id))],components:dashboardRows(interaction.guild.id,category)});
     return true;
   }
   if (interaction.isStringSelectMenu() && interaction.customId.startsWith("molly_dash_commands:")) {
