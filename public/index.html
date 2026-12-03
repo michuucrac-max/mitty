@@ -34,7 +34,7 @@
     .nav-cta,.btn.primary{background:linear-gradient(110deg,#d96db4,#9473ec);color:white;box-shadow:0 9px 28px #b66be33a}
     .btn.secondary{border:1px solid #ffffff28;background:#ffffff0b;color:var(--ink)}
     .nav-cta:hover,.btn:hover{transform:translateY(-3px);filter:brightness(1.08);box-shadow:0 14px 34px #b66be34a}
-    .rename-notice{width:min(1120px,calc(100% - 42px));margin:18px auto 0;padding:15px 18px;border:1px solid #ff9ed255;border-radius:16px;background:linear-gradient(110deg,#ff9ed218,#b99aff12);display:flex;align-items:flex-start;gap:14px;justify-content:space-between;color:#eadcf4}.rename-notice p{margin:4px 0 0;color:#c4b0ce;line-height:1.6;font-size:.9rem}.rename-notice button{border:1px solid #ffffff28;background:#ffffff0b;color:inherit;border-radius:10px;padding:7px 11px;flex:none}.spotify-mini{margin-top:14px;padding:16px 18px;border:1px solid #1ed76045;border-radius:16px;background:linear-gradient(110deg,#1ed76012,#ffffff06);display:flex;align-items:center;gap:14px}.spotify-mini-icon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#1ed760;color:#102016;font-size:1.35rem;flex:none}.spotify-mini-copy{min-width:0}.spotify-mini-copy strong{display:block}.spotify-mini-copy small{display:block;color:var(--muted);margin-top:4px;line-height:1.5;overflow-wrap:anywhere}.spotify-live{margin-left:auto;font-size:.75rem;color:#9be9b5;white-space:nowrap}@media(max-width:600px){.rename-notice{width:calc(100% - 28px)}.spotify-mini{align-items:flex-start}.spotify-live{white-space:normal;text-align:right}}
+    .rename-notice{width:min(1120px,calc(100% - 42px));margin:18px auto 0;padding:15px 18px;border:1px solid #ff9ed255;border-radius:16px;background:linear-gradient(110deg,#ff9ed218,#b99aff12);display:flex;align-items:flex-start;gap:14px;justify-content:space-between;color:#eadcf4}.rename-notice p{margin:4px 0 0;color:#c4b0ce;line-height:1.6;font-size:.9rem}.rename-notice button{border:1px solid #ffffff28;background:#ffffff0b;color:inherit;border-radius:10px;padding:7px 11px;flex:none}@media(max-width:600px){.rename-notice{width:calc(100% - 28px)}.status-metrics{gap:10px}.status-metrics strong{font-size:.85rem}}
     .hero{position:relative;padding:62px 0 88px;isolation:isolate}
     .banner{position:absolute;inset:0 0 0;z-index:-1;overflow:hidden;opacity:.28}
     .banner img{width:100%;height:100%;object-fit:cover;object-position:center 42%;filter:saturate(.85)}
@@ -70,6 +70,7 @@
     .check-list{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:13px;color:#eadcf1}
     .check-list li{display:flex;gap:10px;align-items:flex-start}.check-list b{color:var(--pink)}
     .status-section{background:linear-gradient(110deg,#a56be51a,#ed7ab51a);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .status-metrics{display:flex;gap:18px;align-items:center;margin:0 auto}.status-metrics span{display:flex;flex-direction:column;gap:3px;text-align:center}.status-metrics strong{font-size:1rem;color:var(--ink)}.status-metrics small{font-size:.72rem;color:var(--muted)}
     .status-panel{max-width:700px;margin:auto;padding:24px;border:1px solid #ffffff24;border-radius:22px;background:#21152fd9;display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:var(--shadow)}
     .status-label{font-weight:850;display:flex;align-items:center}.status-sub{font-size:.85rem;color:var(--muted);margin:6px 0 0 20px}
     .dot{width:9px;height:9px;border-radius:50%;background:#d9a2c7;display:inline-block;margin-right:10px}
@@ -119,7 +120,7 @@
 .molly-profile-menu a:hover,.molly-profile-menu button:hover{background:#ffffff12}
 @media(max-width:560px){.molly-global-nav{gap:6px;padding:0 10px}.molly-global-brand{font-size:.95rem}.molly-global-links{gap:4px}.molly-global-links>a{min-width:34px;width:36px;padding:0;font-size:.76rem}.molly-profile-trigger{padding:4px 7px}.molly-profile-trigger span.name{display:none}}
 </style>
-</head>
+<link rel="stylesheet" href="/seasonal.css">\n</head>
 <body>
 <header>
   <nav class="wrap"><a class="molly-global-brand" href="/">♡ Molly</a></nav>
@@ -172,8 +173,7 @@
   <section class="status-section" id="estado">
     <div class="wrap">
       <div class="section-head reveal"><div class="kicker">Todo en orden</div><h2>Estado del servicio</h2><p>Esta sección consulta la disponibilidad de Molly y sus conexiones principales.</p></div>
-      <div class="status-panel reveal"><div><div class="status-label"><span class="dot" id="status-dot"></span><span id="status-title">Comprobando estado…</span></div><div class="status-sub" id="status-detail">Conectando con el servicio</div></div><button class="btn secondary" id="refresh" type="button">↻ Actualizar estado</button></div>
-      <div class="spotify-mini reveal" aria-live="polite"><div class="spotify-mini-icon">♫</div><div class="spotify-mini-copy"><strong>Spotify de Molly</strong><small id="spotify-mini-detail">Consultando reproducción…</small></div><span class="spotify-live" id="spotify-mini-state">Comprobando</span></div>
+      <div class="status-panel reveal"><div><div class="status-label"><span class="dot" id="status-dot"></span><span id="status-title">Comprobando estado…</span></div><div class="status-sub" id="status-detail">Conectando con el servicio</div></div><div class="status-metrics"><span><strong id="latency-value">—</strong><small>Latencia</small></span><span><strong id="guild-count-value">—</strong><small>Servidores</small></span></div><button class="btn secondary" id="refresh" type="button">↻ Actualizar estado</button></div>
     </div>
   </section>
 
@@ -203,20 +203,12 @@
       dot.classList.toggle("online",online);
       title.textContent=online?"Molly está en línea":"Molly está iniciando";
       detail.textContent=online?"Discord y la base de datos están conectados.":"Alguno de los servicios todavía no está listo.";
+      const latency=document.getElementById("latency-value"),guilds=document.getElementById("guild-count-value");
+      if(latency)latency.textContent=status.latencyMs==null?"—":status.latencyMs+" ms";
+      if(guilds)guilds.textContent=Number(status.guildCount||0).toLocaleString("es");
     }catch{
       dot.classList.remove("online");title.textContent="Estado no disponible";detail.textContent="No se pudo consultar el servicio.";
     }
-  }
-
-  async function refreshSpotifyStatus(){
-    const detail=document.getElementById("spotify-mini-detail"),state=document.getElementById("spotify-mini-state");
-    if(!detail||!state)return;
-    try{
-      const response=await fetch("/api/public-spotify-status",{cache:"no-store"});
-      const data=await response.json();
-      if(data.playing&&data.track){detail.textContent=data.track+" — "+(data.artists||"Artista desconocido");state.textContent="● En reproducción";}
-      else{detail.textContent=data.message||"No hay reproducción activa.";state.textContent=data.connected?"Conectado":"Sin conexión";}
-    }catch{detail.textContent="No se pudo consultar Spotify.";state.textContent="No disponible";}
   }
 
   async function loadDevelopers(){
@@ -254,15 +246,15 @@
   const renameDismiss=document.getElementById("dismiss-rename-notice");
   try{if(localStorage.getItem("molly_rename_notice_dismissed")==="1")renameNotice?.remove();}catch{}
   renameDismiss?.addEventListener("click",()=>{renameNotice?.remove();try{localStorage.setItem("molly_rename_notice_dismissed","1");}catch{}});
-  refreshStatus();refreshSpotifyStatus();loadDevelopers();observeReveals();
-  setInterval(refreshStatus,60000);setInterval(refreshSpotifyStatus,30000);
+  refreshStatus();loadDevelopers();observeReveals();
+  setInterval(refreshStatus,30000);
 </script>
 <div id="molly-cookie-backdrop" role="dialog" aria-modal="true" aria-labelledby="molly-cookie-title" hidden><section id="molly-cookie-card"><h2 id="molly-cookie-title">♡ Tu privacidad importa</h2><p>Molly utiliza cookies necesarias para mantener tu sesión e iniciar sesión con Discord. No usamos cookies publicitarias ni de seguimiento en esta web.</p><div id="molly-cookie-actions"><button type="button" id="molly-cookie-essential">Solo necesarias</button><button type="button" class="primary" id="molly-cookie-accept">Aceptar</button></div></section></div>
 <script>(function(){const key="molly_cookie_notice_v1";const box=document.getElementById("molly-cookie-backdrop");if(!box)return;let seen=false;try{seen=localStorage.getItem(key)==="accepted";}catch(_){}if(!seen){box.hidden=false;box.style.removeProperty("display");}function closeNotice(event){if(event){event.preventDefault();event.stopPropagation();}try{localStorage.setItem(key,"accepted");}catch(_){}box.hidden=true;box.style.setProperty("display","none","important");box.setAttribute("aria-hidden","true");box.removeAttribute("aria-modal");}document.getElementById("molly-cookie-accept")?.addEventListener("click",closeNotice,true);document.getElementById("molly-cookie-essential")?.addEventListener("click",closeNotice,true);})();</script><script id="molly-global-nav-script">
 (function(){
  const nav=document.querySelector("header nav");if(!nav||nav.dataset.mollyGlobal==="1")return;
  nav.dataset.mollyGlobal="1";nav.classList.add("molly-global-nav");
- nav.innerHTML='<a class="molly-global-brand" href="/">♡ Molly</a><div class="molly-global-links" aria-label="Navegación principal"><a href="/" aria-label="Inicio" title="Inicio">🏠</a><a href="/servers" aria-label="Servidores" title="Servidores">🌐</a><a href="/dashboard" aria-label="Dashboard" title="Dashboard">⚙️</a><a href="/help" aria-label="Ayuda" title="Ayuda">❔</a><a href="/terms" aria-label="Términos y condiciones" title="Términos">📜</a></div><div class="molly-profile"><button class="molly-profile-trigger" id="molly-profile-trigger" type="button" aria-expanded="false" aria-controls="molly-profile-menu"><img id="molly-profile-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt=""><span class="name" id="molly-profile-name">Perfil</span><span aria-hidden="true">⌄</span></button><div class="molly-profile-menu" id="molly-profile-menu" hidden><a href="/donate">💗 Donaciones</a><a href="/#equipo">👥 Equipo</a><a href="/dashboard">⚙️ Mi dashboard</a><a href="/auth/discord" id="molly-profile-login">Iniciar sesión con Discord</a><button type="button" id="molly-profile-logout" hidden>Cerrar sesión</button></div></div>';
+ nav.innerHTML='<a class="molly-global-brand" href="/">♡ Molly</a><div class="molly-global-links" aria-label="Navegación principal"><a href="/" aria-label="Inicio" title="Inicio">🏠</a><a href="/servers" aria-label="Servidores" title="Servidores">🌐</a><a href="/dashboard" aria-label="Dashboard" title="Dashboard">⚙️</a><a href="/preferences" aria-label="Personalizar página" title="Personalizar página">🎨</a><a href="/help" aria-label="Ayuda" title="Ayuda">❔</a><a href="/terms" aria-label="Términos y condiciones" title="Términos">📜</a></div><div class="molly-profile"><button class="molly-profile-trigger" id="molly-profile-trigger" type="button" aria-expanded="false" aria-controls="molly-profile-menu"><img id="molly-profile-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt=""><span class="name" id="molly-profile-name">Perfil</span><span aria-hidden="true">⌄</span></button><div class="molly-profile-menu" id="molly-profile-menu" hidden><a href="/donate">💗 Donaciones</a><a href="/#equipo">👥 Equipo</a><a href="/dashboard">⚙️ Mi dashboard</a><a href="/auth/discord" id="molly-profile-login">Iniciar sesión con Discord</a><button type="button" id="molly-profile-logout" hidden>Cerrar sesión</button></div></div>';
  const trigger=document.getElementById("molly-profile-trigger"),menu=document.getElementById("molly-profile-menu");
  trigger.addEventListener("click",()=>{const open=menu.hidden;menu.hidden=!open;trigger.setAttribute("aria-expanded",String(open));});
  document.addEventListener("click",e=>{if(!e.target.closest(".molly-profile")){menu.hidden=true;trigger.setAttribute("aria-expanded","false");}});
@@ -276,5 +268,5 @@
  }).catch(()=>{});
 })();
 </script>
-</body>
+<script defer src="/site-effects.js"></script>\n</body>
 </html>
