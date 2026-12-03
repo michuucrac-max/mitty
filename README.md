@@ -11,13 +11,13 @@
 - **Herramientas de administración:** panel de configuración, embeds, autorreacciones, verificación CAPTCHA, anti-spam, canal trampa, moderación, sorteos y roles por reacción.
 - **Economía:** trabajos interactivos, minería, pesca, recolección, tienda, inventario, venta de objetos, recompensas especiales y mercado nocturno.
 - **Comandos de usuario:** sistema de prefijo `m;` para las funciones que corresponden a los miembros.
-- **Postulaciones:** cuestionarios configurables con botón, respuestas guardadas y revisión del equipo mediante `/apply`.
+- **Formularios y postulaciones:** formularios configurables estilo Bot-Apply, con preguntas personalizadas, botón de apertura, respuestas guardadas y revisión del equipo mediante `/apply`.
 - **Invitaciones:** atribución de invitaciones cuando Discord permite identificar el código usado, estadísticas de entradas/salidas y mensajes con placeholders mediante `/invites`.
 - **Logros y mascotas:** recompensas por participación que aparecen en la categoría «Logros y mascotas» del perfil.
 
 ## 🧭 Panel de administración
 
-Abrí `/dashboard` en tu servidor para acceder al panel privado de Molly. Es la interfaz principal para administrar las funciones del servidor: comunidad, XP y rangos, seguridad, herramientas, tickets, economía y disponibilidad de comandos Slash. Los selectores permiten elegir canales, roles y embeds; los botones abren formularios o aplican cambios. El sistema de tickets se administra por separado con `m;tickets`: Molly envía un panel privado con botones, selectores y formularios. No requiere `/tickets` ni abrir el dashboard.
+Abrí `/dashboard` en tu servidor para acceder al panel privado de Molly. Es la interfaz principal para administrar las funciones del servidor: comunidad, XP y rangos, seguridad, herramientas, tickets, economía y disponibilidad de comandos Slash. Los selectores permiten elegir canales, roles y embeds; los botones abren formularios o aplican cambios. El sistema de tickets se administra desde `/dashboard → Tickets` o con `/tickets`, que abre el editor privado. Incluye configuración de canales, roles, tipos, embeds, asignación de responsables y valoración de la atención.
 
 La configuración de comandos se aplica por servidor. Los comandos esenciales del panel y de ayuda permanecen disponibles para que no pierdas el acceso a la administración.
 
@@ -34,7 +34,7 @@ Molly mantiene dos sistemas separados:
 
 Algunos ejemplos del sistema de prefijo:
 
-- `m;tickets` — abre por mensaje privado el panel interactivo de configuración de tickets (requiere Gestionar servidor).\n- `m;afk [motivo]` — activa el estado AFK.
+- `m;afk [motivo]` — activa el estado AFK.
 - `m;back` — quita el estado AFK.
 - `m;rank [@usuario]` — consulta un nivel.
 - `m;top` — muestra la clasificación de experiencia.
@@ -284,3 +284,15 @@ Para el baneo automático, Molly necesita **Banear miembros**. Para borrar el me
 ## Documentación web
 
 La documentación estática del proyecto se encuentra en la carpeta `docs/`. Para publicarla, activa GitHub Pages desde **Settings → Pages** y selecciona la rama `main` con la carpeta `/docs`.
+
+
+## 🌐 Idiomas y estilo de Molly
+
+El idioma predeterminado del proyecto es español, con voseo y expresiones rioplatenses (por ejemplo, «elegí», «podés» y «revisá»). Desde **/dashboard → General → Idioma del bot** se puede guardar una preferencia por servidor para español argentino, inglés, francés, alemán, chino simplificado o japonés. La preferencia queda almacenada en `community-config.json`; la cobertura de traducciones de mensajes se completa progresivamente por módulo.
+
+## 🎟️ Mejoras del sistema de tickets
+
+- El equipo de soporte puede usar **🙋 Tomar ticket** para asignarse una solicitud. La asignación queda guardada y se refleja en el registro.
+- Al cerrar un ticket, Molly envía al solicitante una encuesta privada de satisfacción del 1 al 5, si tiene habilitados los mensajes directos.
+- El dashboard muestra cantidad de tickets abiertos y cerrados, además de la valoración media cuando existen respuestas.
+- No se generan transcripciones HTML ni archivos de transcripción.
