@@ -371,9 +371,9 @@ export function mountWebPortal(app, client) {
   app.get("/api/public-release", (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json({
-      version: "0.30.4",
-      title: "Personalización renovada",
-      description: "Ahora podés elegir entre distintas organizaciones predefinidas para la web: original, compacta, amplia, centrada y clásica. También podés personalizar el fondo, el estilo de partículas, el color principal, el tema, las animaciones y el modo de optimización. Además, incorporamos mensajes animados de Molly que recorren la pantalla, con una opción para activarlos o desactivarlos."
+      version: "0.30.6",
+      title: "Comunidad y Tetris secreto",
+      description: "Llega Comunidad, un espacio para compartir publicaciones, comentar, reaccionar, pedir ayuda y conversar sobre las actualizaciones de Molly. También renovamos el desafío secreto con un Tetris que incluye controles táctiles, niveles, puntuación y récord personal."
     });
   });
 
