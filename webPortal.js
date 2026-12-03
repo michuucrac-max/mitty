@@ -231,6 +231,7 @@ export function mountWebPortal(app, client) {
   app.get("/terms", (_req, res) => res.sendFile("terms.html", { root: "public" }));
   app.get("/donate", (_req, res) => res.sendFile("donate.html", { root: "public" }));
   app.get("/servers", (_req, res) => res.sendFile("servers.html", { root: "public" }));
+  app.get("/community", (_req, res) => { res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private"); res.sendFile("community.html", { root: "public" }); });
   app.get("/fanarts", (_req, res) => res.sendFile("fanarts.html", { root: "public" }));
   const clientId = process.env.DISCORD_CLIENT_ID;
   const clientSecret = process.env.DISCORD_CLIENT_SECRET;
