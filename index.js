@@ -444,6 +444,7 @@ async function setupMollyInitialGuild(botClient) {
     const persist = async () => setStoredJson(MOLLY_INITIAL_SETUP_KEY, saved);
     try {
         await guild.roles.fetch();
+        await guild.channels.fetch().catch(() => {});
         const roleSpecs = [
             { key: "team", name: "Molly Team", color: "#d98bd1", hoist: true },
             { key: "moderator", name: "Moderador", color: "#8b9cff", hoist: true },
@@ -499,6 +500,12 @@ async function setupMollyInitialGuild(botClient) {
                 name: spec.name,
                 type: ChannelType.GuildText,
                 parent: saved.categories[spec.category],
+                ...(spec.category === "staff" ? { permissionOverwrites: [
+                    { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
+                    { id: saved.roles.moderator, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] },
+                    { id: saved.roles.team, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] },
+                    { id: me.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }
+                ] } : {}),
                 topic: spec.topic,
                 reason: "Canales iniciales de Molly"
             });
