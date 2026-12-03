@@ -157,7 +157,7 @@ async function loadOverview(){
  }catch(e){msg("guild-message",e.message,true);}
 }
 $("chart-metric").addEventListener("change",drawServerChart);$("chart-type").addEventListener("change",drawServerChart);
-async function loadEmbeds(){const d=await api("/api/dashboard/"+selected+"/embeds");embeds=d.embeds||[];for(const id of ["embed-list","button-embed","button-embeds","event-template","event-dm-template","ticket-panel-embed","ticket-message-embed"]){const el=$(id);if(!el)continue;const current=el.value;el.replaceChildren();const base=document.createElement("option");base.value="";base.textContent=id==="embed-list"?"Elegí una plantilla":"Sin plantilla / predeterminado";el.append(base);for(const e of embeds){const o=document.createElement("option");o.value=e.id;o.textContent=e.name;el.append(o);}if([...el.options].some(o=>o.value===current))el.value=current;}}
+async function loadEmbeds(){const d=await api("/api/dashboard/"+selected+"/embeds");embeds=d.embeds||[];for(const id of ["embed-list","button-embed","button-embeds","event-template","event-dm-template","ticket-panel-embed","ticket-message-embed"]){const el=$(id);if(!el)continue;const current=el.value;el.replaceChildren();if(id!=="button-embeds"){const base=document.createElement("option");base.value="";base.textContent=id==="embed-list"?"Elegí una plantilla":"Sin plantilla / predeterminado";el.append(base);}for(const e of embeds){const o=document.createElement("option");o.value=e.id;o.textContent=e.name;el.append(o);}if([...el.options].some(o=>o.value===current))el.value=current;}}
 function renderEventTemplatePreview(){
  const isDm=eventType==="welcomeDm",isLogs=eventType==="logs";
  const select=$(isDm?"event-dm-template":"event-template"),root=$("event-template-preview");
