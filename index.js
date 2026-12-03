@@ -57,7 +57,7 @@ import { handleEngagementDashboardInteraction } from "./engagementFeatures.js";
 import { startEngagementTracking, handleEngagementInteraction, handleEngagementMemberAdd, handleEngagementMemberRemove, recordEngagement } from "./engagementFeatures.js";
 import { handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, handleServerToolsBanChange, startServerTools } from "./serverToolsFeatures.js";
 // Multi-server community systems: anonymous messages, exact auto replies, museum and persistent roles.
-import { multiServerSlashCommands, handleMultiServerInteraction, handleMultiServerMessage, handleMultiServerMemberAdd, handleMultiServerMemberRemove, handleMuseumReactionAdd, handleMuseumReactionRemove } from "./multiServerFeatures.js";
+import { handleMultiServerInteraction, handleMultiServerMessage, handleMultiServerMemberAdd, handleMultiServerMemberRemove, handleMuseumReactionAdd, handleMuseumReactionRemove } from "./multiServerFeatures.js";
 
 
 // =========================================================
