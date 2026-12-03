@@ -111,18 +111,18 @@ export function getWebCommunitySettings(guildId) {
 }
 
 export function getWebGuildEventSettings(guildId) {
-  const settings = config.guildEvents?.[String(guildId)] || {};
-  return {
-    welcomeChannelId: settings.welcomeChannelId || "",
-    welcomeMode: ["public", "private", "both"].includes(settings.welcomeMode) ? settings.welcomeMode : "public",
-    welcomeMessage: settings.welcomeMessage || "",
-    welcomeRoleId: settings.welcomeRoleId || "",
-    welcomeEmbedTitle: settings.welcomeEmbedTitle || "",
-    welcomeEmbedDescription: settings.welcomeEmbedDescription || "",
-    welcomeEmbedColor: settings.welcomeEmbedColor || "E8A8D8",
-    welcomeEmbedImage: settings.welcomeEmbedImage || "",
-    welcomeDmMessage: settings.welcomeDmMessage || ""
-  };
+  const settings = guildSettings("guildEvents", String(guildId));
+  const keys = [
+    "welcomeChannelId", "welcomeMessage", "welcomeRoleId", "welcomeEmbedTitle", "welcomeEmbedDescription", "welcomeEmbedColor", "welcomeEmbedImage", "welcomeEmbedTemplateId",
+    "welcomeDmMessage", "welcomeDmEmbedTitle", "welcomeDmEmbedDescription", "welcomeDmEmbedColor", "welcomeDmEmbedImage", "welcomeDmEmbedTemplateId",
+    "goodbyeChannelId", "goodbyeMessage", "goodbyeRoleId", "goodbyeEmbedTitle", "goodbyeEmbedDescription", "goodbyeEmbedColor", "goodbyeEmbedImage", "goodbyeEmbedTemplateId",
+    "boostChannelId", "boostMessage", "boostRoleId", "boostEmbedTitle", "boostEmbedDescription", "boostEmbedColor", "boostEmbedImage", "boostEmbedTemplateId",
+    "logChannelId"
+  ];
+  const result = {};
+  for (const key of keys) result[key] = settings[key] ?? "";
+  result.welcomeMode = ["public", "private", "both"].includes(settings.welcomeMode) ? settings.welcomeMode : "public";
+  return result;
 }
 
 export async function updateWebGuildEventSettings(guildId, patch = {}) {
@@ -130,7 +130,13 @@ export async function updateWebGuildEventSettings(guildId, patch = {}) {
   config.guildIds ||= [];
   if (!config.guildIds.includes(id)) config.guildIds.push(id);
   const settings = guildSettings("guildEvents", id);
-  const allowed = ["welcomeChannelId", "welcomeMode", "welcomeMessage", "welcomeRoleId", "welcomeEmbedTitle", "welcomeEmbedDescription", "welcomeEmbedColor", "welcomeEmbedImage", "welcomeDmMessage"];
+  const allowed = [
+    "welcomeChannelId", "welcomeMode", "welcomeMessage", "welcomeRoleId", "welcomeEmbedTitle", "welcomeEmbedDescription", "welcomeEmbedColor", "welcomeEmbedImage", "welcomeEmbedTemplateId",
+    "welcomeDmMessage", "welcomeDmEmbedTitle", "welcomeDmEmbedDescription", "welcomeDmEmbedColor", "welcomeDmEmbedImage", "welcomeDmEmbedTemplateId",
+    "goodbyeChannelId", "goodbyeMessage", "goodbyeRoleId", "goodbyeEmbedTitle", "goodbyeEmbedDescription", "goodbyeEmbedColor", "goodbyeEmbedImage", "goodbyeEmbedTemplateId",
+    "boostChannelId", "boostMessage", "boostRoleId", "boostEmbedTitle", "boostEmbedDescription", "boostEmbedColor", "boostEmbedImage", "boostEmbedTemplateId",
+    "logChannelId"
+  ];
   for (const key of allowed) if (patch[key] !== undefined) settings[key] = patch[key];
   saveConfig();
   await flushCommunityStorage();
