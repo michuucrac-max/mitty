@@ -19,8 +19,7 @@ import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 
 import {
     loadProfileFromGitHub,
-    markProfileDirty,
-    uploadImageToGitHub
+    markProfileDirty
 } from "./githubStorage.js";
 import { saveEmbedTemplate } from "./embedStorage.js";
 import { getSocialProfile, isFollowing } from "./socialFeatures.js";
@@ -38,6 +37,32 @@ const UTILITY_PATH = "./utility.json";
 const embedDrafts = new Map();
 const imageUrlCooldowns = new Map();
 const IMAGE_URL_MAX_BYTES = 7 * 1024 * 1024;
+const IMAGE_STORAGE_CHANNEL_ID = process.env.MOLLY_IMAGE_CHANNEL_ID || "";
+
+async function uploadImageToDiscord(client, buffer, contentType = "image/png") {
+    if (!IMAGE_STORAGE_CHANNEL_ID) {
+        throw new Error("Falta configurar MOLLY_IMAGE_CHANNEL_ID con el ID del canal privado de almacenamiento.");
+    }
+    if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+        throw new Error("La imagen está vacía o no se pudo descargar.");
+    }
+    const normalizedType = String(contentType || "").split(";")[0].trim().toLowerCase();
+    const extensions = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/avif": "avif" };
+    const extension = extensions[normalizedType];
+    if (!extension) throw new Error("Formato no compatible. Usa PNG, JPG, WEBP, GIF o AVIF.");
+    if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("La imagen supera el límite de 7 MB.");
+    const channel = await client.channels.fetch(IMAGE_STORAGE_CHANNEL_ID);
+    if (!channel?.isTextBased?.() || typeof channel.send !== "function") {
+        throw new Error("El canal configurado para almacenar imágenes no existe o no permite enviar archivos.");
+    }
+    const stored = await channel.send({
+        content: "🗂️ Imagen almacenada por /imageurl.",
+        files: [{ attachment: buffer, name: "molly-image-" + Date.now() + "." + extension }]
+    });
+    const uploaded = stored.attachments.first();
+    if (!uploaded?.url) throw new Error("Discord no devolvió el enlace del archivo almacenado.");
+    return uploaded.url;
+}
 
 function checkImageUrlCooldown(userId) {
     const now = Date.now();
@@ -69,7 +94,7 @@ function applyInteractionPlaceholders(template, guild, channel, member, target) 
 }
 
 const HELP_PAGES = [
-{title:"Inicio y perfiles",description:"**/help** — Abre esta guía interactiva. Elegí una sección con el menú y avanzá con Anterior/Siguiente.\n**/dashboard** — Panel privado para configurar los sistemas del servidor; requiere Gestionar servidor.\n**/profile [usuario]** — Muestra el perfil por categorías: resumen, interacciones, multimedia, actividad y economía.\n**/profile-customize** — Personaliza tu biografía, estado, color, avatar y banner.\n**/molly-customize** — Permite al equipo autorizado cambiar el apodo, avatar o banner de Molly en este servidor.\n**/ping** — Muestra la latencia.\n**/invite [permisos]** — Genera el enlace de invitación.\n**/imageurl [archivo]** — Guarda una imagen adjunta en el alojamiento público de Molly y devuelve un enlace permanente."},
+{title:"Inicio y perfiles",description:"**/help** — Abre esta guía interactiva. Elegí una sección con el menú y avanzá con Anterior/Siguiente.\n**/dashboard** — Panel privado para configurar los sistemas del servidor; requiere Gestionar servidor.\n**/profile [usuario]** — Muestra el perfil por categorías: resumen, interacciones, multimedia, actividad y economía.\n**/profile-customize** — Personaliza tu biografía, estado, color, avatar y banner.\n**/molly-customize** — Permite al equipo autorizado cambiar el apodo, avatar o banner de Molly en este servidor.\n**/ping** — Muestra la latencia.\n**/invite [permisos]** — Genera el enlace de invitación.\n**/imageurl [archivo]** — Guarda una imagen adjunta en el canal privado de almacenamiento de Discord y devuelve su enlace CDN."},
 {title:"Dashboard y configuración",description:"El comando **/dashboard** es el punto principal para configurar Molly. Sus secciones incluyen Comunidad, XP y rangos, Seguridad y moderación, Herramientas, Tickets, Economía y disponibilidad de comandos Slash.\n\nLos selectores sirven para elegir canales, roles, embeds guardados y opciones; los botones abren formularios o aplican acciones. Los cambios se guardan por servidor. AutoMod, contadores, conteo matemático y mensajes automáticos se administran desde sus herramientas del servidor.\n\nLos comandos de administración se usan mediante Slash (/); los comandos con prefijo quedan reservados para funciones de usuario. Los comandos esenciales /dashboard, /help, /ping e /invite no se pueden desactivar."},
 {title:"Comunidad y mensajes",description:"**/community set** — Configura mensajes y canales de bienvenida, despedida, boosts y registros. También podés usar embeds guardados.\n**/community status** — Consulta la configuración de comunidad. **/automessage bienvenida|desactivar** — Mensajes automáticos con embeds.\n**/community thoughts** — Configura los consejos automáticos.\n**Chat Revival** — Envía un aviso tras el periodo de inactividad configurado.\n**/bump** o **m;bump** — Destaca el servidor en Molly Servers con un enfriamiento compartido de una hora.\n**/recordatorio** o **m;recordatorio** — Consulta el próximo aviso automático del bump.\n**/apply setup|publicar|revisar** — Crea cuestionarios y revisa postulaciones.\n**/invites configurar|estado** — Configura mensajes y consulta estadísticas de invitaciones.\n**Logros y mascotas** — Se desbloquean al participar y aparecen en el perfil.\n**/alliance add|remove|list|announce** — Administra alianzas y publica sus invitaciones.\n**/giveaway start|end** — Crea y finaliza sorteos.\n**/interactionrole add|remove|list** — Vincula reacciones de mensajes con roles.\n\nLa mayoría de ajustes de comunidad también se gestionan desde **/dashboard → Comunidad**."},
 {title:"XP y rangos",description:"**/leaderboard** — Clasificación de experiencia del servidor.\n**/rankup set** — Define el canal y el mensaje de subida de nivel.\n**/rankup disable** — Desactiva los anuncios sin borrar las recompensas.\n**/rankup reward-add / reward-remove** — Administra roles por nivel.\n**/rankup multiplier / multiplier-off** — Configura un multiplicador temporal de XP.\n**/rankup recover** — Importa niveles a partir de anuncios del bot anterior.\n**m;rank [@usuario]** — Consulta un nivel. **m;top** — Clasificación de XP.\n\nCanal, mensaje, recompensas y multiplicadores también se pueden administrar desde **/dashboard → XP y rangos**."},
@@ -1312,8 +1337,8 @@ export async function handleCommand(
             const contentType = downloaded.headers.get("content-type") || attachment.contentType;
             const buffer = Buffer.from(await downloaded.arrayBuffer());
             if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("La imagen supera el límite de 7 MB.");
-            const permanentUrl = await uploadImageToGitHub(buffer, contentType);
-            await message.reply({ content: "🔗 **Enlace público permanente de la imagen:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._" });
+            const permanentUrl = await uploadImageToDiscord(message.client, buffer, contentType);
+            await message.reply({ content: "🔗 **Enlace CDN de Discord:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._" });
         } catch (error) {
             await message.reply("⚠️ No pude guardar la imagen: " + String(error.message || "error desconocido").slice(0, 350));
         }
@@ -1430,8 +1455,8 @@ export async function handleSlashCommand(interaction) {
             const contentType = downloaded.headers.get("content-type") || attachment.contentType;
             const buffer = Buffer.from(await downloaded.arrayBuffer());
             if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("La imagen supera el límite de 7 MB.");
-            const permanentUrl = await uploadImageToGitHub(buffer, contentType);
-            await interaction.editReply("🔗 **Enlace público permanente de la imagen:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._");
+            const permanentUrl = await uploadImageToDiscord(interaction.client, buffer, contentType);
+            await interaction.editReply("🔗 **Enlace CDN de Discord:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._");
         } catch (error) {
             await interaction.editReply("⚠️ No pude guardar la imagen: " + String(error.message || "error desconocido").slice(0, 350));
         }
