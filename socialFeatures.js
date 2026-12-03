@@ -56,6 +56,7 @@ function ensureSocial(userId) {
   p.color = /^#[0-9a-f]{6}$/i.test(p.color) ? p.color.slice(1) : (/^[0-9a-f]{6}$/i.test(p.color) ? p.color : "E8A8D8");
   p.followers = Array.isArray(p.followers) ? p.followers : [];
   p.following = Array.isArray(p.following) ? p.following : [];
+  p.updates = Array.isArray(p.updates) ? p.updates.slice(-20) : [];
   return p;
 }
 export function getSocialProfile(userId) {
@@ -65,6 +66,19 @@ export function getSocialProfile(userId) {
 }
 export function isFollowing(followerId, targetId) {
   return ensureSocial(targetId).followers.includes(followerId);
+}
+export function getSocialUpdates(userId) {
+  return ensureSocial(userId).updates.slice(-20).reverse().map(item => ({ id: item.id, text: item.text, createdAt: item.createdAt }));
+}
+export function publishSocialUpdate(userId, text) {
+  const value = String(text || "").replace(/[\\u0000-\\u001f\\u007f]/g, " ").trim().slice(0, 280);
+  if (value.length < 2) throw new Error("La actualización debe tener al menos 2 caracteres.");
+  const p = ensureSocial(userId);
+  const update = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), text: value, createdAt: Date.now() };
+  p.updates.push(update);
+  p.updates = p.updates.slice(-20);
+  writeJson(SOCIAL_PATH, social);
+  return { ...update, followers: p.followers.slice() };
 }
 export function getSocialConnections(userId, kind) {
   const p = ensureSocial(userId);
