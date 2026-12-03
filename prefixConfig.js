@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { SlashCommandBuilder, PermissionFlagsBits } from "discord.js";
+import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 
 const FILE = path.resolve("./prefix-config.json");
 const API = "https://api.github.com";
@@ -18,18 +19,32 @@ function normalize(value) { return { guilds: value?.guilds && typeof value.guild
 
 export async function loadPrefixConfig() {
   try {
+    // PostgreSQL is the primary source once the database is available.
+    if (isDatabaseReady()) {
+      const stored = await getStoredJson("prefix-config.json", null);
+      if (stored) {
+        config = normalize(stored);
+        console.log("[MOLLY] Prefijos cargados desde PostgreSQL.");
+        return config;
+      }
+    }
+
+    // Compatibility fallback for first migration / local development.
     if (TOKEN) {
       const response = await fetch(fileUrl()+`?ref=${encodeURIComponent(BRANCH)}`,{headers:headers()});
       if (response.ok) {
         const file=await response.json(); sha=file.sha;
-        config=normalize(JSON.parse(Buffer.from(file.content.replace(/\n/g,""),"base64").toString("utf8")));
+        config=normalize(JSON.parse(Buffer.from(file.content.replace(/\\n/g,""),"base64").toString("utf8")));
       } else if (response.status===404) {
         config=normalize(fs.existsSync(FILE)?JSON.parse(fs.readFileSync(FILE,"utf8")):{});
       } else throw new Error(`GitHub respondió ${response.status}`);
     } else {
       config=normalize(fs.existsSync(FILE)?JSON.parse(fs.readFileSync(FILE,"utf8")):{});
-      console.warn("[MOLLY] GITHUB_TOKEN no configurado; prefijos guardados solo localmente.");
+      console.warn("[MOLLY] GITHUB_TOKEN no configurado; usando respaldo local para prefijos.");
     }
+
+    // Seed PostgreSQL from the legacy source without overwriting existing records.
+    if (isDatabaseReady()) await setStoredJson("prefix-config.json", config);
   } catch(error) {
     console.error("[MOLLY] No se pudo cargar prefix-config.json:",error);
     try { config=normalize(JSON.parse(fs.readFileSync(FILE,"utf8"))); } catch { config={guilds:{}}; }
@@ -56,6 +71,30 @@ export const prefixSlashCommands = [
 ];
 
 async function persist() {
+  // PostgreSQL is authoritative when configured and connected.
+  if (isDatabaseReady()) {
+    await setStoredJson("prefix-config.json", config);
+    try { fs.writeFileSync(FILE,JSON.stringify(config,null,2)); } catch {}
+    // Keep the optional GitHub mirror for manual backups, but do not make
+    // a successful database save fail because GitHub is temporarily unavailable.
+    if (!TOKEN) return false;
+    try {
+      const body={message:"Molly: actualizar prefijos por servidor",content:Buffer.from(JSON.stringify(config,null,2)).toString("base64"),branch:BRANCH};
+      if(sha) body.sha=sha;
+      let response=await fetch(fileUrl(),{method:"PUT",headers:{...headers(),"Content-Type":"application/json"},body:JSON.stringify(body)});
+      if(!response.ok && [409,422].includes(response.status)) {
+        const latest=await fetch(fileUrl()+`?ref=${encodeURIComponent(BRANCH)}`,{headers:headers()});
+        if(latest.ok){const file=await latest.json();sha=file.sha;body.sha=sha;response=await fetch(fileUrl(),{method:"PUT",headers:{...headers(),"Content-Type":"application/json"},body:JSON.stringify(body)});}
+      }
+      if(!response.ok) throw new Error(`GitHub respondió ${response.status}`);
+      const result=await response.json();sha=result.content?.sha||sha;return true;
+    } catch(error) {
+      console.warn("[MOLLY] Prefijos guardados en PostgreSQL; falló la copia de GitHub:",error.message);
+      return false;
+    }
+  }
+
+  // Legacy fallback while PostgreSQL is not configured.
   fs.writeFileSync(FILE,JSON.stringify(config,null,2));
   if(!TOKEN) return false;
   const body={message:"Molly: actualizar prefijos por servidor",content:Buffer.from(JSON.stringify(config,null,2)).toString("base64"),branch:BRANCH};
