@@ -11,7 +11,7 @@
 - **Herramientas de administración:** panel de configuración, embeds, autorreacciones, verificación CAPTCHA, anti-spam, canal trampa, moderación, sorteos y roles por reacción.
 - **Economía:** trabajos interactivos, minería, pesca, recolección, tienda, inventario, venta de objetos, recompensas especiales y mercado nocturno.
 - **Comandos de usuario:** sistema de prefijo `m;` para las funciones que corresponden a los miembros.
-- **Formularios y postulaciones:** formularios configurables estilo Bot-Apply, con preguntas personalizadas, botón de apertura, respuestas guardadas y revisión del equipo mediante `/apply`.
+- **Formularios y postulaciones:** editor interactivo estilo Bot-Apply, preguntas sin límite práctico, publicación con botón para iniciar y respuestas privadas paso a paso; revisión desde `/apply`.
 - **Invitaciones:** atribución de invitaciones cuando Discord permite identificar el código usado, estadísticas de entradas/salidas y mensajes con placeholders mediante `/invites`.
 - **Logros y mascotas:** recompensas por participación que aparecen en la categoría «Logros y mascotas» del perfil.
 
@@ -155,7 +155,7 @@ Para las alianzas, la descripción también admite `{alliance}` y `{allianceLink
 
 ## 📝 Postulaciones, invitaciones y logros
 
-- `/apply setup` configura el título, descripción, canal y hasta cinco preguntas (una por línea). `/apply publicar` publica el panel interactivo y `/apply revisar` permite aceptar o rechazar las respuestas pendientes.
+- `/apply editar` abre un editor privado con botones para agregar preguntas sin límite, cambiar título y descripción, quitar la última pregunta o limpiar la lista. Elegí el canal desde `/dashboard → Comunidad → Formularios`.\n- `/apply publicar` publica el anuncio con el botón **📝 Iniciar formulario**. Al pulsarlo, Molly contacta a la persona por mensaje directo y le envía cada pregunta de a una; las respuestas se guardan hasta completar el formulario.\n- `/apply revisar` permite aceptar o rechazar las postulaciones pendientes. Cada envío conserva una copia de las preguntas utilizadas, aunque luego se edite el formulario.
 - Las respuestas se guardan por servidor en `community-engagement.json`. Un usuario no puede enviar otra postulación mientras tenga una pendiente.
 - `/invites configurar` activa el seguimiento y configura el canal y los mensajes de entrada/salida. Placeholders: `{member}`, `{username}`, `{userId}`, `{server}`, `{inviter}`, `{inviterId}`, `{inviteCode}`, `{inviteUses}`, `{inviterInvites}`, `{joins}` y `{leaves}`. `/invites estado` muestra estadísticas.
 - Para atribuir invitaciones, Molly necesita el intent privilegiado **Server Members Intent**, el intent de invitaciones habilitado en el código y permiso **Gestionar servidor** para consultar invitaciones. Si Discord no permite comparar los usos o se usa un enlace de vanity, el invitador puede figurar como desconocido; Molly no inventa atribuciones.
