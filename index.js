@@ -56,6 +56,8 @@ import { handleTicketsInteraction } from "./ticketFeatures.js";
 import { handleEngagementDashboardInteraction } from "./engagementFeatures.js";
 import { startEngagementTracking, handleEngagementInteraction, handleEngagementMemberAdd, handleEngagementMemberRemove, recordEngagement } from "./engagementFeatures.js";
 import { handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, handleServerToolsBanChange, startServerTools } from "./serverToolsFeatures.js";
+// Multi-server community systems: anonymous messages, exact auto replies, museum and persistent roles.
+import { multiServerSlashCommands, handleMultiServerInteraction, handleMultiServerMessage, handleMultiServerMemberAdd, handleMultiServerMemberRemove, handleMuseumReactionAdd, handleMuseumReactionRemove } from "./multiServerFeatures.js";
 
 
 // =========================================================
@@ -362,6 +364,9 @@ client.on(
 
         // Funciones de comunidad: actividad y confirmaciones de bump.
         try {
+            // Exact-match automatic replies are processed independently for each server.
+            const multiServerHandled = await handleMultiServerMessage(message);
+            if (multiServerHandled) return;
             const serverToolsHandled = await handleServerToolsMessage(message);
             if (serverToolsHandled) return;
             const communityMessageHandled = await handleCommunityMessage(message);
@@ -457,20 +462,20 @@ client.on(
 
 
 client.on(Events.MessageReactionAdd, async (reaction, user) => {
-    try { await handleInteractionRoleReaction(reaction, user, true); }
+    try { await handleInteractionRoleReaction(reaction, user, true); await handleMuseumReactionAdd(reaction, user); }
     catch (error) { console.error("[MOLLY] Error asignando interaction role:", error); }
 });
 client.on(Events.MessageReactionRemove, async (reaction, user) => {
-    try { await handleInteractionRoleReaction(reaction, user, false); }
+    try { await handleInteractionRoleReaction(reaction, user, false); await handleMuseumReactionRemove(reaction, user); }
     catch (error) { console.error("[MOLLY] Error retirando interaction role:", error); }
 });
 
 client.on(Events.GuildMemberAdd, async member => {
-    try { await handleServerToolsMemberAdd(member); await handleGuildMemberAdd(member); await handleEngagementMemberAdd(member); }
+    try { await handleServerToolsMemberAdd(member); await handleGuildMemberAdd(member); await handleEngagementMemberAdd(member); await handleMultiServerMemberAdd(member); }
     catch (error) { console.error("[MOLLY] Error en bienvenida:", error); }
 });
 client.on(Events.GuildMemberRemove, async member => {
-    try { await handleServerToolsMemberRemove(member); await handleGuildMemberRemove(member); await handleEngagementMemberRemove(member); }
+    try { await handleServerToolsMemberRemove(member); await handleGuildMemberRemove(member); await handleEngagementMemberRemove(member); handleMultiServerMemberRemove(member); }
     catch (error) { console.error("[MOLLY] Error en despedida:", error); }
 });
 client.on(Events.GuildBanAdd, async ban => {
@@ -499,6 +504,8 @@ client.on(
                 return;
             }
             if (interaction.isChatInputCommand() && interaction.guild) { try { recordEngagement(interaction.guild.id, interaction.user.id, "command"); } catch {} }
+            const multiServerHandled = await handleMultiServerInteraction(interaction);
+            if (multiServerHandled) return;
             const engagementHandled = await handleEngagementInteraction(interaction);
             if (engagementHandled) return;
             const engagementDashboardHandled = await handleEngagementDashboardInteraction(interaction);
