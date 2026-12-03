@@ -288,7 +288,7 @@ export function mountWebPortal(app, client) {
           guilds.push({
             id: String(guild.id),
             name: String(guild.name || "Servidor sin nombre"),
-            icon: typeof guild.iconURL === "function" ? guild.iconURL({ size: 96 }) : null,
+            icon: typeof guild.iconURL === "function" ? guild.iconURL({ size: 128 }) : null,
             memberCount: Number.isFinite(guild.memberCount) ? guild.memberCount : 0
           });
         } catch (guildError) {
