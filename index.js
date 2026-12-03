@@ -668,6 +668,25 @@ client.on(
         if (!message.author.bot && message.guild) {
             const activePrefix = getGuildPrefix(message.guild.id);
             const prefixCommand = message.content.startsWith(activePrefix) ? message.content.slice(activePrefix.length).trim().split(/\s+/)[0]?.toLowerCase() : "";
+            if (["updates", "actualizaciones", "novedades"].includes(prefixCommand)) {
+                try {
+                    const packageData = JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8"));
+                    const releases = JSON.parse(fs.readFileSync(path.join(__dirname, "release-notes.json"), "utf8"));
+                    const version = String(packageData.version || "0.0.0");
+                    const release = releases[version] || {};
+                    const embed = new EmbedBuilder()
+                        .setColor(0xff9ed2)
+                        .setTitle("✨ " + String(release.title || "Novedades de Molly"))
+                        .setDescription("**Versión " + version + "**\\n" + String(release.description || "Hay mejoras nuevas disponibles en Molly.").slice(0, 3800))
+                        .setFooter({ text: "Molly · Novedades oficiales" })
+                        .setTimestamp();
+                    await message.reply({ embeds: [embed] });
+                } catch (error) {
+                    console.error("[MOLLY][RELEASE][COMMAND]", error);
+                    await message.reply("No pude cargar las novedades ahora. Intentá de nuevo en un momento.");
+                }
+                return;
+            }
             if (prefixCommand === "recordatorio") {
                 const status = getBumpReminderStatus(message.guild.id);
                 const reply = !status.enabled
