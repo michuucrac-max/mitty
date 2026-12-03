@@ -98,3 +98,5 @@ body.molly-game-open{overflow:hidden}
 #tetris-canvas.tetris-clear{animation:molly-tetris-flash .38s ease}
 @keyframes molly-tetris-flash{0%,100%{filter:brightness(1)}45%{filter:brightness(1.9) saturate(1.5);box-shadow:0 0 36px #ff9ed2}}
 @media(prefers-reduced-motion:reduce){#tetris-canvas.tetris-clear{animation:none!important}}
+
+@media(max-width:560px){.molly-global-links>a:nth-child(6){display:none}}
