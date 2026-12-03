@@ -66,11 +66,12 @@ export function saveEmbedTemplate(guildId, name, draft) {
       id: String(button.id || index).slice(0, 32),
       label: String(button.label || "Botón").slice(0, 80),
       style: ["primary", "secondary", "success"].includes(button.style) ? button.style : "primary",
-      action: ["channel", "url", "ephemeral_embed", "ephemeral_embeds"].includes(button.action) ? button.action : "channel",
+      action: ["channel", "url", "ephemeral_embed", "ephemeral_embeds", "message", "dm"].includes(button.action) ? button.action : "channel",
       channelId: String(button.channelId || "").slice(0, 20),
       url: String(button.url || "").slice(0, 1000),
       embedId: String(button.embedId || "").slice(0, 32),
-      embedIds: Array.isArray(button.embedIds) ? button.embedIds.slice(0, 10).map(id => String(id).slice(0, 32)) : []
+      embedIds: Array.isArray(button.embedIds) ? button.embedIds.slice(0, 10).map(id => String(id).slice(0, 32)) : [],
+      message: String(button.message || "").slice(0, 1900)
     })) : [],
     updatedAt: Date.now()
   };
