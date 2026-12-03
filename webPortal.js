@@ -7,7 +7,6 @@ const SESSION_KEY = "molly-web-sessions.json";
 const DIRECTORY_KEY = "molly-server-directory.json";
 const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;
 const BUMP_COOLDOWN = 2 * 60 * 60 * 1000;
-const oauthStates = new Map();
 let sessionCache = null;
 let directoryCache = null;
 let sessionWrite = Promise.resolve();
@@ -131,18 +130,17 @@ export function mountWebPortal(app, client) {
   app.get("/auth/discord", (_req, res) => {
     if (!oauthConfigured) return res.status(503).send("El inicio de sesión todavía no está configurado. Faltan variables OAuth de Discord en Render.");
     const state = randomToken();
-    oauthStates.set(state, Date.now() + 10 * 60 * 1000);
-    for (const [key, expiry] of oauthStates) if (expiry < Date.now()) oauthStates.delete(key);
-    const params = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri, response_type: "code", scope: "identify guilds", state, prompt: "consent" });
+    res.setHeader("Set-Cookie", "molly_oauth_state=" + encodeURIComponent(state) + "; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=600" + (secureRequest(req) ? "; Secure" : ""));
+    const params = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri, response_type: "code", scope: "identify guilds", state });
     res.redirect("https://discord.com/oauth2/authorize?" + params.toString());
   });
 
   app.get("/auth/discord/callback", async (req, res) => {
     if (!oauthConfigured) return res.status(503).send("OAuth de Discord no configurado.");
     const { code, state, error } = req.query;
-    const expiry = oauthStates.get(String(state || ""));
-    oauthStates.delete(String(state || ""));
-    if (error || !code || !state || !expiry || expiry < Date.now()) return res.redirect("/dashboard?login=cancelled");
+    const expectedState = cookieValue(req, "molly_oauth_state");
+    res.append("Set-Cookie", "molly_oauth_state=; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=0" + (secureRequest(req) ? "; Secure" : ""));
+    if (error || !code || !state || !expectedState || String(state) !== expectedState) return res.redirect("/dashboard?login=cancelled");
     try {
       const tokenResponse = await fetch("https://discord.com/api/v10/oauth2/token", {
         method: "POST",
@@ -160,6 +158,7 @@ export function mountWebPortal(app, client) {
       const user = await userResponse.json();
       const guilds = await guildResponse.json();
       const managedGuilds = guilds.filter(userCanManageGuild).map(g => String(g.id));
+      if (!isDatabaseReady()) throw new Error("La base de datos no está disponible para guardar tu sesión. Revisá DATABASE_URL en Render.");
       const rawSession = randomToken();
       const sessions = await loadSessions();
       sessions[hash(rawSession)] = {
