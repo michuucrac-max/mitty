@@ -21,7 +21,7 @@ import { flushLogicStorage } from "./logic.js";
 import { flushEmbedStorage } from "./embedStorage.js";
 import { flushEngagementStorage } from "./engagementFeatures.js";
 import { flushCommunityStorage } from "./communityFeatures.js";
-import { initializeDatabase, isDatabaseReady } from "./database.js";
+import { initializeDatabase, isDatabaseReady, getStoredJson } from "./database.js";
 import { loadPrefixConfig, getGuildPrefix, handlePrefixSlash } from "./prefixConfig.js";
 import { handleSocialInteraction, detectUpdateDraft } from "./socialFeatures.js";
 import fs from "fs";
@@ -104,8 +104,10 @@ const __dirname = path.dirname(__filename);
 
 const STATUS_PATH = path.join(__dirname, "status.json");
 
-function loadStatus() {
+async function loadStatus() {
     try {
+        const stored = isDatabaseReady() ? await getStoredJson("status.json", null) : null;
+        if (stored && Array.isArray(stored.statuses)) return stored;
         if (!fs.existsSync(STATUS_PATH)) {
             console.warn("[MOLLY] ⚠️ No existe status.json.");
 
@@ -149,7 +151,7 @@ function loadStatus() {
     }
 }
 
-const statusConfig = loadStatus();
+const statusConfig = await loadStatus();
 
 
 // =========================================================
