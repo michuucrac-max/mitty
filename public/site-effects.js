@@ -22,7 +22,7 @@
     }
   }
   async function loadPrefs(){
-    try{const me=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());if(me.authenticated){window.mollyCsrfToken=me.csrfToken;const p=await fetch("/api/preferences",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());applyPrefs(p);}}
+    try{const me=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());if(me.authenticated){window.mollyCsrfToken=me.csrfToken;try{if(localStorage.getItem("molly_secret_reward_pending")==="1"){const claim=await fetch("/api/preferences/claim-secret-reward",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","x-csrf-token":me.csrfToken||""},body:JSON.stringify({score:100})});if(claim.ok){const result=await claim.json();if(result.secretReward)localStorage.removeItem("molly_secret_reward_pending");}}}catch{}const p=await fetch("/api/preferences",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());applyPrefs(p);}}
     catch{}
     applySiteLayout();makeParticles();makeTicker();
   }
