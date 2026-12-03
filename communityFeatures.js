@@ -112,7 +112,7 @@ function applyPlaceholders(template, guild, channel, extra = {}) {
 function isAdmin(member) {
   return Boolean(member?.permissions?.has(PermissionFlagsBits.ManageGuild));
 }
-function dashboardEmbed(section = "general", guildId = null) {
+function dashboardEmbedRaw(section = "general", guildId = null) {
   const common = { color: 0xE8A8D8, footer: { text: "Molly • Panel de administración" } };
   const pages = {
     general: ["General", "🌷 **Chat Revival:** "+(config.chatRevival.enabled?"Activado":"Desactivado")+" · "+config.chatRevival.inactiveMinutes+" min · Canal: "+(config.chatRevival.channelIds?.[guildId]?"<#"+config.chatRevival.channelIds[guildId]+">":"sin configurar")+" · Rol: "+(config.chatRevival.roleId?"<@&"+config.chatRevival.roleId+">":"sin configurar")+"\n🔔 **Bump:** "+(config.bump.enabled?"Activado":"Desactivado")+" · Recordatorio: "+config.bump.reminderMinutes+" min\nSelecciona un ajuste para editar intervalos, mensajes y avisos."],
@@ -128,7 +128,7 @@ function dashboardEmbed(section = "general", guildId = null) {
   const [title, description] = pages[section] || pages.general;
   return new EmbedBuilder().setTitle(`🐾 Molly • ${title}`).setDescription(description).setColor(common.color).setFooter(common.footer);
 }
-function dashboardRows(guildId = null, category = "general", target = "welcome") {
+function dashboardRowsRaw(guildId = null, category = "general", target = "welcome") {
   if ((category === "commands" || category === "commands2") && target === "welcome") target = "profile";
   const groups = {
     general: [["help","/help"],["profile","/profile"],["ping","/ping"],["invite","/invite"]],
@@ -853,6 +853,143 @@ async function finishGiveaway(guild,messageId){
   return "Sorteo finalizado. Ganadores: "+(winners.map(id=>"<@"+id+">").join(", ")||"ninguno");
 }
 
+
+const DASH_I18N = {
+  en: {
+    "General":"General","XP y rangos":"XP & Ranks","Comunidad":"Community","Seguridad y moderación":"Security & Moderation","Seguridad":"Security","Herramientas":"Tools","Tickets":"Tickets","Economía":"Economy","Comandos Slash · 1":"Slash Commands · 1","Comandos Slash · 2":"Slash Commands · 2",
+    "Chat Revival":"Chat Revival","Idioma del bot":"Bot Language","Elegí el idioma del servidor":"Choose the server language","Ajustes generales":"General settings","Canal de bienvenida":"Welcome channel","Modalidad de bienvenida":"Welcome mode","Mensaje privado de bienvenida":"Private welcome message","Canal de despedida":"Goodbye channel","Canal de boosts":"Boost channel","Canal de logs":"Logs channel","Rol para bienvenida":"Welcome role","Rol para despedida":"Goodbye role","Rol para boosts":"Boost role","Postulaciones / Apply":"Applications / Apply","Invitaciones":"Invitations",
+    "XP y rangos":"XP & Ranks","Canal de rankup":"Level-up channel","Canal de consejos":"Tips channel","Multiplicador XP":"XP multiplier","Canal trampa":"Honeypot channel","Acción Honeypot":"Honeypot action","Ajustes CAPTCHA":"CAPTCHA settings","Canal CAPTCHA":"CAPTCHA channel","Rol CAPTCHA":"CAPTCHA role","Rol temporal CAPTCHA":"Temporary CAPTCHA role","Rol final CAPTCHA":"Final CAPTCHA role","Ajustes anti-spam":"Anti-spam settings",
+    "Selecciona una función para configurarla desde este panel. Los comandos Slash siguen disponibles como alternativa.":"Select a feature to configure it from this panel. Slash commands remain available as an alternative.",
+    "Elegí un comando para activar o desactivar su uso en este servidor. Los cambios no afectan a los demás servidores.":"Choose a command to enable or disable it on this server. Changes do not affect other servers.",
+    "Configura canales, roles, nombres, embeds y tipos de solicitud desde este panel.":"Configure channels, roles, names, embeds, and request types from this panel.",
+    "Configura el canal de anuncios y la disponibilidad del mercado nocturno.":"Configure the announcement channel and night market availability.",
+    "1 · Elige una categoría":"1 · Choose a category","2 · Elige un comando":"2 · Choose a command","2 · Ajustes generales":"2 · General settings","3 · Qué querés configurar":"3 · What do you want to configure?",
+    "Canal fijo para revivir el chat":"Fixed channel for chat revival","Rol que recibirá el aviso":"Role to notify","Editar intervalo y mensaje":"Edit interval and message","Editar recordatorio":"Edit reminder","Cambiar prefijo":"Change prefix",
+    "Desactivar rankup":"Disable level-up","Añadir recompensa":"Add reward","Eliminar recompensa":"Remove reward","Recuperar niveles":"Restore levels","Añadir alianza":"Add alliance","Eliminar alianza":"Remove alliance","Publicar alianza":"Publish alliance","Ver alianzas":"View alliances","Crear sorteo":"Create giveaway","Finalizar sorteo":"End giveaway","Administrar disponibilidad de este comando":"Manage this command's availability","Ver qué hace este comando":"View what this command does",
+    "Activado":"Enabled","Desactivado":"Disabled","sin configurar":"not configured","Sin configurar":"Not configured","ninguno":"none","Pública":"Public","Privada":"Private","Ambas":"Both",
+    "Configura el canal del panel, la categoría donde se crearán los tickets, el canal de registros, los roles de soporte, el formato de los canales, los embeds guardados, el diseño visual de los embeds del panel y del ticket, y los tipos de solicitud.":"Configure the panel channel, ticket category, log channel, support roles, channel naming format, saved embeds, panel and ticket embed designs, and request types.",
+    "Configura el mercado nocturno, su canal de anuncios y si puede aparecer.":"Configure the night market, its announcement channel, and whether it can appear.",
+    "Tema: rosa pastel y lavanda. Los cambios de apariencia no alteran los mensajes ni los perfiles.":"Theme: pastel pink and lavender. Appearance settings do not change messages or profiles.",
+    "Chat Revival:":"Chat Revival:","Bump:":"Bump:","Verificación:":"Verification:","Idioma guardado":"Language saved","Idioma seleccionado:":"Selected language:","La preferencia quedó guardada para este servidor.":"Your language preference has been saved for this server.",
+    "Selecciona un ajuste para editar intervalos, mensajes y avisos.":"Select a setting to edit intervals, messages, and notifications.","Recordatorio de Bump":"Bump reminder","Prefijo del servidor":"Server prefix","Aviso por inactividad y rol de notificación":"Inactivity alert and notification role","Tiempo y mensaje del recordatorio":"Reminder timing and message","Cambiar el prefijo de los comandos de usuario":"Change the user command prefix","Elegir el idioma de Molly en este servidor":"Choose Molly's language on this server"
+  },
+  fr: {
+    "General":"Général","XP y rangos":"XP et niveaux","Comunidad":"Communauté","Seguridad y moderación":"Sécurité et modération","Seguridad":"Sécurité","Herramientas":"Outils","Tickets":"Tickets","Economía":"Économie","Comandos Slash · 1":"Commandes Slash · 1","Comandos Slash · 2":"Commandes Slash · 2",
+    "Idioma del bot":"Langue du bot","Elegí el idioma del servidor":"Choisissez la langue du serveur","Ajustes generales":"Paramètres généraux","Canal de bienvenida":"Salon de bienvenue","Modalidad de bienvenida":"Mode de bienvenue","Mensaje privado de bienvenida":"Message privé de bienvenue","Canal de despedida":"Salon de départ","Canal de boosts":"Salon des boosts","Canal de logs":"Salon des journaux","Rol para bienvenida":"Rôle de bienvenue","Rol para despedida":"Rôle de départ","Rol para boosts":"Rôle des boosts","Postulaciones / Apply":"Candidatures / Apply","Invitaciones":"Invitations",
+    "Canal de rankup":"Salon de montée de niveau","Canal de consejos":"Salon des conseils","Multiplicador XP":"Multiplicateur XP","Canal trampa":"Salon honeypot","Acción Honeypot":"Action honeypot","Ajustes CAPTCHA":"Paramètres CAPTCHA","Canal CAPTCHA":"Salon CAPTCHA","Rol CAPTCHA":"Rôle CAPTCHA","Rol temporal CAPTCHA":"Rôle CAPTCHA temporaire","Rol final CAPTCHA":"Rôle CAPTCHA final","Ajustes anti-spam":"Paramètres anti-spam",
+    "Selecciona una función para configurarla desde este panel. Los comandos Slash siguen disponibles como alternativa.":"Sélectionnez une fonction à configurer depuis ce panneau. Les commandes Slash restent disponibles.",
+    "Elegí un comando para activar o desactivar su uso en este servidor. Los cambios no afectan a los demás servidores.":"Choisissez une commande à activer ou désactiver sur ce serveur. Les autres serveurs ne sont pas affectés.",
+    "Configura canales, roles, nombres, embeds y tipos de solicitud desde este panel.":"Configurez les salons, rôles, noms, embeds et types de demande depuis ce panneau.",
+    "Configura el canal de anuncios y la disponibilidad del mercado nocturno.":"Configurez le salon d’annonces et la disponibilité du marché nocturne.",
+    "1 · Elige una categoría":"1 · Choisir une catégorie","2 · Elige un comando":"2 · Choisir une commande","2 · Ajustes generales":"2 · Paramètres généraux","3 · Qué querés configurar?":"3 · Que souhaitez-vous configurer ?",
+    "Desactivar rankup":"Désactiver la montée de niveau","Añadir recompensa":"Ajouter une récompense","Eliminar recompensa":"Supprimer la récompense","Recuperar niveles":"Récupérer les niveaux","Añadir alianza":"Ajouter une alliance","Eliminar alianza":"Supprimer une alliance","Publicar alianza":"Publier une alliance","Ver alianzas":"Voir les alliances","Crear sorteo":"Créer un tirage","Finalizar sorteo":"Terminer le tirage",
+    "Activado":"Activé","Desactivado":"Désactivé","sin configurar":"non configuré","Sin configurar":"Non configuré","ninguno":"aucun","Pública":"Publique","Privada":"Privée","Ambas":"Les deux",
+    "Idioma guardado":"Langue enregistrée","Idioma seleccionado:":"Langue sélectionnée :","La preferencia quedó guardada para este servidor.":"Votre préférence a été enregistrée pour ce serveur.",
+    "Selecciona un ajuste para editar intervalos, mensajes y avisos.":"Sélectionnez un paramètre pour modifier les intervalles, messages et notifications.","Recordatorio de Bump":"Rappel de bump","Prefijo del servidor":"Préfixe du serveur","Editar intervalo y mensaje":"Modifier l’intervalle et le message","Editar recordatorio":"Modifier le rappel","Cambiar prefijo":"Modifier le préfixe"
+  },
+  de: {
+    "General":"Allgemein","XP y rangos":"XP & Ränge","Comunidad":"Community","Seguridad y moderación":"Sicherheit & Moderation","Seguridad":"Sicherheit","Herramientas":"Werkzeuge","Tickets":"Tickets","Economía":"Wirtschaft","Comandos Slash · 1":"Slash-Befehle · 1","Comandos Slash · 2":"Slash-Befehle · 2",
+    "Idioma del bot":"Bot-Sprache","Elegí el idioma del servidor":"Serversprache auswählen","Ajustes generales":"Allgemeine Einstellungen","Canal de bienvenida":"Willkommenskanal","Modalidad de bienvenida":"Willkommensmodus","Mensaje privado de bienvenida":"Private Willkommensnachricht","Canal de despedida":"Abschiedskanal","Canal de boosts":"Boost-Kanal","Canal de logs":"Protokollkanal","Rol para bienvenida":"Willkommensrolle","Rol para despedida":"Abschiedsrolle","Rol para boosts":"Boost-Rolle","Postulaciones / Apply":"Bewerbungen / Apply","Invitaciones":"Einladungen",
+    "Canal de rankup":"Level-up-Kanal","Canal de consejos":"Tipps-Kanal","Multiplicador XP":"XP-Multiplikator","Canal trampa":"Honeypot-Kanal","Acción Honeypot":"Honeypot-Aktion","Ajustes CAPTCHA":"CAPTCHA-Einstellungen","Canal CAPTCHA":"CAPTCHA-Kanal","Rol CAPTCHA":"CAPTCHA-Rolle","Rol temporal CAPTCHA":"Temporäre CAPTCHA-Rolle","Rol final CAPTCHA":"Endgültige CAPTCHA-Rolle","Ajustes anti-spam":"Anti-Spam-Einstellungen",
+    "Selecciona una función para configurarla desde este panel. Los comandos Slash siguen disponibles como alternativa.":"Wähle eine Funktion in diesem Panel aus. Slash-Befehle bleiben als Alternative verfügbar.",
+    "Elegí un comando para activar o desactivar su uso en este servidor. Los cambios no afectan a los demás servidores.":"Wähle einen Befehl, um ihn auf diesem Server zu aktivieren oder deaktivieren. Andere Server bleiben unverändert.",
+    "Configura canales, roles, nombres, embeds y tipos de solicitud desde este panel.":"Konfiguriere Kanäle, Rollen, Namen, Embeds und Anfragetypen in diesem Panel.",
+    "Configura el canal de anuncios y la disponibilidad del mercado nocturno.":"Konfiguriere den Ankündigungskanal und die Verfügbarkeit des Nachtmarkts.",
+    "1 · Elige una categoría":"1 · Kategorie wählen","2 · Elige un comando":"2 · Befehl wählen","2 · Ajustes generales":"2 · Allgemeine Einstellungen",
+    "Desactivar rankup":"Level-up deaktivieren","Añadir recompensa":"Belohnung hinzufügen","Eliminar recompensa":"Belohnung entfernen","Recuperar niveles":"Level wiederherstellen","Añadir alianza":"Allianz hinzufügen","Eliminar alianza":"Allianz entfernen","Publicar alianza":"Allianz veröffentlichen","Ver alianzas":"Allianzen anzeigen","Crear sorteo":"Gewinnspiel erstellen","Finalizar sorteo":"Gewinnspiel beenden",
+    "Activado":"Aktiviert","Desactivado":"Deaktiviert","sin configurar":"nicht eingerichtet","Sin configurar":"Nicht eingerichtet","ninguno":"keine","Pública":"Öffentlich","Privada":"Privat","Ambas":"Beides",
+    "Idioma guardado":"Sprache gespeichert","Idioma seleccionado:":"Ausgewählte Sprache:","La preferencia quedó guardada para este servidor.":"Deine Spracheinstellung wurde für diesen Server gespeichert.",
+    "Selecciona un ajuste para editar intervalos, mensajes y avisos.":"Wähle eine Einstellung, um Intervalle, Nachrichten und Hinweise zu bearbeiten.","Recordatorio de Bump":"Bump-Erinnerung","Prefijo del servidor":"Server-Präfix","Editar intervalo y mensaje":"Intervall und Nachricht bearbeiten","Editar recordatorio":"Erinnerung bearbeiten","Cambiar prefijo":"Präfix ändern"
+  },
+  "zh-CN": {
+    "General":"常规","XP y rangos":"经验值与等级","Comunidad":"社区","Seguridad y moderación":"安全与管理","Seguridad":"安全","Herramientas":"工具","Tickets":"工单","Economía":"经济","Comandos Slash · 1":"斜杠命令 · 1","Comandos Slash · 2":"斜杠命令 · 2",
+    "Idioma del bot":"机器人语言","Elegí el idioma del servidor":"选择服务器语言","Ajustes generales":"常规设置","Canal de bienvenida":"欢迎频道","Modalidad de bienvenida":"欢迎方式","Mensaje privado de bienvenida":"私信欢迎消息","Canal de despedida":"告别频道","Canal de boosts":"加成频道","Canal de logs":"日志频道","Rol para bienvenida":"欢迎身份组","Rol para despedida":"告别身份组","Rol para boosts":"加成身份组","Postulaciones / Apply":"申请表 / Apply","Invitaciones":"邀请",
+    "Canal de rankup":"升级频道","Canal de consejos":"提示频道","Multiplicador XP":"经验倍率","Canal trampa":"陷阱频道","Acción Honeypot":"蜜罐操作","Ajustes CAPTCHA":"验证码设置","Canal CAPTCHA":"验证码频道","Rol CAPTCHA":"验证码身份组","Rol temporal CAPTCHA":"临时验证码身份组","Rol final CAPTCHA":"最终验证码身份组","Ajustes anti-spam":"反垃圾设置",
+    "Selecciona una función para configurarla desde este panel. Los comandos Slash siguen disponibles como alternativa.":"选择此面板中的功能进行配置。也可以使用斜杠命令。",
+    "Elegí un comando para activar o desactivar su uso en este servidor. Los cambios no afectan a los demás servidores.":"选择要在此服务器启用或停用的命令。更改不会影响其他服务器。",
+    "Configura canales, roles, nombres, embeds y tipos de solicitud desde este panel.":"在此面板配置频道、身份组、名称、嵌入消息和申请类型。",
+    "Configura el canal de anuncios y la disponibilidad del mercado nocturno.":"配置夜市公告频道及其可用状态。",
+    "1 · Elige una categoría":"1 · 选择类别","2 · Elige un comando":"2 · 选择命令","2 · Ajustes generales":"2 · 常规设置",
+    "Desactivar rankup":"停用升级","Añadir recompensa":"添加奖励","Eliminar recompensa":"删除奖励","Recuperar niveles":"恢复等级","Añadir alianza":"添加联盟","Eliminar alianza":"删除联盟","Publicar alianza":"发布联盟","Ver alianzas":"查看联盟","Crear sorteo":"创建抽奖","Finalizar sorteo":"结束抽奖",
+    "Activado":"已启用","Desactivado":"已停用","sin configurar":"未配置","Sin configurar":"未配置","ninguno":"无","Pública":"公开","Privada":"私密","Ambas":"两者",
+    "Idioma guardado":"语言已保存","Idioma seleccionado:":"已选择语言：","La preferencia quedó guardada para este servidor.":"语言偏好已保存到此服务器。",
+    "Selecciona un ajuste para editar intervalos, mensajes y avisos.":"选择设置以编辑间隔、消息和通知。","Recordatorio de Bump":"顶帖提醒","Prefijo del servidor":"服务器前缀","Editar intervalo y mensaje":"编辑间隔和消息","Editar recordatorio":"编辑提醒","Cambiar prefijo":"更改前缀"
+  },
+  ja: {
+    "General":"一般","XP y rangos":"XP・ランク","Comunidad":"コミュニティ","Seguridad y moderación":"セキュリティ・モデレーション","Seguridad":"セキュリティ","Herramientas":"ツール","Tickets":"チケット","Economía":"経済","Comandos Slash · 1":"スラッシュコマンド · 1","Comandos Slash · 2":"スラッシュコマンド · 2",
+    "Idioma del bot":"ボットの言語","Elegí el idioma del servidor":"サーバーの言語を選択","Ajustes generales":"一般設定","Canal de bienvenida":"歓迎チャンネル","Modalidad de bienvenida":"歓迎方法","Mensaje privado de bienvenida":"歓迎DM","Canal de despedida":"退出チャンネル","Canal de boosts":"ブーストチャンネル","Canal de logs":"ログチャンネル","Rol para bienvenida":"歓迎ロール","Rol para despedida":"退出ロール","Rol para boosts":"ブーストロール","Postulaciones / Apply":"応募フォーム / Apply","Invitaciones":"招待",
+    "Canal de rankup":"レベルアップチャンネル","Canal de consejos":"ヒントチャンネル","Multiplicador XP":"XP倍率","Canal trampa":"ハニーポットチャンネル","Acción Honeypot":"ハニーポットの動作","Ajustes CAPTCHA":"CAPTCHA設定","Canal CAPTCHA":"CAPTCHAチャンネル","Rol CAPTCHA":"CAPTCHAロール","Rol temporal CAPTCHA":"一時CAPTCHAロール","Rol final CAPTCHA":"最終CAPTCHAロール","Ajustes anti-spam":"スパム対策設定",
+    "Selecciona una función para configurarla desde este panel. Los comandos Slash siguen disponibles como alternativa.":"このパネルから機能を選択して設定できます。スラッシュコマンドも利用できます。",
+    "Elegí un comando para activar o desactivar su uso en este servidor. Los cambios no afectan a los demás servidores.":"このサーバーで有効・無効にするコマンドを選択してください。他のサーバーには影響しません。",
+    "Configura canales, roles, nombres, embeds y tipos de solicitud desde este panel.":"このパネルでチャンネル、ロール、名前、埋め込み、申請タイプを設定します。",
+    "Configura el canal de anuncios y la disponibilidad del mercado nocturno.":"お知らせチャンネルとナイトマーケットの利用可否を設定します。",
+    "1 · Elige una categoría":"1 · カテゴリーを選択","2 · Elige un comando":"2 · コマンドを選択","2 · Ajustes generales":"2 · 一般設定",
+    "Desactivar rankup":"レベルアップを無効化","Añadir recompensa":"報酬を追加","Eliminar recompensa":"報酬を削除","Recuperar niveles":"レベルを復元","Añadir alianza":"同盟を追加","Eliminar alianza":"同盟を削除","Publicar alianza":"同盟を公開","Ver alianzas":"同盟を表示","Crear sorteo":"抽選を作成","Finalizar sorteo":"抽選を終了",
+    "Activado":"有効","Desactivado":"無効","sin configurar":"未設定","Sin configurar":"未設定","ninguno":"なし","Pública":"公開","Privada":"非公開","Ambas":"両方",
+    "Idioma guardado":"言語を保存しました","Idioma seleccionado:":"選択した言語：","La preferencia quedó guardada para este servidor.":"このサーバーの言語設定を保存しました。",
+    "Selecciona un ajuste para editar intervalos, mensajes y avisos.":"設定を選択して間隔、メッセージ、通知を編集します。","Recordatorio de Bump":"Bumpリマインダー","Prefijo del servidor":"サーバープレフィックス","Editar intervalo y mensaje":"間隔とメッセージを編集","Editar recordatorio":"リマインダーを編集","Cambiar prefijo":"プレフィックスを変更"
+  },
+  ko: {
+    "General":"일반","XP y rangos":"XP 및 랭크","Comunidad":"커뮤니티","Seguridad y moderación":"보안 및 관리","Seguridad":"보안","Herramientas":"도구","Tickets":"티켓","Economía":"경제","Comandos Slash · 1":"슬래시 명령어 · 1","Comandos Slash · 2":"슬래시 명령어 · 2",
+    "Idioma del bot":"봇 언어","Elegí el idioma del servidor":"서버 언어 선택","Ajustes generales":"일반 설정","Canal de bienvenida":"환영 채널","Modalidad de bienvenida":"환영 방식","Mensaje privado de bienvenida":"비공개 환영 메시지","Canal de despedida":"작별 채널","Canal de boosts":"부스트 채널","Canal de logs":"로그 채널","Rol para bienvenida":"환영 역할","Rol para despedida":"작별 역할","Rol para boosts":"부스트 역할","Postulaciones / Apply":"지원서 / Apply","Invitaciones":"초대",
+    "Canal de rankup":"레벨 업 채널","Canal de consejos":"팁 채널","Multiplicador XP":"XP 배율","Canal trampa":"허니팟 채널","Acción Honeypot":"허니팟 동작","Ajustes CAPTCHA":"CAPTCHA 설정","Canal CAPTCHA":"CAPTCHA 채널","Rol CAPTCHA":"CAPTCHA 역할","Rol temporal CAPTCHA":"임시 CAPTCHA 역할","Rol final CAPTCHA":"최종 CAPTCHA 역할","Ajustes anti-spam":"스팸 방지 설정",
+    "Selecciona una función para configurarla desde este panel. Los comandos Slash siguen disponibles como alternativa.":"이 패널에서 기능을 선택해 설정하세요. 슬래시 명령어도 사용할 수 있습니다.",
+    "Elegí un comando para activar o desactivar su uso en este servidor. Los cambios no afectan a los demás servidores.":"이 서버에서 활성화하거나 비활성화할 명령어를 선택하세요. 다른 서버에는 영향을 주지 않습니다.",
+    "Configura canales, roles, nombres, embeds y tipos de solicitud desde este panel.":"이 패널에서 채널, 역할, 이름, 임베드 및 요청 유형을 설정하세요.",
+    "Configura el canal de anuncios y la disponibilidad del mercado nocturno.":"공지 채널과 야시장 사용 가능 여부를 설정하세요.",
+    "1 · Elige una categoría":"1 · 카테고리 선택","2 · Elige un comando":"2 · 명령어 선택","2 · Ajustes generales":"2 · 일반 설정",
+    "Desactivar rankup":"레벨 업 비활성화","Añadir recompensa":"보상 추가","Eliminar recompensa":"보상 삭제","Recuperar niveles":"레벨 복구","Añadir alianza":"제휴 추가","Eliminar alianza":"제휴 삭제","Publicar alianza":"제휴 게시","Ver alianzas":"제휴 보기","Crear sorteo":"추첨 만들기","Finalizar sorteo":"추첨 종료",
+    "Activado":"활성화","Desactivado":"비활성화","sin configurar":"설정되지 않음","Sin configurar":"설정되지 않음","ninguno":"없음","Pública":"공개","Privada":"비공개","Ambas":"모두",
+    "Idioma guardado":"언어 저장 완료","Idioma seleccionado:":"선택한 언어:","La preferencia quedó guardada para este servidor.":"이 서버의 언어 설정이 저장되었습니다.",
+    "Selecciona un ajuste para editar intervalos, mensajes y avisos.":"설정을 선택해 간격, 메시지 및 알림을 수정하세요.","Recordatorio de Bump":"범프 알림","Prefijo del servidor":"서버 접두사","Editar intervalo y mensaje":"간격 및 메시지 수정","Editar recordatorio":"알림 수정","Cambiar prefijo":"접두사 변경"
+  }
+};
+function dashLocale(guildId) {
+  const locale = config.guildLanguage?.[String(guildId)] || "es-AR";
+  return DASH_I18N[locale] ? locale : "es-AR";
+}
+function dashTranslate(value, guildId) {
+  if (typeof value !== "string") return value;
+  const dictionary = DASH_I18N[dashLocale(guildId)];
+  if (!dictionary) return value;
+  let result = value;
+  for (const [source, translated] of Object.entries(dictionary)) {
+    if (result === source) return translated;
+  }
+  for (const [source, translated] of Object.entries(dictionary)) {
+    if (source.length > 5 && result.includes(source)) result = result.split(source).join(translated);
+  }
+  return result;
+}
+function translateDashboardRows(rows, guildId) {
+  const visit = component => {
+    if (!component) return;
+    if (Array.isArray(component.components)) component.components.forEach(visit);
+    if (typeof component.label === "string" && typeof component.setLabel === "function") component.setLabel(dashTranslate(component.label, guildId));
+    if (typeof component.placeholder === "string" && typeof component.setPlaceholder === "function") component.setPlaceholder(dashTranslate(component.placeholder, guildId));
+    if (typeof component.description === "string" && typeof component.setDescription === "function") component.setDescription(dashTranslate(component.description, guildId));
+    if (Array.isArray(component.options)) for (const option of component.options) {
+      if (typeof option.label === "string" && typeof option.setLabel === "function") option.setLabel(dashTranslate(option.label, guildId));
+      if (typeof option.description === "string" && typeof option.setDescription === "function") option.setDescription(dashTranslate(option.description, guildId));
+    }
+  };
+  for (const row of rows || []) visit(row);
+  return rows;
+}
+function dashboardEmbed(section = "general", guildId = null) {
+  const embed = dashboardEmbedRaw(section, guildId);
+  if (dashLocale(guildId) === "es-AR") return embed;
+  const data = embed.toJSON();
+  const translated = new EmbedBuilder(embed);
+  if (data.title) translated.setTitle(dashTranslate(data.title, guildId));
+  if (data.description) translated.setDescription(dashTranslate(data.description, guildId));
+  if (data.footer?.text) translated.setFooter({ text: dashTranslate(data.footer.text, guildId) });
+  return translated;
+}
+function dashboardRows(guildId = null, category = "general", target = "welcome") {
+  return translateDashboardRows(dashboardRowsRaw(guildId, category, target), guildId);
+}
+
 export async function handleDashboardInteraction(interaction) {
 
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_autoreact_action") {
@@ -1438,7 +1575,7 @@ export async function handleDashboardInteraction(interaction) {
     if(!allowed.has(locale)){await interaction.reply({content:"Ese idioma no está disponible.",ephemeral:true});return true;}
     config.guildLanguage ||= {};config.guildLanguage[interaction.guild.id]=locale;saveConfig();
     const names={"es-AR":"Español (Argentina)","en":"English","fr":"Français","de":"Deutsch","zh-CN":"中文","ja":"日本語","ko":"한국어"};
-    await interaction.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🌐 Idioma guardado").setDescription("Idioma seleccionado: **"+names[locale]+"**.\nLa preferencia quedó guardada para este servidor. El panel de idioma ya está conectado; la traducción integral de todos los módulos se irá aplicando por secciones.")],components:dashboardRows(interaction.guild.id,"general","language")});
+    await interaction.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🌐 "+dashTranslate("Idioma guardado",interaction.guild.id)).setDescription(dashTranslate("Idioma seleccionado:",interaction.guild.id)+" **"+names[locale]+"**.\n"+dashTranslate("La preferencia quedó guardada para este servidor.",interaction.guild.id))],components:dashboardRows(interaction.guild.id,"general","language")});
     return true;
   }
   if (interaction.isChannelSelectMenu() && interaction.customId === "molly_dash_revival_channel") {
