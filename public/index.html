@@ -127,7 +127,7 @@
 .molly-profile-menu a:hover,.molly-profile-menu button:hover{background:#ffffff12}
 @media(max-width:560px){.molly-global-nav{gap:6px;padding:0 10px}.molly-global-brand{font-size:.95rem}.molly-global-links{gap:4px}.molly-global-links>a{min-width:34px;width:36px;padding:0;font-size:.76rem}.molly-profile-trigger{padding:4px 7px}.molly-profile-trigger span.name{display:none}}
 </style>
-<link rel="stylesheet" href="/seasonal.css?v=0.30.6">
+<link rel="stylesheet" href="/seasonal.css?v=0.30.7">
 </head>
 <body>
 <header>
@@ -225,7 +225,7 @@
       <div class="section-head"><div class="kicker">Desafío secreto</div><h2 id="molly-game-title">Tetris de Molly</h2><p>Encajá las piezas, completá líneas y superá tu récord.</p></div>
       <div class="block-game-card tetris-card">
         <div class="block-game-top"><span>Puntuación <strong id="block-score">0</strong></span><span>Récord <strong id="block-best">0</strong></span><span>Nivel <strong id="tetris-level">1</strong></span><button type="button" id="block-restart">Reiniciar</button><button type="button" id="tetris-pause">Pausar</button><button type="button" id="block-close">Cerrar ✕</button></div>
-        <canvas id="tetris-canvas" width="300" height="600" aria-label="Tablero de Tetris de diez columnas y veinte filas"></canvas>
+        <div class="tetris-stage"><canvas id="tetris-canvas" width="300" height="600" aria-label="Tablero de Tetris de diez columnas y veinte filas"></canvas><aside class="tetris-next"><strong>Siguiente</strong><canvas id="tetris-next" width="120" height="120" aria-label="Vista previa de la próxima pieza"></canvas><span id="tetris-queue-count">3 piezas en cola</span></aside></div>
         <p id="block-status" class="block-status" aria-live="polite">Usá las flechas o los controles para mover las piezas.</p>
         <div class="tetris-controls" aria-label="Controles táctiles de Tetris">
           <button type="button" data-tetris="left" aria-label="Mover a la izquierda">←</button><button type="button" data-tetris="rotate" aria-label="Girar pieza">↻</button><button type="button" data-tetris="right" aria-label="Mover a la derecha">→</button><button type="button" data-tetris="down" aria-label="Bajar pieza">↓</button><button type="button" data-tetris="drop" aria-label="Caída rápida">⤓</button>
@@ -359,19 +359,23 @@
      [[0,1,0],[1,1,1]],
      [[1,1,0],[0,1,1]]
    ];
-   let grid,active,score=0,best=0,level=1,lines=0,combo=0,over=false,paused=true,loop=null,lastDrop=0,dropInterval=850,rewarded=false;
+   let grid,active,queue=[],score=0,best=0,level=1,lines=0,combo=0,over=false,paused=true,loop=null,lastDrop=0,dropInterval=850,rewarded=false;
    try{best=Number(localStorage.getItem("molly_tetris_best")||0)}catch{}bestEl.textContent=best;
    const clone=shape=>shape.map(row=>row.slice());
    function randomPiece(){const index=Math.floor(Math.random()*shapes.length);return {shape:clone(shapes[index]),x:Math.floor((COLS-shapes[index][0].length)/2),y:0,color:colors[index]};}
+   function refillQueue(){while(queue.length<3)queue.push(randomPiece());}
+   function nextPiece(){refillQueue();const piece=queue.shift();refillQueue();return piece;}
+   function drawNext(){const preview=document.getElementById("tetris-next"),pctx=preview?.getContext("2d");if(!pctx)return;pctx.clearRect(0,0,preview.width,preview.height);pctx.fillStyle="#100a18";pctx.fillRect(0,0,preview.width,preview.height);const piece=queue[0];if(!piece)return;const cell=22,w=piece.shape[0].length*cell,h=piece.shape.length*cell,ox=(preview.width-w)/2,oy=(preview.height-h)/2;for(let y=0;y<piece.shape.length;y++)for(let x=0;x<piece.shape[y].length;x++)if(piece.shape[y][x]){pctx.fillStyle=piece.color;pctx.fillRect(ox+x*cell+1,oy+y*cell+1,cell-2,cell-2);pctx.strokeStyle="#ffffff88";pctx.strokeRect(ox+x*cell+2,oy+y*cell+2,cell-4,cell-4);}}
+
    function collide(piece,dx=0,dy=0,shape=piece.shape){for(let y=0;y<shape.length;y++)for(let x=0;x<shape[y].length;x++)if(shape[y][x]){const nx=piece.x+x+dx,ny=piece.y+y+dy;if(nx<0||nx>=COLS||ny>=ROWS)return true;if(ny>=0&&grid[ny][nx])return true;}return false;}
    function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#100a18";ctx.fillRect(0,0,canvas.width,canvas.height);for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){if(grid[y][x]){ctx.fillStyle=grid[y][x];ctx.fillRect(x*SIZE+1,y*SIZE+1,SIZE-2,SIZE-2);ctx.strokeStyle="#ffffff66";ctx.strokeRect(x*SIZE+2,y*SIZE+2,SIZE-4,SIZE-4);}else{ctx.strokeStyle="#ffffff0d";ctx.strokeRect(x*SIZE,y*SIZE,SIZE,SIZE);}}
-     if(active){for(let y=0;y<active.shape.length;y++)for(let x=0;x<active.shape[y].length;x++)if(active.shape[y][x]){const px=(active.x+x)*SIZE,py=(active.y+y)*SIZE;if(py>=0){ctx.fillStyle=active.color;ctx.fillRect(px+1,py+1,SIZE-2,SIZE-2);ctx.strokeStyle="#ffffff88";ctx.strokeRect(px+2,py+2,SIZE-4,SIZE-4);}}}
+     if(active){for(let y=0;y<active.shape.length;y++)for(let x=0;x<active.shape[y].length;x++)if(active.shape[y][x]){const px=(active.x+x)*SIZE,py=(active.y+y)*SIZE;if(py>=0){ctx.fillStyle=active.color;ctx.fillRect(px+1,py+1,SIZE-2,SIZE-2);ctx.strokeStyle="#ffffff88";ctx.strokeRect(px+2,py+2,SIZE-4,SIZE-4);}}}drawNext();
      if(paused&&!over){ctx.fillStyle="#100a18b8";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff5ff";ctx.textAlign="center";ctx.font="bold 24px system-ui";ctx.fillText("TETRIS",150,280);ctx.font="14px system-ui";ctx.fillText("Pulsa Jugar para comenzar",150,310);}
      if(over){ctx.fillStyle="#100a18c9";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff5ff";ctx.textAlign="center";ctx.font="bold 25px system-ui";ctx.fillText("FIN DE PARTIDA",150,285);ctx.font="15px system-ui";ctx.fillText("Puntuación: "+score,150,315);}
    }
    function updateStats(){scoreEl.textContent=score;best=Math.max(best,score);bestEl.textContent=best;levelEl.textContent=level;try{localStorage.setItem("molly_tetris_best",String(best));}catch{}if(score>=100)reward();}
    function reward(){if(rewarded)return;rewarded=true;try{localStorage.setItem("molly_secret_reward_pending","1");}catch{}status.textContent="¡Recompensa especial conseguida! Iniciá sesión o registrate para guardarla.";fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(me=>fetch("/api/preferences/claim-secret-reward",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","x-csrf-token":me.csrfToken||""},body:JSON.stringify({score})})).then(async r=>{const d=await r.json().catch(()=>({}));if(r.ok&&d.ok){try{localStorage.removeItem("molly_secret_reward_pending")}catch{}status.textContent="¡Recompensa guardada! Revisá Personalización.";}else status.textContent="¡Objetivo conseguido! La recompensa quedó pendiente para tu próxima sesión."}).catch(()=>{status.textContent="¡Objetivo conseguido! La recompensa quedó pendiente para tu próxima sesión."});}
-   function spawn(){active=randomPiece();if(collide(active)){over=true;paused=false;stop();status.textContent="Fin de la partida. Reiniciá para volver a jugar.";}}
+   function spawn(){active=nextPiece();drawNext();if(collide(active)){over=true;paused=false;stop();status.textContent="Fin de la partida. Reiniciá para volver a jugar.";}}
    function lock(){for(let y=0;y<active.shape.length;y++)for(let x=0;x<active.shape[y].length;x++)if(active.shape[y][x]){const gy=active.y+y,gx=active.x+x;if(gy<0){over=true;stop();return;}grid[gy][gx]=active.color;}
      let cleared=0;for(let y=ROWS-1;y>=0;){if(grid[y].every(Boolean)){grid.splice(y,1);grid.unshift(Array(COLS).fill(null));cleared++;}else y++;}
      if(cleared){combo++;lines+=cleared;const points=[0,100,300,500,800][Math.min(cleared,4)]*level;score+=points+(combo>1?(combo-1)*50*level:0);level=1+Math.floor(lines/10);dropInterval=Math.max(110,850-(level-1)*65);status.textContent=combo>1?"✨ ¡COMBO x"+combo+"! +"+points+" puntos":"¡"+cleared+" línea"+(cleared>1?"s":"")+" completada"+(cleared>1?"s":"")+"!";canvas.classList.remove("tetris-clear");void canvas.offsetWidth;canvas.classList.add("tetris-clear");}else{combo=0;status.textContent="Seguí encajando piezas.";}
@@ -384,7 +388,7 @@
    function stop(){if(loop)cancelAnimationFrame(loop);loop=null;}
    function start(){if(over)return;paused=false;lastDrop=performance.now();pauseButton.textContent="Pausar";status.textContent="¡A jugar!";if(!loop)loop=requestAnimationFrame(tick);draw();}
    function togglePause(){if(over)return;paused=!paused;pauseButton.textContent=paused?"Continuar":"Pausar";status.textContent=paused?"Juego pausado.":"¡A jugar!";if(paused)stop();else start();draw();}
-   function restart(){stop();grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));score=0;level=1;lines=0;combo=0;over=false;paused=true;rewarded=false;dropInterval=850;active=randomPiece();scoreEl.textContent="0";levelEl.textContent="1";pauseButton.textContent="Jugar";status.textContent="Pulsa Jugar o una tecla para comenzar.";draw();}
+   function restart(){stop();grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));score=0;level=1;lines=0;combo=0;over=false;paused=true;rewarded=false;dropInterval=850;queue=[];refillQueue();active=nextPiece();scoreEl.textContent="0";levelEl.textContent="1";pauseButton.textContent="Jugar";status.textContent="Pulsa Jugar o una tecla para comenzar.";draw();}
    function action(name){if(name==="pause"){togglePause();return;}if(paused&&!over)start();if(name==="left")move(-1);if(name==="right")move(1);if(name==="down"){if(move(0,1)){score++;updateStats();}}if(name==="rotate")rotate();if(name==="drop")hardDrop();if(name==="pause")togglePause();}
    document.addEventListener("keydown",event=>{if(section.hidden)return;const keys={ArrowLeft:"left",ArrowRight:"right",ArrowDown:"down",ArrowUp:"rotate"," ":"drop",p:"pause",P:"pause"};const name=keys[event.key];if(name){event.preventDefault();action(name);}});
    section.querySelectorAll("[data-tetris]").forEach(button=>button.addEventListener("click",()=>action(button.dataset.tetris)));
