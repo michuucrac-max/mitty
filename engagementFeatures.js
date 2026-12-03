@@ -58,7 +58,7 @@ export async function handleEngagementMemberRemove(member){
  save();
  if(cfg.enabled&&cfg.channelId){const ch=await member.guild.channels.fetch(cfg.channelId).catch(()=>null);if(ch?.isTextBased()){const inviter=record.inviterId?await member.client.users.fetch(record.inviterId).catch(()=>null):null;const text=fill(cfg.leaveMessage,member,inviter,{code:record.code},cfg.inviterStats[key]);await ch.send({content:text,allowedMentions:{users:inviter?[inviter.id]:[]}}).catch(()=>{});}}
 }
-function applicationPanel(d,guildId){return {embeds:[em("📝 "+d.title,d.description+"\n\n**"+d.questions.length+" preguntas** · Respuestas privadas por mensaje directo.\n\nPulsa el botón para iniciar el formulario. Molly te enviará las preguntas una por una.)],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_apply_start:"+guildId).setLabel(at(guildId,"start")).setStyle(ButtonStyle.Primary))]};}
+function applicationPanel(d,guildId){return {embeds:[em("📝 "+d.title,d.description+"\n\n**"+d.questions.length+" preguntas** · Respuestas privadas por mensaje directo.\n\nPulsa el botón para iniciar el formulario. Molly te enviará las preguntas una por una.")],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_apply_start:"+guildId).setLabel(at(guildId,"start")).setStyle(ButtonStyle.Primary))]};}
 async function publishApplication(i,d){
  const channel=d.application.channelId?await i.guild.channels.fetch(d.application.channelId).catch(()=>null):null;
  if(!channel?.isTextBased()){await i.reply({content:"Elegí primero un canal válido en /dashboard → Comunidad → Formularios.",ephemeral:true});return;}
