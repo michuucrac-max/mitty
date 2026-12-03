@@ -360,8 +360,6 @@ export function mountWebPortal(app, client) {
   app.post("/api/preferences/claim-secret-reward", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     if (!isDatabaseReady()) return res.status(503).json({ error: "La base de datos no está disponible." });
-    const score = Number(req.body?.score || 0);
-    if (!Number.isFinite(score) || score < 100) return res.status(400).json({ error: "La puntuación no alcanza el objetivo." });
     const key = "molly-web-preferences-" + req.mollySession.user.id;
     const preferences = await getStoredJson(key, {});
     await setStoredJson(key, { ...preferences, secretReward: true, updatedAt: Date.now() });
@@ -371,9 +369,9 @@ export function mountWebPortal(app, client) {
   app.get("/api/public-release", (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json({
-      version: "0.30.7",
-      title: "Tetris mejorado y soporte mult servidor",
-      description: "Mejoramos el Tetris con una cola de piezas y vista previa de la siguiente figura. También actualizamos los enlaces de invitación para que Molly pueda agregarse a distintos servidores sin fijar uno específico."
+      version: "0.30.8",
+      title: "Personalización renovada",
+      description: "Ahora podés elegir entre distintas organizaciones predefinidas para tu página, personalizar el fondo y las partículas, ajustar el color principal, el tema y las animaciones, y activar o desactivar los mensajes animados de Molly. Tus preferencias quedan guardadas en tu cuenta."
     });
   });
 
