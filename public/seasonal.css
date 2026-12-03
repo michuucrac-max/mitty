@@ -25,3 +25,9 @@ html[data-animation="none"] #molly-season-particles{display:none}
 @media(prefers-reduced-motion:reduce){.molly-season-particle,#molly-release-card{animation:none!important}body::before{transition:none}}
 
 html[data-animation="none"] *,html[data-animation="none"] *::before,html[data-animation="none"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+
+/* Imágenes oficiales de temporada de Molly */
+:root{--molly-season-image:none}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--molly-season-image);background-position:center;background-size:cover;background-repeat:no-repeat;opacity:.14;filter:saturate(.86);transition:opacity .4s ease}
+html[data-season="spring"] body::after,html[data-season="summer"] body::after,html[data-season="autumn"] body::after,html[data-season="winter"] body::after{opacity:.18}
+@media(prefers-reduced-motion:reduce){body::after{transition:none}}
