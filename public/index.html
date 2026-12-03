@@ -326,7 +326,7 @@
  if(path==="/servers"&&state.stage===1){state.stage=2;state.serversAt=Date.now();save(state);}
  if(path==="/"&&state.stage===2&&Date.now()-(state.serversAt||0)>=5000){state.stage=3;save(state);}
  if(path==="/info"&&state.stage===3){
-  const order=["embeds","economia","social","novedades"];let next=Number(state.info||0);
+  const order=["embeds","economia","novedades"];let next=Number(state.info||0);
   const visit=id=>{if(id===order[next]){next++;state.info=next;if(next===order.length)state.stage=4;save(state);}};
   const scan=()=>{const id=order[next],el=id&&document.getElementById(id);if(!el)return;const r=el.getBoundingClientRect();if(r.top<innerHeight*.75&&r.bottom>innerHeight*.2)visit(id);};
   addEventListener("scroll",scan,{passive:true});addEventListener("resize",scan);document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",()=>visit(a.getAttribute("href").slice(1))));scan();
