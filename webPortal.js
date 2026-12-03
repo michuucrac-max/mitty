@@ -247,8 +247,8 @@ export function mountWebPortal(app, client) {
   app.get("/auth/spotify", async (req, res) => {
     const ownerId = process.env.OWNER_ID;
     const session = await getSession(req).catch(() => null);
-    if (!ownerId || !session || String(session.user?.id) !== String(ownerId)) {
-      return res.status(403).send("Solo la cuenta propietaria de Molly puede conectar Spotify. Iniciá sesión en el dashboard con la cuenta administradora.");
+    if (!canManageSpotify(session)) {
+      return res.status(403).send("Solo la cuenta propietaria o un desarrollador verificado de Molly puede conectar Spotify. Iniciá sesión en el dashboard con tu cuenta de Discord autorizada.");
     }
     if (!isSpotifyConfigured()) {
       return res.status(503).send("Faltan las variables SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, SPOTIFY_REDIRECT_URI o WEB_SESSION_SECRET en Render.");
@@ -272,8 +272,8 @@ export function mountWebPortal(app, client) {
     res.append("Set-Cookie", "molly_spotify_state=; Path=/auth/spotify; HttpOnly; SameSite=Lax; Max-Age=0" + (secureRequest(req) ? "; Secure" : ""));
     const ownerId = process.env.OWNER_ID;
     const session = await getSession(req).catch(() => null);
-    if (!ownerId || !session || String(session.user?.id) !== String(ownerId)) {
-      return res.status(403).send("La conexión Spotify debe completarse desde la sesión de Discord propietaria de Molly.");
+    if (!canManageSpotify(session)) {
+      return res.status(403).send("La conexión Spotify debe completarse desde la sesión de Discord de la propietaria o de un desarrollador verificado de Molly.");
     }
     if (error || !code || !state || !expectedState || String(state) !== expectedState) {
       return res.redirect("/dashboard?spotify=authorization_error");
@@ -289,7 +289,7 @@ export function mountWebPortal(app, client) {
   });
 
   app.get("/api/spotify/status", requireSession, async (req, res) => {
-    if (String(req.mollySession.user?.id) !== String(process.env.OWNER_ID || "")) {
+    if (!canManageSpotify(req.mollySession)) {
       return res.status(403).json({ error: "No autorizado." });
     }
     try {
