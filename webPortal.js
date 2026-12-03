@@ -316,7 +316,12 @@ export function mountWebPortal(app, client) {
         theme: preferences.theme === "light" ? "light" : "dark",
         animation: ["seasonal", "snow", "petals", "sparkles", "none"].includes(preferences.animation) ? preferences.animation : "seasonal",
         buttonAnimation: ["none", "pulse", "bounce", "glow"].includes(preferences.buttonAnimation) ? preferences.buttonAnimation : "glow",
-        optimization: preferences.optimization === true
+        optimization: preferences.optimization === true,
+        layout: ["default","compact","wide","centered","classic"].includes(preferences.layout) ? preferences.layout : "default",
+        background: ["seasonal","special","solid"].includes(preferences.background) ? preferences.background : "seasonal",
+        particles: ["seasonal","soft","rgb","none"].includes(preferences.particles) ? preferences.particles : "seasonal",
+        ticker: preferences.ticker !== false,
+        secretReward: preferences.secretReward === true
       });
     } catch (error) {
       console.error("[MOLLY][WEB][PREFERENCES][ERROR]", { userId: req.mollySession?.user?.id || null, name: error.name, message: error.message });
@@ -336,8 +341,16 @@ export function mountWebPortal(app, client) {
     if (!["dark", "light"].includes(theme)) return res.status(400).json({ error: "El tema seleccionado no es válido." });
     if (!["seasonal", "snow", "petals", "sparkles", "none"].includes(animation)) return res.status(400).json({ error: "La animación seleccionada no es válida." });
     if (!["none", "pulse", "bounce", "glow"].includes(buttonAnimation)) return res.status(400).json({ error: "La animación de botón no es válida." });
-    await setStoredJson("molly-web-preferences-" + req.mollySession.user.id, { accent, theme, animation, buttonAnimation, optimization, updatedAt: Date.now() });
-    res.json({ ok: true, accent, theme, animation, buttonAnimation, optimization });
+    const layout = String(req.body?.layout || "default");
+    const background = String(req.body?.background || "seasonal");
+    const particles = String(req.body?.particles || "seasonal");
+    const ticker = req.body?.ticker !== false;
+    const secretReward = req.body?.secretReward === true;
+    if (!["default","compact","wide","centered","classic"].includes(layout)) return res.status(400).json({ error: "La organización seleccionada no es válida." });
+    if (!["seasonal","special","solid"].includes(background)) return res.status(400).json({ error: "El fondo seleccionado no es válido." });
+    if (!["seasonal","soft","rgb","none"].includes(particles)) return res.status(400).json({ error: "El estilo de partículas no es válido." });
+    await setStoredJson("molly-web-preferences-" + req.mollySession.user.id, { accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, secretReward, updatedAt: Date.now() });
+    res.json({ ok: true, accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, secretReward });
   });
 
   app.get("/api/auth/me", async (req, res) => {
