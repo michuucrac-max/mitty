@@ -120,6 +120,7 @@ function validHttps(value) {
 export function mountWebPortal(app, client) {
   portalClient = client;
   app.get("/dashboard", (_req, res) => res.sendFile("dashboard.html", { root: "public" }));
+  app.get("/help", (_req, res) => res.sendFile("help.html", { root: "public" }));
   app.get("/servers", (_req, res) => res.sendFile("servers.html", { root: "public" }));
   const clientId = process.env.DISCORD_CLIENT_ID;
   const clientSecret = process.env.DISCORD_CLIENT_SECRET;
@@ -179,6 +180,7 @@ export function mountWebPortal(app, client) {
   });
 
   app.get("/api/auth/me", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store, private");
     const session = await getSession(req);
     if (!session) return res.json({ authenticated: false });
     res.json({ authenticated: true, user: session.user, csrfToken: session.csrfToken });
