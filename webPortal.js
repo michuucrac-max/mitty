@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { PermissionFlagsBits, ChannelType } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
-import { updateWebCommunitySettings } from "./communityFeatures.js";
+import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings } from "./communityFeatures.js";
 
 const SESSION_KEY = "molly-web-sessions.json";
 const DIRECTORY_KEY = "molly-server-directory.json";
@@ -380,6 +380,55 @@ export function mountWebPortal(app, client) {
     res.json({ ok: true, message: "Configuración guardada." });
   });
 
+  app.get("/api/dashboard/:guildId/welcome", requireSession, async (req, res) => {
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "Molly debe estar instalada y necesitás permisos de administración." });
+    res.setHeader("Cache-Control", "no-store, private");
+    return res.json(getWebGuildEventSettings(guild.id));
+  });
+
+  app.put("/api/dashboard/:guildId/welcome", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "Molly debe estar instalada y necesitás permisos de administración." });
+    if (!isDatabaseReady()) return res.status(503).json({ error: "La base de datos no está disponible." });
+    const body = req.body || {};
+    const patch = {};
+    if (body.welcomeMode !== undefined) {
+      if (!["public", "private", "both"].includes(body.welcomeMode)) return res.status(400).json({ error: "La modalidad de bienvenida no es válida." });
+      patch.welcomeMode = body.welcomeMode;
+    }
+    if (body.welcomeChannelId !== undefined) {
+      const id = String(body.welcomeChannelId || "");
+      if (id) {
+        if (!snowflake(id)) return res.status(400).json({ error: "El ID del canal no es válido." });
+        const channel = await guild.channels.fetch(id).catch(() => null);
+        if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Elegí un canal de texto de este servidor." });
+      }
+      patch.welcomeChannelId = id;
+    }
+    if (body.welcomeRoleId !== undefined) {
+      const id = String(body.welcomeRoleId || "");
+      if (id && (!snowflake(id) || !await guild.roles.fetch(id).catch(() => null))) return res.status(400).json({ error: "El rol no pertenece a este servidor." });
+      patch.welcomeRoleId = id;
+    }
+    for (const [key, max] of [["welcomeMessage", 1800], ["welcomeDmMessage", 1800], ["welcomeEmbedTitle", 256], ["welcomeEmbedDescription", 4096], ["welcomeEmbedImage", 1000]]) {
+      if (body[key] !== undefined) patch[key] = safeText(body[key], max);
+    }
+    if (body.welcomeEmbedColor !== undefined) {
+      const color = String(body.welcomeEmbedColor).replace(/^#/, "");
+      if (!/^[0-9a-fA-F]{6}$/.test(color)) return res.status(400).json({ error: "El color del embed debe ser hexadecimal." });
+      patch.welcomeEmbedColor = color;
+    }
+    if (patch.welcomeEmbedImage && !validHttps(patch.welcomeEmbedImage)) return res.status(400).json({ error: "La imagen debe utilizar un enlace HTTPS." });
+    try {
+      const settings = await updateWebGuildEventSettings(guild.id, patch);
+      return res.json({ ok: true, settings });
+    } catch (error) {
+      console.error("[MOLLY][DASHBOARD][WELCOME][ERROR]", { guildId: guild.id, message: error.message });
+      return res.status(500).json({ error: "No se pudo guardar la configuración de bienvenida." });
+    }
+  });
   app.get("/api/servers", async (_req, res) => {
     const directory = await loadDirectory();
     const servers = Object.values(directory.servers).filter(item => item.verifiedAt && client.guilds.cache.has(item.guildId)).map(item => {
