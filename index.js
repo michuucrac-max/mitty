@@ -157,6 +157,8 @@ async function loadStatus() {
 }
 
 const statusConfig = await loadStatus();
+// Aviso breve de cambio de nombre: se mantiene en la rotación aunque status.json venga de PostgreSQL.
+statusConfig.statuses.unshift({ type: "Playing", text: "Mitty ahora es Molly ✨" });
 
 
 // =========================================================
