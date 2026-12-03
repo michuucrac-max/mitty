@@ -120,10 +120,10 @@ function dashboardEmbed(section = "general", guildId = null) {
     bump: ["Bump", `Estado: **${config.bump.enabled ? "Activado" : "Desactivado"}**\nRecordatorio: **${config.bump.reminderMinutes} minutos** después de un bump confirmado.\nBot verificado: <@${config.bump.botId}>`],
     community: ["Comunidad", (() => { const e=guildSettings("guildEvents",guildId); return "🌷 **Bienvenida:** "+(e.welcomeChannelId?"<#"+e.welcomeChannelId+">":"sin configurar")+" · Modalidad: "+({public:"Pública",private:"Privada",both:"Ambas"}[e.welcomeMode||"public"])+" · Rol: "+(e.welcomeRoleId?"<@&"+e.welcomeRoleId+">":"ninguno")+"\n**Despedida:** "+(e.goodbyeChannelId?"<#"+e.goodbyeChannelId+">":"sin configurar")+" · Rol: "+(e.goodbyeRoleId?"<@&"+e.goodbyeRoleId+">":"ninguno")+"\n**Boost:** "+(e.boostChannelId?"<#"+e.boostChannelId+">":"sin configurar")+" · Rol: "+(e.boostRoleId?"<@&"+e.boostRoleId+">":"ninguno")+"\n**Logs:** "+(e.logChannelId?"<#"+e.logChannelId+">":"sin configurar")+"\n\n**Postulaciones:** /apply setup · /apply publicar · /apply revisar\n**Invitaciones:** /invites configurar · /invites estado"; })()],
     xp: ["XP y rangos", (() => { const r=config.rankup?.[guildId], x=config.xpSettings?.[guildId], t=config.thoughts?.[guildId]; const active=x?.multiplierExpiresAt>Date.now(); return "**Canal rankup:** "+(r?.channelId?"<#"+r.channelId+">":"sin configurar")+"\n**Multiplicador:** x"+(active?(x.multiplier||1):1)+(active?" (temporal)":"")+"\n**Canal de consejos:** "+(t?.channelId?"<#"+t.channelId+">":"sin configurar"); })()],
-    security: ["Security", (() => { const v = config.verification?.[guildId], trap=config.security?.[guildId], tag=config.serverTagRoles?.[guildId]; return "El panel está limitado a miembros con el permiso **Gestionar servidor**.\n\n**Verificación CAPTCHA**\nEstado: **" + (v?.enabled ? "Activada" : "Desactivada") + "**\nCanal: " + (v?.channelId ? "<#" + v.channelId + ">" : "Sin configurar") + "\nRol: " + (v?.roleId ? "<@&" + v.roleId + ">" : "Sin configurar") + "\n\n**Seguridad**\nCanal trampa: "+(trap?.trapChannelId?"<#"+trap.trapChannelId+">":"sin configurar")+"\nAnti-spam: "+(trap?.antiSpamEnabled===false?"desactivado":"activado")+"\nRol por etiqueta: "+(tag?"<@&"+tag+">":"sin configurar")+"\n\nEl CAPTCHA y otras opciones avanzadas también pueden configurarse con /verification y /security-config. AutoMod, contadores y estado del servidor: /automod, /counter y /serverstatus."; })()],
+    security: ["Seguridad", (() => { const v = config.verification?.[guildId], trap=config.security?.[guildId], tag=config.serverTagRoles?.[guildId]; return "El panel está limitado a miembros con el permiso **Gestionar servidor**.\n\n**Verificación CAPTCHA**\nEstado: **" + (v?.enabled ? "Activada" : "Desactivada") + "**\nCanal: " + (v?.channelId ? "<#" + v.channelId + ">" : "Sin configurar") + "\nRol: " + (v?.roleId ? "<@&" + v.roleId + ">" : "Sin configurar") + "\n\n**Seguridad**\nCanal trampa: "+(trap?.trapChannelId?"<#"+trap.trapChannelId+">":"sin configurar")+"\nAnti-spam: "+(trap?.antiSpamEnabled===false?"desactivado":"activado")+"\nRol por etiqueta: "+(tag?"<@&"+tag+">":"sin configurar")+"\n\nEl CAPTCHA y otras opciones avanzadas también pueden configurarse con /verification y /security-config. AutoMod, contadores y estado del servidor: /automod, /counter y /serverstatus."; })()],
     tickets: ["Tickets", "Configura el canal del panel, la categoría donde se crearán los tickets, el canal de registros, los roles de soporte, el formato de los canales, los embeds guardados, el diseño visual de los embeds del panel y del ticket, y los tipos de solicitud."],
     economy: ["Economía", "Configura el mercado nocturno, su canal de anuncios y si puede aparecer."],
-    appearance: ["Appearance", "Tema: rosa pastel y lavanda. Los cambios de apariencia no alteran los mensajes ni los perfiles."]
+    appearance: ["Apariencia", "Tema: rosa pastel y lavanda. Los cambios de apariencia no alteran los mensajes ni los perfiles."]
   };
   const [title, description] = pages[section] || pages.general;
   return new EmbedBuilder().setTitle(`🐾 Molly • ${title}`).setDescription(description).setColor(common.color).setFooter(common.footer);
@@ -136,17 +136,17 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     security: [["verification","/verification"],["security-config","/security-config"],["automod","/automod"],["counter","/counter"],["counting","/counting"],["serverstatus","/serverstatus"],["tagrole","/tagrole"],["ban","/ban"],["unban","/unban"],["purge","/purge"],["purgeall","/purgeall"]],
     tools: [["embed","/embed"],["autoreact","/autoreact"],["automessage","/automessage"],["placeholders","/placeholders"],["dashboard","/dashboard"]],
     commands: [
-      ["profile","/profile"],["voice","/voice"],
-      ["leaderboard","/leaderboard"],["imageurl","/imageurl"],["community","/community"],["security","/security"],
-      ["bump","/bump"],["verification","/verification"],["security-config","/security-config"],["tagrole","/tagrole"],
-      ["rankup","/rankup"],["alliance","/alliance"],["interactionrole","/interactionrole"],["ban","/ban"],
-      ["unban","/unban"],["purge","/purge"],["purgeall","/purgeall"],["giveaway","/giveaway"],["embed","/embed"],["autoreact","/autoreact"],
-      ["placeholders","/placeholders"],["automod","/automod"],["counter","/counter"],["counting","/counting"],["automessage","/automessage"],["serverstatus","/serverstatus"],["economy","/economy"],["balance","/balance"],["bag","/bag"]
+      ["profile","/profile"],["voice","/voice"],["leaderboard","/leaderboard"],["imageurl","/imageurl"],["community","/community"],
+      ["security","/security"],["bump","/bump"],["verification","/verification"],["security-config","/security-config"],["tagrole","/tagrole"],
+      ["rankup","/rankup"],["alliance","/alliance"],["interactionrole","/interactionrole"],["ban","/ban"],["unban","/unban"],
+      ["purge","/purge"],["purgeall","/purgeall"],["giveaway","/giveaway"],["embed","/embed"],["autoreact","/autoreact"],
+      ["placeholders","/placeholders"],["automod","/automod"],["counter","/counter"],["counting","/counting"],["automessage","/automessage"]
     ],
     commands2: [
-      ["work","/work"],["mine","/mine"],["fish","/fish"],["gather","/gather"],["shop","/shop"],
-      ["buy","/buy"],["sell","/sell"],["crime","/crime"],["daily","/daily"],
-      ["economy-top","/economy-top"],["market","/market"],["wordgame","/wordgame"],["openbox","/openbox"],["wordgame","/wordgame"],["openbox","/openbox"]
+      ["serverstatus","/serverstatus"],["economy","/economy"],["balance","/balance"],["bag","/bag"],["work","/work"],
+      ["mine","/mine"],["fish","/fish"],["gather","/gather"],["shop","/shop"],["buy","/buy"],
+      ["sell","/sell"],["crime","/crime"],["daily","/daily"],["economy-top","/economy-top"],["market","/market"],
+      ["wordgame","/wordgame"],["openbox","/openbox"]
     ]
   };
   const categorySelect = new ActionRowBuilder().addComponents(
@@ -175,7 +175,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
   }
   if (category === "general") {
     const targetRow=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_general_target")
-      .setPlaceholder("2 · Ajustes generales").addOptions([{label:"Chat Revival",value:"revival",description:"Aviso por inactividad y rol de notificación"},{label:"Recordatorio de Bump",value:"bump",description:"Tiempo y mensaje del recordatorio"},{label:"Prefijo del servidor",value:"prefix",description:"Cambiar el prefijo de los comandos de usuario"}]));
+      .setPlaceholder("2 · Ajustes generales").addOptions([{label:"Chat Revival",value:"revival",description:"Aviso por inactividad y rol de notificación"},{label:"Recordatorio de Bump",value:"bump",description:"Tiempo y mensaje del recordatorio"},{label:"Prefijo del servidor",value:"prefix",description:"Cambiar el prefijo de los comandos de usuario"},{label:"Idioma del bot",value:"language",description:"Elegir el idioma de Molly en este servidor"}]));
     if(target==="revival"){
       const channelRow=new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_revival_channel").setPlaceholder("3 · Canal fijo para revivir el chat").setChannelTypes(ChannelType.GuildText));
       const roleRow=new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_general_role:revival").setPlaceholder("4 · Rol que recibirá el aviso"));
@@ -189,6 +189,21 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     if(target==="prefix"){
       const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_prefix_edit").setLabel("✏️ Cambiar prefijo").setStyle(ButtonStyle.Primary));
       return [categorySelect,targetRow,editRow];
+    }
+    if(target==="language"){
+      const languages=[
+        {label:"🇦🇷 Español (Argentina)",value:"es-AR",description:"Idioma principal de Molly"},
+        {label:"🇺🇸 English",value:"en",description:"English interface"},
+        {label:"🇫🇷 Français",value:"fr",description:"Interface en français"},
+        {label:"🇩🇪 Deutsch",value:"de",description:"Deutsche Oberfläche"},
+        {label:"🇨🇳 中文",value:"zh-CN",description:"简体中文界面"},
+        {label:"🇯🇵 日本語",value:"ja",description:"日本語の画面"}
+      ];
+      const current=config.guildLanguage?.[guildId]||"es-AR";
+      const languageRow=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
+        .setCustomId("molly_dash_language").setPlaceholder("🌐 Elegí el idioma del servidor")
+        .addOptions(languages.map(x=>({...x,default:x.value===current}))));
+      return [categorySelect,targetRow,languageRow];
     }
     return [categorySelect,commandSelect,targetRow,toggles];
   }
@@ -1414,6 +1429,15 @@ export async function handleDashboardInteraction(interaction) {
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_general_target") {
     const target=interaction.values[0];
     await interaction.update({embeds:[dashboardEmbed("general",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"general",target)});return true;
+  }
+  if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_language") {
+    if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitás el permiso Gestionar servidor.",ephemeral:true}); return true; }
+    const allowed=new Set(["es-AR","en","fr","de","zh-CN","ja"]),locale=interaction.values[0];
+    if(!allowed.has(locale)){await interaction.reply({content:"Ese idioma no está disponible.",ephemeral:true});return true;}
+    config.guildLanguage ||= {};config.guildLanguage[interaction.guild.id]=locale;saveConfig();
+    const names={"es-AR":"Español (Argentina)","en":"English","fr":"Français","de":"Deutsch","zh-CN":"中文","ja":"日本語"};
+    await interaction.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🌐 Idioma guardado").setDescription("Idioma seleccionado: **"+names[locale]+"**.\nLa preferencia quedó guardada para este servidor. El panel de idioma ya está conectado; la traducción integral de todos los módulos se irá aplicando por secciones.")],components:dashboardRows(interaction.guild.id,"general","language")});
+    return true;
   }
   if (interaction.isChannelSelectMenu() && interaction.customId === "molly_dash_revival_channel") {
     const channel=await interaction.guild.channels.fetch(interaction.values[0]).catch(()=>null);
