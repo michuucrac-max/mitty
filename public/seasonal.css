@@ -86,3 +86,15 @@ body.molly-game-open{overflow:hidden}
 @keyframes molly-board-combo{0%{transform:scale(1);filter:brightness(1)}35%{transform:scale(1.025);filter:brightness(1.8);box-shadow:0 0 30px #ff78d8aa}100%{transform:scale(1);filter:brightness(1)}}
 @keyframes molly-combo-text{0%{transform:scale(.85);opacity:.4;color:#fff}45%{transform:scale(1.13);opacity:1;color:#ff9ed2;text-shadow:0 0 18px #ff65d5}100%{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.block-board.combo-pop,.combo-text{animation:none!important}}
+
+
+/* Molly Tetris */
+.tetris-card{max-width:430px}
+#tetris-canvas{display:block;width:min(100%,300px);height:auto;margin:18px auto;border:2px solid #ffffff22;border-radius:12px;background:#100a18;box-shadow:0 0 28px #a76df044;touch-action:pan-y}
+.tetris-controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:390px;margin:14px auto}
+.tetris-controls button{min-height:48px;border:1px solid #ffffff26;border-radius:13px;background:linear-gradient(145deg,#ffffff18,#ffffff08);color:#fff5ff;font-size:1.3rem;font-weight:900;touch-action:manipulation}
+.tetris-controls button:active{transform:scale(.95);background:#ed9dcc33}
+#tetris-pause{border:1px solid #ffffff2b;border-radius:10px;background:#ffffff12;color:white;padding:9px 13px;font:inherit;font-weight:800}
+#tetris-canvas.tetris-clear{animation:molly-tetris-flash .38s ease}
+@keyframes molly-tetris-flash{0%,100%{filter:brightness(1)}45%{filter:brightness(1.9) saturate(1.5);box-shadow:0 0 36px #ff9ed2}}
+@media(prefers-reduced-motion:reduce){#tetris-canvas.tetris-clear{animation:none!important}}
