@@ -10,7 +10,10 @@ import {
     GatewayIntentBits,
     ActivityType,
     Events,
-    Partials
+    Partials,
+    ChannelType,
+    PermissionFlagsBits,
+    EmbedBuilder
 } from "discord.js";
 
 import express from "express";
@@ -403,6 +406,140 @@ const httpServer = app.listen(PORT, () => {
 // 🟢 BOT LISTO
 // =========================================================
 
+
+const MOLLY_INITIAL_SETUP_GUILD_ID = "1578155596480249927";
+const MOLLY_INITIAL_SETUP_KEY = "molly-one-time-guild-setup-v1";
+
+async function setupMollyInitialGuild(botClient) {
+    if (!isDatabaseReady()) {
+        console.warn("[MOLLY][GUILD-SETUP] PostgreSQL no está disponible; se pospone la configuración inicial.");
+        return;
+    }
+    let saved = await getStoredJson(MOLLY_INITIAL_SETUP_KEY, {});
+    if (saved?.completed === true && saved.guildId === MOLLY_INITIAL_SETUP_GUILD_ID) {
+        console.log("[MOLLY][GUILD-SETUP] La configuración inicial ya fue completada; no se repetirá.");
+        return;
+    }
+    const guild = await botClient.guilds.fetch(MOLLY_INITIAL_SETUP_GUILD_ID).catch(() => null);
+    if (!guild) {
+        console.warn("[MOLLY][GUILD-SETUP] Molly todavía no está en el servidor configurado. Se intentará de nuevo en el próximo inicio.");
+        return;
+    }
+    const me = await guild.members.fetchMe().catch(() => null);
+    const required = PermissionFlagsBits.ManageChannels | PermissionFlagsBits.ManageRoles | PermissionFlagsBits.ViewChannel | PermissionFlagsBits.SendMessages | PermissionFlagsBits.EmbedLinks;
+    if (!me || !me.permissions.has(required)) {
+        console.error("[MOLLY][GUILD-SETUP] Faltan permisos: Administrar canales, Administrar roles, Ver canales, Enviar mensajes e Insertar enlaces.");
+        return;
+    }
+    saved = {
+        ...saved,
+        guildId: guild.id,
+        roles: saved.roles || {},
+        categories: saved.categories || {},
+        channels: saved.channels || {},
+        messages: saved.messages || {},
+        startedAt: saved.startedAt || Date.now(),
+        completed: false
+    };
+    const persist = async () => setStoredJson(MOLLY_INITIAL_SETUP_KEY, saved);
+    try {
+        await guild.roles.fetch();
+        const roleSpecs = [
+            { key: "team", name: "Molly Team", color: "#d98bd1", hoist: true },
+            { key: "moderator", name: "Moderador", color: "#8b9cff", hoist: true },
+            { key: "member", name: "Miembro", color: "#b99aff", hoist: false },
+            { key: "updates", name: "Avisos", color: "#ff9ed2", hoist: false }
+        ];
+        for (const spec of roleSpecs) {
+            let role = saved.roles[spec.key] ? await guild.roles.fetch(saved.roles[spec.key]).catch(() => null) : null;
+            if (!role) role = guild.roles.cache.find(item => item.name === spec.name) || null;
+            if (!role) role = await guild.roles.create({ name: spec.name, color: spec.color, hoist: spec.hoist, mentionable: false, permissions: [], reason: "Configuración inicial de Molly" });
+            saved.roles[spec.key] = role.id;
+            await persist();
+        }
+
+        const categories = [
+            { key: "information", name: "♡ INFORMACIÓN" },
+            { key: "community", name: "🌸 COMUNIDAD" },
+            { key: "staff", name: "🛡️ EQUIPO" }
+        ];
+        for (const spec of categories) {
+            let category = saved.categories[spec.key] ? await guild.channels.fetch(saved.categories[spec.key]).catch(() => null) : null;
+            if (!category) category = guild.channels.cache.find(item => item.type === ChannelType.GuildCategory && item.name === spec.name) || null;
+            if (!category) {
+                const permissionOverwrites = spec.key === "staff" ? [
+                    { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
+                    { id: saved.roles.moderator, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] },
+                    { id: saved.roles.team, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] },
+                    { id: me.id, allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory] }
+                ] : [];
+                category = await guild.channels.create({ name: spec.name, type: ChannelType.GuildCategory, permissionOverwrites, reason: "Organización inicial de Molly" });
+            }
+            saved.categories[spec.key] = category.id;
+            await persist();
+        }
+
+        const channelSpecs = [
+            { key: "welcome", name: "bienvenida", category: "information", topic: "Primeros pasos y bienvenida a la comunidad." },
+            { key: "rules", name: "reglas", category: "information", topic: "Normas para mantener una comunidad agradable." },
+            { key: "announcements", name: "anuncios", category: "information", topic: "Avisos importantes de la comunidad." },
+            { key: "updates", name: "actualizaciones", category: "information", topic: "Novedades y mejoras de Molly." },
+            { key: "general", name: "chat-general", category: "community", topic: "Conversá, compartí intereses y conocé a otras personas." },
+            { key: "help", name: "ayuda", category: "community", topic: "Preguntas, dudas y ayuda entre miembros." },
+            { key: "ideas", name: "sugerencias", category: "community", topic: "Ideas y propuestas para mejorar la comunidad." },
+            { key: "fanarts", name: "fanarts", category: "community", topic: "Compartí ilustraciones y creaciones de la comunidad." },
+            { key: "staffChat", name: "chat-equipo", category: "staff", topic: "Coordinación interna del equipo." },
+            { key: "reports", name: "reportes", category: "staff", topic: "Seguimiento privado de reportes y moderación." },
+            { key: "logs", name: "registro", category: "staff", topic: "Registro interno de actividad administrativa." }
+        ];
+        for (const spec of channelSpecs) {
+            let channel = saved.channels[spec.key] ? await guild.channels.fetch(saved.channels[spec.key]).catch(() => null) : null;
+            if (!channel) channel = guild.channels.cache.find(item => item.type === ChannelType.GuildText && item.name === spec.name && item.parentId === saved.categories[spec.category]) || null;
+            if (!channel) channel = await guild.channels.create({
+                name: spec.name,
+                type: ChannelType.GuildText,
+                parent: saved.categories[spec.category],
+                topic: spec.topic,
+                reason: "Canales iniciales de Molly"
+            });
+            saved.channels[spec.key] = channel.id;
+            await persist();
+        }
+
+        const imageBanner = "https://cdn.discordapp.com/attachments/1578097808995782769/1578103824646676520/molly-image-1796319670814.webp?ex=6b12fb37&is=6b11a9b7&hm=32f2d77cf03203570241c3c299966c53cf31b37add4f808d78f1390d2c26e901&";
+        const imageCard = "https://cdn.discordapp.com/attachments/1578097808995782769/1578103654827696301/molly-image-1796319630563.webp?ex=6b12fb0f&is=6b11a98f&hm=350ab220ad444e0cb7712065a47932a4eeffc5286842e63bb843d715382b88be&";
+        const messages = [
+            { key: "welcome", channel: "welcome", title: "♡ ¡Bienvenidos!", description: "Este es un espacio para conversar, conocer gente, compartir intereses y pasar buenos momentos. Leé las reglas y presentate cuando quieras.", image: imageBanner },
+            { key: "rules", channel: "rules", title: "📜 Reglas de la comunidad", description: "• Tratá a todas las personas con respeto.\n• Evitá el spam y las menciones innecesarias.\n• Publicá cada contenido en su canal correspondiente.\n• No compartas información privada de otras personas.\n• Seguí las indicaciones del equipo de moderación." },
+            { key: "announcements", channel: "announcements", title: "🌸 Anuncios de la comunidad", description: "Este canal reúne avisos importantes, actividades y novedades de la comunidad.", image: imageCard },
+            { key: "updates", channel: "updates", title: "✨ Actualizaciones de Molly", description: "Encontrá novedades, cambios y mejoras de Molly en la web oficial: https://mitty-stoz.onrender.com/info#novedades", image: imageBanner },
+            { key: "general", channel: "general", title: "💬 ¡El chat está abierto!", description: "Compartí tus intereses, hablá de tus proyectos y conocé a las demás personas de la comunidad." },
+            { key: "help", channel: "help", title: "🛟 ¿Necesitás ayuda?", description: "Contá qué estabas intentando hacer, qué esperabas que ocurriera y qué pasó. Así será más fácil ayudarte." },
+            { key: "ideas", channel: "ideas", title: "💡 Sugerencias", description: "¿Tenés una idea para mejorar la comunidad? Compartila acá." },
+            { key: "fanarts", channel: "fanarts", title: "🎨 Galería de la comunidad", description: "Compartí tus dibujos, diseños y creaciones. ¡Dale espacio al arte de la comunidad!" }
+        ];
+        for (const spec of messages) {
+            if (saved.messages[spec.key]) continue;
+            const channel = await guild.channels.fetch(saved.channels[spec.channel]).catch(() => null);
+            if (!channel?.isTextBased()) continue;
+            const embed = new EmbedBuilder().setColor(0xff9ed2).setTitle(spec.title).setDescription(spec.description).setFooter({ text: "Molly · Un mundo mejor para tu comunidad" }).setTimestamp();
+            if (spec.image) embed.setImage(spec.image);
+            const sent = await channel.send({ embeds: [embed] });
+            saved.messages[spec.key] = sent.id;
+            await persist();
+        }
+
+        saved.completed = true;
+        saved.completedAt = Date.now();
+        await persist();
+        console.log("[MOLLY][GUILD-SETUP] Configuración inicial completada y guardada.", { guildId: guild.id, channels: Object.keys(saved.channels).length, roles: Object.keys(saved.roles).length });
+    } catch (error) {
+        saved.lastError = String(error?.message || error).slice(0, 500);
+        await persist().catch(() => {});
+        console.error("[MOLLY][GUILD-SETUP] La configuración no se completó; se conservaron los avances para continuar sin duplicar recursos.", error);
+    }
+}
+
 client.once(
     Events.ClientReady,
     async readyClient => {
@@ -413,6 +550,7 @@ client.once(
 
         // Initialize persistent PostgreSQL storage before starting feature services.
         await initializeDatabase();
+        await setupMollyInitialGuild(readyClient);
         // Retire any old encrypted Spotify credentials left by the removed integration.
         await setStoredJson("molly-spotify-connection", null).catch(error => console.warn("[MOLLY] No se pudo limpiar la antigua conexión Spotify:", error.message));
 
