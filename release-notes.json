@@ -35,5 +35,10 @@
   "0.23.0": {
     "title": "Web estacional, novedades y personalización desde el perfil",
     "description": "• La web anuncia cada nueva versión con una ventana de novedades que se muestra una sola vez por actualización.\\n• Molly Servers mejora la experiencia para descubrir comunidades y entrar mediante invitaciones publicadas.\\n• El estado público muestra la latencia de Discord y la cantidad de servidores conectados.\\n• La personalización de la página se trasladó al perfil e incluye tema, color, animaciones y modo de optimización.\\n• Se añadieron efectos estacionales y partículas configurables.\\n• Se retiró la integración de Spotify."
+  },
+  "0.24.0": {
+    "title": "Almacenamiento de imágenes en Discord y renovación estacional",
+    "summary": "Las imágenes de /imageurl ahora se alojan en un canal de Discord y la web incorpora fondos estacionales configurables.",
+    "description": "• /imageurl deja de subir archivos al repositorio de GitHub y utiliza un canal de almacenamiento de Discord.\n• Se mantiene la sincronización de perfiles con GitHub como función independiente.\n• La web incorpora imágenes de primavera, verano, otoño e invierno mediante enlaces CDN de Discord.\n• Se actualiza la información pública, la ayuda y la documentación del proyecto."
   }
 }
