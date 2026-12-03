@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#211333">
+<title>Molly · Cuestionario</title>
+<link rel="stylesheet" href="/seasonal.css?v=0.28.0">
+<style>
+:root{color-scheme:dark;--bg:#140d20;--panel:#21152f;--ink:#fff5ff;--muted:#c7b4d2;--line:#ffffff20;--accent:#ff9ed2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;min-height:100vh}
+a{color:var(--accent);text-decoration:none}.wrap{width:min(760px,calc(100% - 26px));margin:32px auto 70px}
+header{padding:18px 0;border-bottom:1px solid var(--line);background:#170f22d9}.top{width:min(760px,calc(100% - 26px));margin:auto;display:flex;justify-content:space-between;align-items:center}.brand{font-weight:950;font-size:1.15rem;color:var(--accent)}
+.panel,.question{border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:0 18px 50px #0003}
+.panel{padding:clamp(20px,5vw,34px)}.eyebrow{font-size:.75rem;letter-spacing:.15em;font-weight:850;color:var(--accent)}h1{font-size:clamp(1.8rem,5vw,2.5rem);margin:10px 0}.muted{color:var(--muted);line-height:1.65}
+.question{padding:20px;margin:14px 0}.question label{display:block;font-weight:800;margin-bottom:12px;line-height:1.5}.question textarea{width:100%;min-height:110px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:13px;background:#160e21;color:var(--ink);font:inherit;line-height:1.5}.question textarea:focus{outline:2px solid var(--accent);outline-offset:2px}
+.field{margin:18px 0}.field label{display:block;font-weight:750;margin-bottom:8px}.field input{width:100%;border:1px solid var(--line);border-radius:12px;padding:13px;background:#160e21;color:var(--ink);font:inherit}
+.btn{border:0;border-radius:13px;padding:13px 20px;background:linear-gradient(110deg,#d96db4,#9473ec);color:white;font:inherit;font-weight:850;cursor:pointer}.btn:disabled{opacity:.5;cursor:wait}
+.message{min-height:24px;margin-top:14px;color:var(--accent)}.progress{height:7px;background:#ffffff14;border-radius:99px;overflow:hidden;margin:18px 0}.progress span{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+.success{text-align:center;padding:38px 16px}.success strong{font-size:1.35rem}.hidden{display:none!important}.trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+</style>
+<script defer src="/site-effects.js"></script>
+</head>
+<body>
+<header><div class="top"><a class="brand" href="/">♡ Molly</a><a href="/">Página principal ↗</a></div></header>
+<main class="wrap">
+<section class="panel" id="loading"><p class="muted">Cargando cuestionario…</p></section>
+<section class="panel hidden" id="form-panel">
+<div class="eyebrow">FORMULARIO DE LA COMUNIDAD</div><h1 id="form-title">Cuestionario</h1><p class="muted" id="form-description"></p>
+<div class="progress"><span id="progress-fill"></span></div>
+<form id="public-form">
+<div class="field"><label for="respondent-name">Tu nombre (opcional)</label><input id="respondent-name" maxlength="64" autocomplete="name" placeholder="Cómo te llamás"></div>
+<div id="questions"></div>
+<div class="trap" aria-hidden="true"><label for="website">No completar</label><input id="website" tabindex="-1" autocomplete="off"></div>
+<button class="btn" id="submit" type="submit">Enviar respuestas</button>
+<div class="message" id="form-message" role="status"></div>
+</form>
+<p class="muted" style="font-size:.82rem;margin-top:24px">Tus respuestas se envían al equipo del servidor para su revisión. No compartas información sensible.</p>
+</section>
+<section class="panel hidden success" id="success"><div class="eyebrow">MOLLY · FORMULARIOS</div><strong>¡Respuesta enviada!</strong><p class="muted">Gracias por completar el cuestionario. El equipo del servidor podrá revisar tu respuesta.</p><a href="/">Volver a Molly</a></section>
+</main>
+<script>
+const guildId=location.pathname.split("/").filter(Boolean).pop();
+const $=id=>document.getElementById(id);
+let formData=null;
+function respondentToken(){try{let id=localStorage.getItem("molly_form_respondent");if(!id){id=(crypto.randomUUID?crypto.randomUUID():("r"+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)));localStorage.setItem("molly_form_respondent",id);}return id;}catch{return "r"+Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);}}
+function showError(text){$("loading").classList.remove("hidden");$("loading").textContent=text;}
+async function init(){
+ try{
+  const r=await fetch("/api/public-forms/"+encodeURIComponent(guildId),{cache:"no-store"});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"Este cuestionario no está disponible.");
+  formData=d.form;$("form-title").textContent=formData.title;$("form-description").textContent=formData.description||"Completá las preguntas y enviá tus respuestas.";
+  const host=$("questions");host.replaceChildren();
+  formData.questions.forEach((question,index)=>{
+   const card=document.createElement("section");card.className="question";
+   const label=document.createElement("label");label.htmlFor="answer-"+index;label.textContent=(index+1)+". "+question;
+   const area=document.createElement("textarea");area.id="answer-"+index;area.maxLength=4000;area.required=true;area.placeholder="Escribí tu respuesta…";
+   area.addEventListener("input",updateProgress);card.append(label,area);host.append(card);
+  });
+  $("loading").classList.add("hidden");$("form-panel").classList.remove("hidden");updateProgress();
+ }catch(e){showError(e.message);}
+}
+function updateProgress(){if(!formData)return;const filled=formData.questions.filter((_,i)=>$("answer-"+i)?.value.trim()).length;$("progress-fill").style.width=(filled/formData.questions.length*100)+"%";}
+$("public-form").addEventListener("submit",async event=>{
+ event.preventDefault();if($("website").value)return;
+ const answers=formData.questions.map((_,i)=>$("answer-"+i).value.trim());
+ if(answers.some(x=>!x)){ $("form-message").textContent="Completá todas las preguntas antes de enviar.";return; }
+ $("submit").disabled=true;$("form-message").textContent="Enviando respuestas…";
+ try{
+  const r=await fetch("/api/public-forms/"+encodeURIComponent(guildId)+"/responses",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({respondentId:respondentToken(),name:$("respondent-name").value,answers})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudo enviar el formulario.");
+  $("form-panel").classList.add("hidden");$("success").classList.remove("hidden");
+ }catch(e){$("form-message").textContent=e.message;$("submit").disabled=false;}
+});
+init();
+</script>
+<script src="/seasonal.js?v=0.28.0" defer></script>
+</body></html>
