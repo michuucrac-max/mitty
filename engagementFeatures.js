@@ -116,7 +116,7 @@ async function showReview(i,app,guildId=i.guild?.id){
   new ButtonBuilder().setCustomId("molly_apply_decide:"+target.id+":rejected").setLabel("❌ Rechazar").setStyle(ButtonStyle.Danger),
   new ButtonBuilder().setCustomId("molly_apply_next").setLabel("➡️ Siguiente").setStyle(ButtonStyle.Secondary)
  );
- await i.reply({embeds:[em("📨 Postulación de "+target.username,desc+"\n\nEstado: pendiente · Enviada <t:"+Math.floor(target.createdAt/1000)+":R>")],components:[row],ephemeral:true});
+ await i.reply({embeds:[em("📨 Postulación de "+(target.username||target.respondentName||"Participante web"),desc+"\n\nOrigen: "+(target.source==="web"?"Página web":"Discord")+"\nEstado: pendiente · Enviada <t:"+Math.floor(target.createdAt/1000)+":R>")],components:[row],ephemeral:true});
 }
 async function openApplicationEditor(i){
  const app=guildData(i.guild.id).application;
@@ -237,7 +237,7 @@ export async function handleEngagementInteraction(i){
   const [,id,status]=i.customId.split(":"),app=guildData(i.guild.id).application,target=app.submissions.find(x=>x.id===id);
   if(!target){await i.reply({content:"No encontré esa postulación.",ephemeral:true});return true;}
   target.status=status;target.reviewedBy=i.user.id;target.reviewedAt=Date.now();save();
-  await i.update({content:"✅ Postulación de <@"+target.userId+"> marcada como "+(status==="accepted"?"aceptada":"rechazada")+".",embeds:[],components:[]});return true;
+  await i.update({content:"✅ Postulación de "+(target.userId?"<@"+target.userId+">":(target.respondentName||"participante web"))+" marcada como "+(status==="accepted"?"aceptada":"rechazada")+".",embeds:[],components:[]});return true;
  }
  if(i.isButton()&&i.customId==="molly_apply_next"){
   if(!i.guild||!admin(i)){await i.reply({content:"No tenés permiso para revisar.",ephemeral:true});return true;}
@@ -246,7 +246,7 @@ export async function handleEngagementInteraction(i){
   const currentId=i.message?.components?.[0]?.components?.[0]?.customId?.split(":")[1];
   const next=pending.find(x=>x.id!==currentId)||pending[0],questions=next.questions||app.questions,desc=next.answers.map((a,n)=>"**"+(n+1)+". "+(questions[n]||"Pregunta "+(n+1))+"**\n"+a).join("\n\n").slice(0,3800);
   const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_apply_decide:"+next.id+":accepted").setLabel("✅ Aceptar").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("molly_apply_decide:"+next.id+":rejected").setLabel("❌ Rechazar").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("molly_apply_next").setLabel("➡️ Siguiente").setStyle(ButtonStyle.Secondary));
-  await i.update({embeds:[em("📨 Postulación de "+next.username,desc)],components:[row]});return true;
+  await i.update({embeds:[em("📨 Postulación de "+(next.username||next.respondentName||"Participante web"),desc+"\n\nOrigen: "+(next.source==="web"?"Página web":"Discord"))],components:[row]});return true;
  }
  return false;
 }
