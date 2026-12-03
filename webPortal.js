@@ -366,15 +366,6 @@ export function mountWebPortal(app, client) {
     res.json({ ok: true, secretReward: true });
   });
 
-  app.get("/api/public-release", (_req, res) => {
-    res.setHeader("Cache-Control", "no-store");
-    res.json({
-      version: "0.30.8",
-      title: "Personalización renovada",
-      description: "Ahora podés elegir entre distintas organizaciones predefinidas para tu página, personalizar el fondo y las partículas, ajustar el color principal, el tema y las animaciones, y activar o desactivar los mensajes animados de Molly. Tus preferencias quedan guardadas en tu cuenta."
-    });
-  });
-
   app.get("/api/auth/me", async (req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     res.setHeader("Pragma", "no-cache");
