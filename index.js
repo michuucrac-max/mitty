@@ -278,15 +278,44 @@ app.use(express.static(path.join(__dirname, "public"), { etag: true, maxAge: "1h
 mountWebPortal(app, client);
 
 // Public status exposes only service availability, never secrets or internal diagnostics.
+const PUBLIC_COMMANDS = [
+    { name: "/help", description: "Abre la guía interactiva y explica las funciones de Molly." },
+    { name: "/dashboard", description: "Abre el panel privado para administrar y personalizar el servidor." },
+    { name: "/ping", description: "Muestra la latencia de Molly y su conexión con Discord." },
+    { name: "/invite", description: "Genera un enlace para invitar a Molly a un servidor." },
+    { name: "/profile", description: "Consulta el perfil, actividad e información pública de una persona." },
+    { name: "/profile-customize", description: "Personaliza tu biografía, estado, avatar y banner del perfil." },
+    { name: "/leaderboard", description: "Muestra la clasificación de experiencia del servidor." },
+    { name: "/embed create", description: "Abre el editor visual para crear, previsualizar y publicar embeds." },
+    { name: "/tickets", description: "Configura y publica el sistema de tickets con botones." },
+    { name: "/verification setup", description: "Configura el sistema de verificación para nuevos miembros." },
+    { name: "/security", description: "Consulta el estado de seguridad y los permisos del servidor." },
+    { name: "/serverstatus", description: "Muestra estadísticas generales del servidor." },
+    { name: "/bump", description: "Destaca el servidor en Molly Servers cuando esté disponible." },
+    { name: "/imageurl", description: "Guarda una imagen adjunta en el canal privado y devuelve su enlace." }
+];
+
 app.get("/api/public-status", (_req, res) => {
-    const online = client.isReady() && isDatabaseReady();
-    const latencyMs = client.isReady() && Number.isFinite(client.ws.ping) ? Math.max(0, Math.round(client.ws.ping)) : null;
+    const ready = client.isReady();
+    const online = ready && isDatabaseReady();
+    const latencyMs = ready && Number.isFinite(client.ws.ping) ? Math.max(0, Math.round(client.ws.ping)) : null;
+    const memberCount = ready
+        ? client.guilds.cache.reduce((sum, guild) => sum + (Number(guild.memberCount) || 0), 0)
+        : 0;
+    const featuredCommand = PUBLIC_COMMANDS[Math.floor(Math.random() * PUBLIC_COMMANDS.length)];
+    res.set("Cache-Control", "no-store, public");
     res.status(online ? 200 : 503).json({
         name: "Molly",
         status: online ? "online" : "starting",
         latencyMs,
-        guildCount: client.guilds.cache.size,
-        uptimeSeconds: Math.floor(process.uptime())
+        guildCount: ready ? client.guilds.cache.size : 0,
+        memberCount,
+        memberCountIsEstimate: true,
+        uptimeSeconds: Math.floor(process.uptime()),
+        avatarUrl: ready ? client.user.displayAvatarURL({ extension: "png", size: 256 }) : null,
+        commandCount: PUBLIC_COMMANDS.length,
+        commands: PUBLIC_COMMANDS,
+        featuredCommand
     });
 });
 
