@@ -6,6 +6,7 @@ import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings } from "./communityFeatures.js";
 import { getSavedEmbeds, saveEmbedTemplate } from "./embedStorage.js";
 import { getTicketDashboardSettings, updateTicketDashboardSettings, publishTicketDashboardPanel } from "./ticketFeatures.js";
+import { getWebApplicationForm, submitWebApplication } from "./engagementFeatures.js";
 
 const SESSION_KEY = "molly-web-sessions.json";
 const DIRECTORY_KEY = "molly-server-directory.json";
@@ -20,6 +21,7 @@ let fanartsCache = null;
 let sessionWrite = Promise.resolve();
 let directoryWrite = Promise.resolve();
 let portalClient = null;
+const publicFormRate = new Map();
 
 const snowflake = value => typeof value === "string" && /^\d{17,20}$/.test(value);
 const safeText = (value, max) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
@@ -187,6 +189,31 @@ function validHttps(value) {
 
 export function mountWebPortal(app, client) {
   portalClient = client;
+  app.get("/apply/:guildId", (req, res) => {
+    if (!snowflake(String(req.params.guildId))) return res.status(404).send("Cuestionario no encontrado.");
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.sendFile("apply.html", { root: "public" });
+  });
+  app.get("/api/public-forms/:guildId", (req, res) => {
+    const form = getWebApplicationForm(String(req.params.guildId));
+    if (!form) return res.status(404).json({ error: "Este cuestionario no está disponible." });
+    res.setHeader("Cache-Control", "no-store, private");
+    return res.json({ form });
+  });
+  app.post("/api/public-forms/:guildId/responses", async (req, res) => {
+    const key = String(req.ip || req.socket?.remoteAddress || "unknown");
+    const now = Date.now();
+    const recent = (publicFormRate.get(key) || []).filter(time => now - time < 15 * 60 * 1000);
+    if (recent.length >= 10) return res.status(429).json({ error: "Se alcanzó el límite temporal de respuestas. Intentá más tarde." });
+    recent.push(now); publicFormRate.set(key, recent);
+    const result = submitWebApplication(String(req.params.guildId), String(req.body?.respondentId || ""), String(req.body?.name || ""), req.body?.answers);
+    if (!result.ok) return res.status(result.status || 400).json({ error: result.error });
+    const stored = await getStoredJson("community-engagement.json", {});
+    const appData = stored?.guilds?.[String(req.params.guildId)]?.application;
+    const channel = appData?.channelId ? await client.channels.fetch(appData.channelId).catch(() => null) : null;
+    if (channel?.isTextBased()) await channel.send({ content: "📝 Se recibió una nueva respuesta web para **" + safeText(appData.title || "Cuestionario", 120) + "**. El equipo puede revisarla con /apply revisar." }).catch(() => {});
+    return res.status(201).json({ ok: true, message: "¡Respuesta enviada correctamente!" });
+  });
   app.get("/dashboard", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     res.setHeader("Pragma", "no-cache");
