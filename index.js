@@ -50,7 +50,8 @@ import {
     handleGuildMemberRemove,
     handleGuildMemberUpdate,
     sendRankupMessage,
-    handleInteractionRoleReaction,\n    handleAutoModerationAction
+    handleInteractionRoleReaction,
+    handleAutoModerationAction
 } from "./communityFeatures.js";
 import { handleTicketsInteraction } from "./ticketFeatures.js";
 import { handleEngagementDashboardInteraction } from "./engagementFeatures.js";
@@ -235,7 +236,9 @@ const client = new Client({
         GatewayIntentBits.GuildInvites,
 
         GatewayIntentBits.GuildVoiceStates,
-        GatewayIntentBits.GuildModeration,\n        // Discord-native AutoMod execution events.\n        GatewayIntentBits.AutoModerationExecution,
+        GatewayIntentBits.GuildModeration,
+        // Discord-native AutoMod execution events.
+        GatewayIntentBits.AutoModerationExecution,
 
         GatewayIntentBits.MessageContent,
 
@@ -481,7 +484,12 @@ client.on(Events.GuildMemberRemove, async member => {
 client.on(Events.GuildBanAdd, async ban => {
     try { await handleServerToolsBanChange(ban.guild); } catch (error) { console.error("[MOLLY] Error actualizando contador de baneos:", error); }
 });
-client.on(Events.AutoModerationActionExecution, async execution => {\n    try { await handleAutoModerationAction(execution); }\n    catch (error) { console.error("[MOLLY] Error registrando una acción de AutoMod:", error); }\n});\n\nclient.on(Events.GuildBanRemove, async ban => {
+client.on(Events.AutoModerationActionExecution, async execution => {
+    try { await handleAutoModerationAction(execution); }
+    catch (error) { console.error("[MOLLY] Error registrando una acción de AutoMod:", error); }
+});
+
+client.on(Events.GuildBanRemove, async ban => {
     try { await handleServerToolsBanChange(ban.guild); } catch (error) { console.error("[MOLLY] Error actualizando contador de baneos:", error); }
 });
 client.on(Events.GuildMemberUpdate, async (oldMember, newMember) => {
