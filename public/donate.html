@@ -1,48 +1,83 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#211333"><title>Apoyá a Molly</title><style>
-:root{color-scheme:dark;--bg:#140d20;--panel:#21152f;--line:#ffffff20;--ink:#fff5ff;--muted:#c4b0ce;--pink:#ff9ed2}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,#a45bbd38,transparent 45%),var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr auto}a{color:inherit;text-decoration:none}.wrap{width:min(850px,calc(100% - 32px));margin:auto}header,footer{border-bottom:1px solid var(--line);padding:20px 0}footer{border:0;border-top:1px solid var(--line);color:var(--muted)}nav{display:flex;justify-content:space-between;align-items:center}.brand{color:var(--pink);font-weight:900}.btn{display:inline-block;background:linear-gradient(110deg,#d96db4,#9473ec);padding:11px 16px;border-radius:12px;font-weight:800}main{display:grid;place-items:center;padding:50px 0}.card{width:100%;padding:clamp(24px,6vw,48px);border:1px solid var(--line);border-radius:24px;background:#ffffff09;text-align:center}.heart{font-size:3rem}.kicker{color:var(--pink);font-weight:800;letter-spacing:.15em}.card h1{font-size:clamp(2.3rem,7vw,4rem);letter-spacing:-.06em;margin:10px 0}.card p{color:var(--muted);line-height:1.8;max-width:650px;margin:14px auto}.note{margin-top:26px;padding:16px;border:1px solid #ff9ed244;background:#ff9ed20b;border-radius:14px;text-align:left}.note strong{color:#ffc4e4}.actions{margin-top:25px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.secondary{border:1px solid var(--line);background:#ffffff0c}
-</style><style id="molly-cookie-style">
-#molly-cookie-backdrop{position:fixed;inset:0;z-index:9998;background:#08040bb8;display:grid;place-items:center;padding:18px;backdrop-filter:blur(4px)}
-#molly-cookie-backdrop[hidden]{display:none!important}
-#molly-cookie-card{width:min(520px,100%);padding:20px;border:1px solid #ffffff30;border-radius:18px;background:#21152f;color:#fff5ff;box-shadow:0 22px 70px #0009;font:inherit;animation:molly-cookie-in .25s ease both}
-#molly-cookie-card h2{font-size:1.15rem;margin:0 0 8px}
-#molly-cookie-card p{margin:0;color:#d3c3dd;font-size:.9rem;line-height:1.6}
-#molly-cookie-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:16px}
-#molly-cookie-actions button{border:1px solid #ffffff30;border-radius:11px;padding:10px 14px;background:#ffffff12;color:#fff5ff;font:inherit;font-weight:750;cursor:pointer}
-#molly-cookie-actions button.primary{background:linear-gradient(110deg,#ff9ed2,#9473ec);border:0}
-@keyframes molly-cookie-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){#molly-cookie-card{animation:none}}
-</style><style id="molly-global-nav-style">
-.molly-global-nav{height:70px;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1120px;margin:auto;padding:0 16px}
-.molly-global-brand{font-weight:950;color:#ff9ed2;white-space:nowrap;font-size:1.12rem}
-.molly-global-links{display:flex;align-items:center;gap:8px}
-.molly-global-links>a{display:grid;place-items:center;min-width:42px;height:42px;padding:0 12px;border:1px solid #ffffff20;border-radius:13px;background:#ffffff0b;color:inherit;font-weight:750;font-size:.88rem}
-.molly-global-links>a:hover,.molly-profile-trigger:hover{background:#ed9dcc22}
-.molly-profile{position:relative}
-.molly-profile-trigger{display:flex;align-items:center;gap:8px;height:42px;padding:5px 10px;border:1px solid #ffffff25;border-radius:14px;background:#ffffff0b;color:inherit;font:inherit;cursor:pointer}
-.molly-profile-trigger img{width:29px;height:29px;border-radius:50%;object-fit:cover}
-.molly-profile-menu{position:absolute;right:0;top:calc(100% + 9px);z-index:1001;min-width:190px;padding:7px;border:1px solid #ffffff25;border-radius:14px;background:#21152f;box-shadow:0 16px 38px #0008}
-.molly-profile-menu[hidden]{display:none!important}
-.molly-profile-menu a,.molly-profile-menu button{display:block;width:100%;padding:10px 11px;border:0;border-radius:9px;background:transparent;color:#fff5ff;text-align:left;text-decoration:none;font:inherit;cursor:pointer}
-.molly-profile-menu a:hover,.molly-profile-menu button:hover{background:#ffffff12}
-@media(max-width:560px){.molly-global-nav{gap:6px;padding:0 10px}.molly-global-brand{font-size:.95rem}.molly-global-links{gap:4px}.molly-global-links>a{min-width:34px;width:36px;padding:0;font-size:.76rem}.molly-profile-trigger{padding:4px 7px}.molly-profile-trigger span.name{display:none}}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#211333">
+<title>Donaciones · Molly</title>
+<meta name="description" content="Apoyá voluntariamente el desarrollo y mantenimiento de Molly. Sin ventajas ni funciones exclusivas.">
+<style>
+:root{color-scheme:dark;--bg:#140d20;--panel:#21152f;--ink:#fff5ff;--muted:#cbb9d5;--line:#ffffff20;--pink:#ff9ed2;--purple:#a77af1}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#a45bbd42,transparent 48%),var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow-x:hidden}
+a{color:inherit;text-decoration:none}.wrap{width:min(1060px,calc(100% - 34px));margin:auto}
+header{position:sticky;top:0;z-index:10;background:#170f22d9;backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+nav{height:68px;display:flex;align-items:center;justify-content:space-between}.brand{font-weight:950;color:var(--pink);font-size:1.12rem}.navlinks{display:flex;gap:9px}.navlinks a{padding:9px 13px;border:1px solid var(--line);border-radius:12px;background:#ffffff08;font-weight:700;font-size:.9rem}
+.hero{padding:clamp(65px,11vw,120px) 0 65px;text-align:center;position:relative}.eyebrow{color:var(--pink);font-weight:850;letter-spacing:.17em;font-size:.78rem}.hero h1{font-size:clamp(2.6rem,8vw,5.4rem);letter-spacing:-.07em;line-height:.99;margin:20px 0}.gradient{background:linear-gradient(100deg,#ffb6dc,#b99aff);background-clip:text;-webkit-background-clip:text;color:transparent}.lead{max-width:690px;margin:0 auto;color:var(--muted);font-size:clamp(1rem,2vw,1.18rem);line-height:1.85}
+.section{padding:46px 0 72px}.section-head{text-align:center;margin:0 auto 28px;max-width:700px}.section-head h2{font-size:clamp(1.8rem,5vw,2.8rem);letter-spacing:-.05em;margin:9px 0}.section-head p{color:var(--muted);line-height:1.75;margin:0}
+.panel{border:1px solid var(--line);background:linear-gradient(145deg,#ffffff0d,#ffffff05);border-radius:25px;padding:clamp(22px,5vw,42px);box-shadow:0 25px 90px #0002}
+.donate-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:stretch}.amounts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0}.amount{padding:15px 8px;border:1px solid #ffffff26;border-radius:14px;background:#ffffff08;color:var(--ink);font:inherit;font-weight:850;cursor:pointer;transition:transform .2s,border-color .2s,background .2s,box-shadow .2s}.amount:hover{transform:translateY(-3px);border-color:#ff9ed2a8;box-shadow:0 9px 25px #d96db426}.amount[aria-pressed=true]{background:linear-gradient(120deg,#d96db455,#9473ec55);border-color:var(--pink);box-shadow:0 0 0 2px #ff9ed225}
+label{display:block;font-weight:750;margin:18px 0 8px}.custom{width:100%;padding:15px;border-radius:13px;border:1px solid #ffffff30;background:#100a19;color:var(--ink);font:inherit;font-size:1.05rem;outline:none}.custom:focus{border-color:var(--pink);box-shadow:0 0 0 3px #ff9ed222}.hint{color:var(--muted);font-size:.86rem;line-height:1.6}.primary{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:20px;padding:16px;border:0;border-radius:15px;background:linear-gradient(105deg,#d96db4,#9473ec);color:white;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 12px 32px #a45bbd35;transition:transform .22s,filter .22s,box-shadow .22s}.primary:hover{transform:translateY(-3px) scale(1.01);filter:brightness(1.1);box-shadow:0 17px 38px #a45bbd55}.primary:active{transform:scale(.98)}
+.promise{display:flex;gap:13px;padding:17px 0;border-bottom:1px solid var(--line)}.promise:last-child{border:0}.promise-icon{font-size:1.4rem}.promise strong{display:block}.promise span{color:var(--muted);font-size:.9rem;line-height:1.6}
+.donor-wall{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.donor-empty{grid-column:1/-1;text-align:center;padding:34px 18px;border:1px dashed #ffffff35;border-radius:18px;background:#ffffff05}.donor-empty .heart{font-size:2rem}.donor-empty p{color:var(--muted);line-height:1.7;max-width:600px;margin:10px auto 0}
+.notice{margin-top:18px;padding:15px 17px;border-radius:14px;border:1px solid #ff9ed244;background:#ff9ed20c;color:#e8d7ed;line-height:1.65;font-size:.9rem}
+.faq{display:grid;gap:10px;max-width:800px;margin:auto}.faq details{border:1px solid var(--line);border-radius:15px;background:#ffffff07;padding:16px 18px}.faq summary{cursor:pointer;font-weight:800}.faq details p{color:var(--muted);line-height:1.7;margin-bottom:0}
+footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-size:.9rem}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}.reveal.visible{opacity:1;transform:none}
+@media(max-width:760px){.donate-grid{grid-template-columns:1fr}.donor-wall{grid-template-columns:1fr}.navlinks a{padding:8px;font-size:.8rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}.reveal{opacity:1;transform:none}}
 </style>
-</head><body><header><nav class="wrap"><a class="molly-global-brand" href="/">♡ Molly</a></nav></header><main class="wrap"><section class="card"><div class="heart">💗</div><div class="kicker">APOYO VOLUNTARIO</div><h1>Ayudá a Molly a crecer</h1><p>Molly es un proyecto gratuito. Si te gusta el trabajo y querés ayudar a cubrir sus costos de hosting, infraestructura y desarrollo, podés apoyarlo con una donación voluntaria.</p><div class="note"><strong>Sin Pay-to-Win, siempre.</strong><br>Donar no desbloquea comandos, roles especiales, ventajas, monedas ni funciones exclusivas. Todas las herramientas de Molly seguirán disponibles en igualdad de condiciones. Donar es totalmente opcional y no cambia tu experiencia en el bot.</div><p>Estamos preparando un medio seguro para recibir aportes. Por ahora no hay un enlace de pago activo, así evitamos publicar enlaces incorrectos o no verificados.</p><div class="actions"><a class="btn secondary" href="/help">Consultar la documentación</a><a class="btn" href="/">Volver a Molly</a></div></section></main><footer><div class="wrap">♡ Molly · Proyecto gratuito y comunitario.</div></footer><div id="molly-cookie-backdrop" role="dialog" aria-modal="true" aria-labelledby="molly-cookie-title" hidden><section id="molly-cookie-card"><h2 id="molly-cookie-title">♡ Tu privacidad importa</h2><p>Molly utiliza cookies necesarias para mantener tu sesión e iniciar sesión con Discord. No usamos cookies publicitarias ni de seguimiento en esta web.</p><div id="molly-cookie-actions"><button type="button" id="molly-cookie-essential">Solo necesarias</button><button type="button" class="primary" id="molly-cookie-accept">Aceptar</button></div></section></div>
-<script>(function(){const key="molly_cookie_notice_v1";const box=document.getElementById("molly-cookie-backdrop");if(!box)return;let seen=false;try{seen=localStorage.getItem(key)==="accepted";}catch(_){}if(!seen){box.hidden=false;box.style.removeProperty("display");}function closeNotice(event){if(event){event.preventDefault();event.stopPropagation();}try{localStorage.setItem(key,"accepted");}catch(_){}box.hidden=true;box.style.setProperty("display","none","important");box.setAttribute("aria-hidden","true");box.removeAttribute("aria-modal");}document.getElementById("molly-cookie-accept")?.addEventListener("click",closeNotice,true);document.getElementById("molly-cookie-essential")?.addEventListener("click",closeNotice,true);})();</script><script id="molly-global-nav-script">
+</head>
+<body>
+<header><nav class="wrap"><a class="brand" href="/">♡ Molly</a><div class="navlinks"><a href="/">Inicio</a><a href="/terms">Términos</a><a href="/help">Ayuda</a></div></nav></header>
+<main>
+<section class="hero wrap reveal"><div class="eyebrow">UN PROYECTO HECHO CON CARIÑO</div><h1>Ayudanos a que Molly<br><span class="gradient">siga creciendo.</span></h1><p class="lead">Cada aporte voluntario ayuda a sostener el alojamiento, la infraestructura y el desarrollo. Si hoy no podés donar, usar Molly y compartir el proyecto también es una gran ayuda.</p></section>
+<section class="section wrap"><div class="donate-grid">
+<div class="panel reveal"><div class="eyebrow">APORTE VOLUNTARIO</div><h2 style="font-size:2rem;margin:10px 0">Elegí cuánto aportar</h2><p class="hint">Seleccioná un importe o escribí uno personalizado. La moneda y la confirmación final se mostrarán en PayPal según la configuración de la cuenta receptora.</p>
+<div class="amounts" role="group" aria-label="Importes sugeridos">
+<button class="amount" type="button" data-amount="2" aria-pressed="false">2</button><button class="amount" type="button" data-amount="5" aria-pressed="true">5</button><button class="amount" type="button" data-amount="10" aria-pressed="false">10</button><button class="amount" type="button" data-amount="15" aria-pressed="false">15</button><button class="amount" type="button" data-amount="25" aria-pressed="false">25</button><button class="amount" type="button" data-amount="50" aria-pressed="false">50</button>
+</div>
+<label for="custom-amount">O ingresá otro importe</label><input class="custom" id="custom-amount" type="number" inputmode="decimal" min="1" max="10000" step="0.01" placeholder="Ej. 8.50">
+<p class="hint" id="amount-hint" aria-live="polite">Importe seleccionado: 5 (moneda configurada en PayPal).</p>
+<a class="primary" id="paypal-donate" href="https://paypal.me/MICHUCRAC/5" target="_blank" rel="noopener noreferrer">💗 Continuar con PayPal <span aria-hidden="true">↗</span></a>
+<p class="hint">El pago se realiza fuera de Molly, directamente en PayPal. Revisá el importe y la moneda antes de confirmar.</p>
+</div>
+<div class="panel reveal"><div class="eyebrow">NUESTRA PROMESA</div><h2 style="font-size:2rem;margin:10px 0">Molly sigue siendo para todos.</h2>
+<div class="promise"><div class="promise-icon">♡</div><div><strong>Sin ventajas por donar</strong><span>No hay roles especiales, comandos exclusivos, monedas ni prioridad por aportar.</span></div></div>
+<div class="promise"><div class="promise-icon">✦</div><div><strong>Siempre voluntario</strong><span>Donar es opcional. Podés disfrutar de Molly sin realizar ningún aporte.</span></div></div>
+<div class="promise"><div class="promise-icon">🔒</div><div><strong>Pago externo</strong><span>PayPal gestiona el pago. Molly no solicita ni almacena datos de tarjetas o cuentas bancarias.</span></div></div>
+<div class="promise"><div class="promise-icon">🌷</div><div><strong>Apoyo al proyecto</strong><span>Los aportes ayudan con gastos de operación y mejoras generales de Molly.</span></div></div>
+</div></div></section>
+<section class="section wrap"><div class="section-head reveal"><div class="eyebrow">GRACIAS POR ESTAR</div><h2>Personas que apoyan a Molly</h2><p>Un espacio para agradecer a quienes eligen aparecer públicamente en nuestro mural de apoyo.</p></div>
+<div class="donor-wall reveal"><div class="donor-empty"><div class="heart">🌸</div><strong>El mural está empezando</strong><p>Próximamente aparecerán aquí los perfiles de las personas que hayan donado y autorizado expresamente que publiquemos su nombre y avatar. Donar no implica aparecer automáticamente.</p></div></div>
+<div class="notice">La publicación de perfiles será voluntaria y requerirá autorización. No publicaremos automáticamente nombres, fotos ni información de pagos. La aparición en este mural no otorga beneficios ni privilegios.</div>
+</section>
+<section class="section wrap"><div class="section-head reveal"><div class="eyebrow">PREGUNTAS FRECUENTES</div><h2>Antes de aportar</h2></div><div class="faq reveal">
+<details><summary>¿Tengo que donar para usar Molly?</summary><p>No. Molly seguirá siendo gratuita y sus funciones no dependerán de las donaciones.</p></details>
+<details><summary>¿Qué pasa después de tocar el botón?</summary><p>Se abrirá PayPal en otra pestaña con el importe seleccionado. Revisá la moneda, el destinatario y el total antes de confirmar.</p></details>
+<details><summary>¿Puedo donar cualquier importe?</summary><p>Podés elegir uno de los importes sugeridos o escribir otro. PayPal puede aplicar límites o restricciones según la cuenta, la moneda y el país.</p></details>
+<details><summary>¿Mi perfil aparecerá en el mural?</summary><p>No automáticamente. Solo se publicará si nos das autorización explícita mediante el procedimiento de participación que habilitemos.</p></details>
+<details><summary>¿Quién procesa el pago?</summary><p>El pago se procesa en PayPal y está sujeto a sus condiciones, disponibilidad y políticas. Molly no recibe ni almacena los datos de tu medio de pago.</p></details>
+</div></section>
+</main>
+<footer><div class="wrap">♡ Molly · Un proyecto comunitario, gratuito y voluntario. <span style="float:right"><a href="/terms">Términos y condiciones</a></span></div></footer>
+<script>
 (function(){
- const nav=document.querySelector("header nav");if(!nav||nav.dataset.mollyGlobal==="1")return;
- nav.dataset.mollyGlobal="1";nav.classList.add("molly-global-nav");
- nav.innerHTML='<a class="molly-global-brand" href="/">♡ Molly</a><div class="molly-global-links" aria-label="Navegación principal"><a href="/" aria-label="Inicio" title="Inicio">⌂</a><a href="/servers" aria-label="Servidores" title="Servidores">🌐</a><a href="/dashboard" aria-label="Dashboard" title="Dashboard">⚙️</a><a href="/help" aria-label="Ayuda" title="Ayuda">❔</a><a href="/terms" aria-label="Términos y condiciones" title="Términos">📜</a></div><div class="molly-profile"><button class="molly-profile-trigger" id="molly-profile-trigger" type="button" aria-expanded="false" aria-controls="molly-profile-menu"><img id="molly-profile-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt=""><span class="name" id="molly-profile-name">Perfil</span><span aria-hidden="true">⌄</span></button><div class="molly-profile-menu" id="molly-profile-menu" hidden><a href="/donate">💗 Donaciones</a><a href="/#equipo">👥 Equipo</a><a href="/dashboard">⚙️ Mi dashboard</a><a href="/auth/discord" id="molly-profile-login">Iniciar sesión con Discord</a><button type="button" id="molly-profile-logout" hidden>Cerrar sesión</button></div></div>';
- const trigger=document.getElementById("molly-profile-trigger"),menu=document.getElementById("molly-profile-menu");
- trigger.addEventListener("click",()=>{const open=menu.hidden;menu.hidden=!open;trigger.setAttribute("aria-expanded",String(open));});
- document.addEventListener("click",e=>{if(!e.target.closest(".molly-profile")){menu.hidden=true;trigger.setAttribute("aria-expanded","false");}});
- fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(data=>{
-   if(!data.authenticated||!data.user)return;
-   document.getElementById("molly-profile-name").textContent=data.user.globalName||data.user.username||"Mi cuenta";
-   document.getElementById("molly-profile-avatar").src=data.user.avatar?"https://cdn.discordapp.com/avatars/"+data.user.id+"/"+data.user.avatar+".png?size=64":"https://cdn.discordapp.com/embed/avatars/0.png";
-   document.getElementById("molly-profile-login").hidden=true;
-   const logout=document.getElementById("molly-profile-logout");logout.hidden=false;
-   logout.addEventListener("click",async()=>{try{await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","x-csrf-token":data.csrfToken},body:"{}"});}finally{location.reload();}});
- }).catch(()=>{});
+ const input=document.getElementById("custom-amount"),link=document.getElementById("paypal-donate"),hint=document.getElementById("amount-hint"),buttons=[...document.querySelectorAll("[data-amount]")];
+ let selected=5;
+ function update(value){
+  const amount=Number(value);
+  if(!Number.isFinite(amount)||amount<1||amount>10000){link.setAttribute("aria-disabled","true");link.style.opacity=".55";link.href="#";hint.textContent="Ingresá un importe válido entre 1 y 10.000.";return;}
+  selected=Math.round(amount*100)/100;
+  link.removeAttribute("aria-disabled");link.style.opacity="1";
+  const formatted=String(selected);
+  link.href="https://paypal.me/MICHUCRAC/"+encodeURIComponent(formatted);
+  hint.textContent="Importe seleccionado: "+formatted+" (moneda configurada en PayPal).";
+  buttons.forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.amount)===selected)));
+ }
+ buttons.forEach(b=>b.addEventListener("click",()=>{input.value="";update(b.dataset.amount);}));
+ input.addEventListener("input",()=>{if(input.value.trim())buttons.forEach(b=>b.setAttribute("aria-pressed","false"));update(input.value);});
+ link.addEventListener("click",e=>{if(link.getAttribute("aria-disabled")==="true"||link.getAttribute("href")==="#"){e.preventDefault();input.focus();}});
+ update(5);
+ const observer=("IntersectionObserver" in window)?new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("visible");observer.unobserve(entry.target);}}),{threshold:.12}):null;
+ document.querySelectorAll(".reveal").forEach(el=>observer?observer.observe(el):el.classList.add("visible"));
 })();
 </script>
 </body></html>
