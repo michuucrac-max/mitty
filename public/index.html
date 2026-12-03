@@ -337,12 +337,12 @@
       const observer=new MutationObserver(()=>bindCards());
       observer.observe(team,{childList:true,subtree:true});
       function bindCards(){
-        [...team.querySelectorAll(".dev")].forEach(card=>{
+        [...team.querySelectorAll(".dev")].forEach((card,index)=>{
           if(card.dataset.secretBound)return;
           const name=card.querySelector(".dev-name")?.textContent?.toLowerCase()||"";
-          const who=name.includes("nachi")?"nachi":name.includes("ellie")?"ellie":"";
+          const who=name.includes("nachi")?"nachi":name.includes("ellie")?"ellie":index===0?"nachi":index===1?"ellie":"";
           if(!who)return;
-          card.dataset.secretBound="1";
+          card.dataset.secretBound="1";card.style.cursor="pointer";
           card.addEventListener("click",()=>{
             const state=read();state[who]=Math.min((state[who]||0)+1,who==="nachi"?6:7);save(state);
             if(state.nachi>=6&&state.ellie>=7)revealGame();
