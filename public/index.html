@@ -3,82 +3,214 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fff3f8">
-  <meta name="description" content="Molly: una bot de Discord para comunidades, moderación, economía, tickets y diversión.">
-  <title>Molly — Tu comunidad, más bonita</title>
+  <meta name="theme-color" content="#211333">
+  <meta name="description" content="Conoce Molly: herramientas de moderación, tickets, economía, comunidad y un dashboard para tu servidor de Discord.">
+  <title>Molly — Un mundo mejor para tu comunidad</title>
+  <link rel="preconnect" href="https://cdn.discordapp.com">
   <style>
-    :root{color-scheme:light;--ink:#463443;--muted:#806d7b;--pink:#f3b8d2;--pink2:#fff0f6;--line:#f1dce7;--white:#fff}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fffafd;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-    a{color:inherit;text-decoration:none}.wrap{width:min(1080px,calc(100% - 40px));margin:auto}
-    header{position:sticky;top:0;z-index:5;background:#fffafdE8;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-    nav{height:70px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{font-weight:850;font-size:1.25rem;letter-spacing:-.04em}.brand span{color:#c76b9b}
-    .links{display:flex;gap:22px;color:var(--muted);font-size:.92rem}.links a:hover{color:#b84f83}
-    .hero{padding:92px 0 76px;background:radial-gradient(ellipse at 85% 15%,#ffe3ef 0,transparent 38%),radial-gradient(ellipse at 10% 70%,#f4e9ff 0,transparent 36%)}
-    .hero-grid{display:grid;grid-template-columns:1.3fr .7fr;align-items:center;gap:50px}.eyebrow{display:inline-flex;gap:8px;align-items:center;padding:8px 13px;border:1px solid var(--line);border-radius:99px;background:#fff;color:#a34c78;font-size:.84rem;font-weight:700}
-    h1{font-size:clamp(3rem,7vw,5.4rem);line-height:.98;letter-spacing:-.075em;margin:22px 0}.lead{font-size:1.12rem;line-height:1.8;color:var(--muted);max-width:620px}
-    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}.btn{padding:13px 19px;border-radius:13px;font-weight:750;background:#d77ca7;color:white;box-shadow:0 8px 20px #d77ca733}.btn.secondary{background:white;color:#92516f;border:1px solid var(--line);box-shadow:none}
-    .mascot{min-height:260px;border:1px solid #f2d7e5;border-radius:34px;background:linear-gradient(145deg,#fff,#fff0f6);display:grid;place-items:center;box-shadow:0 22px 60px #a35b7b18}.mascot .face{font-size:7rem;filter:drop-shadow(0 12px 12px #b76c8b22)}.mascot p{margin:-30px 0 30px;color:#a35b7b;font-weight:750}
-    section{padding:74px 0}.section-head{text-align:center;max-width:650px;margin:0 auto 36px}.section-head h2{font-size:2.25rem;letter-spacing:-.05em;margin:0 0 12px}.section-head p{color:var(--muted);line-height:1.7;margin:0}
-    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{background:white;border:1px solid var(--line);border-radius:20px;padding:23px}.card .emoji{font-size:1.7rem}.card h3{margin:13px 0 8px}.card p{margin:0;color:var(--muted);line-height:1.65;font-size:.94rem}
-    .status-panel{max-width:600px;margin:auto;padding:24px;border:1px solid var(--line);border-radius:20px;background:white;display:flex;align-items:center;justify-content:space-between;gap:16px}.dot{width:10px;height:10px;border-radius:50%;background:#d7b5c6;display:inline-block;margin-right:9px}.dot.online{background:#48b88a;box-shadow:0 0 0 5px #48b88a20}.status-label{font-weight:750}.status-sub{font-size:.86rem;color:var(--muted);margin-top:5px}
-    .devs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:780px;margin:auto}.dev{display:flex;align-items:center;gap:15px;padding:18px;background:white;border:1px solid var(--line);border-radius:18px}.avatar{width:58px;height:58px;border-radius:50%;background:var(--pink2);object-fit:cover;flex:none}.dev-name{font-weight:800}.dev-id{font-size:.78rem;color:var(--muted);margin-top:4px;word-break:break-all}.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.badge{font-size:.76rem;font-weight:750;padding:5px 8px;border-radius:99px;background:#fff0f6;color:#a34c78;border:1px solid #f5d5e4}
-    .note{text-align:center;color:var(--muted);font-size:.85rem;margin-top:18px}footer{padding:30px 0;border-top:1px solid var(--line);color:var(--muted);font-size:.88rem}.foot{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
-    @media(max-width:760px){.hero{padding:65px 0}.hero-grid{grid-template-columns:1fr;gap:28px}.mascot{min-height:190px}.mascot .face{font-size:5rem}.cards{grid-template-columns:1fr 1fr}.links{gap:12px;font-size:.82rem}.devs{grid-template-columns:1fr}}
-    @media(max-width:480px){.wrap{width:min(100% - 28px,1080px)}nav{height:62px}.links a:nth-child(2){display:none}.cards{grid-template-columns:1fr}.hero h1{font-size:3.25rem}}
+    :root{
+      color-scheme:dark;--bg:#140d20;--panel:#21152f;--panel2:#2b1b3b;--ink:#fff5ff;
+      --muted:#c4b0ce;--pink:#ff9ed2;--pink2:#f276c0;--purple:#b99aff;--violet:#8b69e8;
+      --line:#ffffff1b;--glass:#ffffff0b;--shadow:0 24px 80px #09051080;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth;scroll-padding-top:88px}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
+    body:before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at 12% 12%,#7d45a52b,transparent 34%),radial-gradient(ellipse at 90% 35%,#ec68b31c,transparent 34%),radial-gradient(ellipse at 48% 100%,#6545a51c,transparent 42%)}
+    a{color:inherit;text-decoration:none}button{font:inherit}.wrap{width:min(1120px,calc(100% - 42px));margin:auto}
+    .glow{position:absolute;width:280px;height:280px;border-radius:50%;filter:blur(90px);opacity:.2;pointer-events:none;background:#c879ff}
+    header{position:sticky;top:0;z-index:10;background:#170f22d9;backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
+    nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+    .brand{display:flex;align-items:center;gap:11px;font-size:1.2rem;font-weight:900;letter-spacing:-.04em}
+    .brand img{width:42px;height:42px;border-radius:14px;object-fit:cover;box-shadow:0 0 24px #e78bc65c}
+    .brand span{background:linear-gradient(90deg,var(--pink),var(--purple));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .links{display:flex;align-items:center;gap:26px;color:var(--muted);font-size:.9rem}
+    .links a{transition:color .2s}.links a:hover{color:var(--pink)}
+    .nav-cta,.btn{display:inline-flex;justify-content:center;align-items:center;gap:9px;padding:12px 18px;border-radius:14px;font-weight:800;font-size:.9rem;transition:transform .22s,box-shadow .22s,filter .22s}
+    .nav-cta,.btn.primary{background:linear-gradient(110deg,#d96db4,#9473ec);color:white;box-shadow:0 9px 28px #b66be33a}
+    .btn.secondary{border:1px solid #ffffff28;background:#ffffff0b;color:var(--ink)}
+    .nav-cta:hover,.btn:hover{transform:translateY(-3px);filter:brightness(1.08);box-shadow:0 14px 34px #b66be34a}
+    .hero{position:relative;padding:62px 0 88px;isolation:isolate}
+    .banner{position:absolute;inset:0 0 0;z-index:-1;overflow:hidden;opacity:.28}
+    .banner img{width:100%;height:100%;object-fit:cover;object-position:center 42%;filter:saturate(.85)}
+    .banner:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#140d20 0%,#140d20c9 48%,#140d2099 100%),linear-gradient(0deg,#140d20,transparent 65%)}
+    .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:52px;min-height:430px}
+    .eyebrow{display:inline-flex;align-items:center;gap:9px;padding:8px 13px;border:1px solid #e5b5ff38;border-radius:99px;background:#ffffff0b;color:#f4c8ff;font-size:.82rem;font-weight:800;letter-spacing:.02em}
+    .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--pink);box-shadow:0 0 12px var(--pink)}
+    h1{font-size:clamp(3.2rem,7.5vw,6rem);line-height:.96;letter-spacing:-.078em;margin:24px 0 18px}
+    .gradient-text{background:linear-gradient(100deg,#ffabd9 5%,#c4a4ff 80%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .lead{font-size:1.08rem;line-height:1.85;color:#d1c1dc;max-width:610px}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:29px}
+    .hero-note{margin-top:22px;color:#b7a5c3;font-size:.83rem}
+    .showcase{position:relative;display:grid;place-items:center;min-height:350px}
+    .orb{position:absolute;width:290px;height:290px;border-radius:50%;background:linear-gradient(135deg,#d66fc14a,#9473ec36);filter:blur(3px);animation:breathe 5s ease-in-out infinite}
+    .bot-art{position:relative;width:min(270px,75vw);aspect-ratio:1;border-radius:38px;object-fit:cover;border:1px solid #ffffff3d;box-shadow:0 30px 90px #05030c9c,0 0 60px #cf78dd42;animation:float 5s ease-in-out infinite}
+    .float-tag{position:absolute;padding:12px 15px;border-radius:16px;background:#281b38e8;border:1px solid #ffffff24;box-shadow:var(--shadow);font-size:.86rem;font-weight:800;animation:float 4s ease-in-out infinite}
+    .tag-one{top:35px;left:0}.tag-two{bottom:35px;right:0;animation-delay:-2s}
+    section{padding:88px 0}
+    .section-head{text-align:center;max-width:690px;margin:0 auto 42px}
+    .kicker{color:var(--pink);font-weight:850;font-size:.78rem;letter-spacing:.16em;text-transform:uppercase}
+    h2{font-size:clamp(2rem,4vw,3rem);letter-spacing:-.06em;margin:12px 0}
+    .section-head p{color:var(--muted);line-height:1.8;margin:0}
+    .features{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}
+    .feature{position:relative;overflow:hidden;padding:25px;border-radius:23px;background:linear-gradient(145deg,#ffffff0d,#ffffff05);border:1px solid var(--line);min-height:205px;transition:transform .25s,border-color .25s,background .25s}
+    .feature:after{content:"";position:absolute;width:130px;height:130px;right:-60px;bottom:-70px;border-radius:50%;background:#d879ff22;filter:blur(25px)}
+    .feature:hover{transform:translateY(-7px);border-color:#d99cff66;background:linear-gradient(145deg,#ffffff15,#ffffff07)}
+    .feature-icon{width:49px;height:49px;border-radius:16px;display:grid;place-items:center;font-size:1.45rem;background:linear-gradient(135deg,#ed91c52c,#a58aff2c);border:1px solid #ffffff18}
+    .feature h3{font-size:1.08rem;margin:17px 0 8px}.feature p{font-size:.91rem;line-height:1.7;color:var(--muted);margin:0}
+    .about{display:grid;grid-template-columns:.9fr 1.1fr;gap:44px;align-items:center}
+    .about-art{min-height:300px;border-radius:28px;border:1px solid var(--line);background:linear-gradient(145deg,#a66ce52b,#e982bd1c);display:grid;place-items:center;overflow:hidden}
+    .about-art img{width:100%;height:100%;max-height:360px;object-fit:cover}
+    .about-copy h2{margin:10px 0 16px}.about-copy p{color:var(--muted);line-height:1.85}
+    .check-list{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:13px;color:#eadcf1}
+    .check-list li{display:flex;gap:10px;align-items:flex-start}.check-list b{color:var(--pink)}
+    .status-section{background:linear-gradient(110deg,#a56be51a,#ed7ab51a);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .status-panel{max-width:700px;margin:auto;padding:24px;border:1px solid #ffffff24;border-radius:22px;background:#21152fd9;display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:var(--shadow)}
+    .status-label{font-weight:850;display:flex;align-items:center}.status-sub{font-size:.85rem;color:var(--muted);margin:6px 0 0 20px}
+    .dot{width:9px;height:9px;border-radius:50%;background:#d9a2c7;display:inline-block;margin-right:10px}
+    .dot.online{background:#6be0ad;box-shadow:0 0 0 5px #6be0ad20,0 0 15px #6be0ad}
+    .team{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px;max-width:820px;margin:auto}
+    .dev{display:flex;align-items:center;gap:16px;padding:20px;border:1px solid var(--line);border-radius:21px;background:linear-gradient(145deg,#ffffff0d,#ffffff05);transition:transform .2s,border-color .2s}
+    .dev:hover{transform:translateY(-4px);border-color:#d99cff66}
+    .avatar{width:62px;height:62px;border-radius:19px;object-fit:cover;background:#30213e;flex:none}
+    .dev-name{font-weight:850}.dev-id{font-size:.75rem;color:#a995b8;margin-top:5px;word-break:break-all}
+    .badges{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.badge{font-size:.73rem;font-weight:800;padding:6px 9px;border-radius:99px;background:#ed9dcc16;color:#ffc3e3;border:1px solid #ed9dcc38}
+    .team-note{text-align:center;color:var(--muted);font-size:.82rem;margin-top:23px}
+    .closing{padding:70px 0 90px}.closing-card{position:relative;overflow:hidden;text-align:center;padding:54px 24px;border-radius:30px;border:1px solid #ffffff24;background:linear-gradient(120deg,#8d5acb4a,#d75e9c38),#21152f}
+    .closing-card:before,.closing-card:after{content:"✦";position:absolute;color:#ffffff30;font-size:5rem}.closing-card:before{top:8px;left:8%}.closing-card:after{bottom:0;right:9%}
+    .closing-card p{color:#e0d0e9;line-height:1.7;max-width:570px;margin:0 auto 24px}
+    footer{border-top:1px solid var(--line);padding:28px 0;color:#a995b8;font-size:.85rem}
+    .foot{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}.foot strong{color:#f4c4e5}
+    .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}.reveal.visible{opacity:1;transform:translateY(0)}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+    @keyframes breathe{0%,100%{transform:scale(.96);opacity:.7}50%{transform:scale(1.06);opacity:1}}
+    @media(max-width:800px){.hero-grid{grid-template-columns:1fr;gap:15px}.hero{padding-top:55px}.showcase{min-height:310px}.bot-art{width:220px}.features{grid-template-columns:repeat(2,1fr)}.about{grid-template-columns:1fr;gap:26px}.about-art{min-height:230px}.links{gap:15px}}
+    @media(max-width:540px){.wrap{width:calc(100% - 30px)}nav{height:66px}.links a:nth-child(2){display:none}.nav-cta{padding:10px 12px;font-size:.8rem}.hero{padding:48px 0 60px}h1{font-size:3.45rem}.lead{font-size:1rem}.showcase{min-height:270px}.bot-art{width:190px;border-radius:28px}.orb{width:220px;height:220px}.tag-one{left:0;top:22px}.tag-two{right:0;bottom:20px}.float-tag{font-size:.76rem;padding:10px 12px}section{padding:68px 0}.features,.team{grid-template-columns:1fr}.feature{min-height:unset}.status-panel{align-items:flex-start;flex-direction:column}.status-panel .btn{width:100%}.closing-card{padding:43px 18px}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
   </style>
 </head>
 <body>
-<header><nav class="wrap"><a class="brand" href="#">🐾 <span>Molly</span></a><div class="links"><a href="#funciones">Funciones</a><a href="#estado">Estado</a><a href="#equipo">Equipo</a></div></nav></header>
+<header>
+  <nav class="wrap">
+    <a class="brand" href="#inicio"><img src="https://cdn.discordapp.com/ephemeral-attachments/1577884457581416582/1577914871318577273/file_00000000227881f5a54418646a7f0571.webp?ex=6b124b3d&is=6b10f9bd&hm=89205ad96363646f834a9b8ea02751ccb99e8a1d4ff392dee8db1554798c504f&" alt="Molly"><span>Molly</span></a>
+    <div class="links"><a href="#funciones">Funciones</a><a href="#sobre">Sobre Molly</a><a href="#equipo">Equipo</a></div>
+    <a class="nav-cta" href="#estado">Estado del bot <span>↗</span></a>
+  </nav>
+</header>
 <main>
-  <section class="hero"><div class="wrap hero-grid">
-    <div><div class="eyebrow">✦ Tu compañera para Discord</div><h1>Tu comunidad,<br><span style="color:#c76b9b">más bonita.</span></h1>
-      <p class="lead">Molly reúne herramientas para cuidar, organizar y darle vida a tu servidor. Desde moderación y tickets hasta economía y funciones sociales, todo en un solo lugar.</p>
-      <div class="actions"><a class="btn" href="#funciones">Conocer funciones</a><a class="btn secondary" href="#equipo">Conocer al equipo</a></div>
+  <section class="hero" id="inicio">
+    <div class="banner"><img src="https://cdn.discordapp.com/ephemeral-attachments/1577884457581416582/1577914923604770887/file_0000000045a481f5b20301c730ed3e52.webp?ex=6b124b4a&is=6b10f9ca&hm=a557b95015f0cc0ee2a450ff18a7e471ca181ecd6929488494dcaf58d36652bd&" alt=""></div>
+    <div class="glow" style="top:10%;right:3%"></div>
+    <div class="wrap hero-grid">
+      <div class="reveal">
+        <div class="eyebrow"><i></i> Una compañera para tu servidor</div>
+        <h1>Tu comunidad.<br><span class="gradient-text">Tu mundo.</span></h1>
+        <p class="lead">Conocé Molly: una bot de Discord que reúne herramientas de administración, organización y entretenimiento para que tu comunidad tenga todo lo que necesita en un mismo lugar.</p>
+        <div class="actions"><a class="btn primary" href="#funciones">Descubrir funciones <span>✦</span></a><a class="btn secondary" href="#equipo">Conocer al equipo</a></div>
+        <div class="hero-note">♡ Creada para hacer que cada comunidad se sienta especial.</div>
+      </div>
+      <div class="showcase reveal">
+        <div class="orb"></div>
+        <img class="bot-art" src="https://cdn.discordapp.com/ephemeral-attachments/1577884457581416582/1577914871318577273/file_00000000227881f5a54418646a7f0571.webp?ex=6b124b3d&is=6b10f9bd&hm=89205ad96363646f834a9b8ea02751ccb99e8a1d4ff392dee8db1554798c504f&" alt="Imagen de Molly">
+        <div class="float-tag tag-one">🌸 Siempre creciendo</div><div class="float-tag tag-two">✨ Hecha con cariño</div>
+      </div>
     </div>
-    <div class="mascot"><div class="face">🐱</div><p>¡Hola! Soy Molly ♡</p></div>
-  </div></section>
-  <section id="funciones"><div class="wrap"><div class="section-head"><h2>Un montón de posibilidades</h2><p>Herramientas para que administrar tu comunidad sea más sencillo y disfrutarla sea todavía mejor.</p></div>
-    <div class="cards">
-      <article class="card"><div class="emoji">🛡️</div><h3>Seguridad</h3><p>Herramientas de moderación y configuración para mantener tu comunidad organizada.</p></article>
-      <article class="card"><div class="emoji">🎟️</div><h3>Tickets</h3><p>Atiende consultas y solicitudes con un sistema de soporte interactivo.</p></article>
-      <article class="card"><div class="emoji">💰</div><h3>Economía</h3><p>Saldo, trabajos, tienda e inventario para darle movimiento a tu comunidad.</p></article>
-      <article class="card"><div class="emoji">🌷</div><h3>Funciones sociales</h3><p>Perfiles, experiencia y herramientas para fomentar la participación.</p></article>
-      <article class="card"><div class="emoji">⚙️</div><h3>Dashboard</h3><p>Configuración centralizada con controles interactivos para administradores.</p></article>
-      <article class="card"><div class="emoji">✨</div><h3>Comunidad</h3><p>Automatizaciones y utilidades pensadas para hacer más agradable tu servidor.</p></article>
+  </section>
+
+  <section id="funciones">
+    <div class="wrap">
+      <div class="section-head reveal"><div class="kicker">Lo que Molly puede hacer</div><h2>Todo para tu comunidad</h2><p>Un conjunto de herramientas para ayudarte a administrar tu servidor y crear un espacio más organizado, activo y divertido.</p></div>
+      <div class="features">
+        <article class="feature reveal"><div class="feature-icon">🛡️</div><h3>Moderación y seguridad</h3><p>Herramientas de administración y moderación para ayudar a mantener un entorno ordenado.</p></article>
+        <article class="feature reveal"><div class="feature-icon">🎟️</div><h3>Sistema de tickets</h3><p>Organizá consultas y solicitudes mediante un sistema de soporte con interacciones.</p></article>
+        <article class="feature reveal"><div class="feature-icon">💜</div><h3>Economía y trabajos</h3><p>Una experiencia de economía con saldo, trabajos y opciones para participar.</p></article>
+        <article class="feature reveal"><div class="feature-icon">🌷</div><h3>Perfiles y experiencia</h3><p>Perfiles sociales, experiencia y herramientas que acompañan la actividad de los miembros.</p></article>
+        <article class="feature reveal"><div class="feature-icon">⚙️</div><h3>Dashboard interactivo</h3><p>Un panel de configuración con controles para que el equipo administre las funciones disponibles.</p></article>
+        <article class="feature reveal"><div class="feature-icon">📨</div><h3>Automatizaciones</h3><p>Configurá herramientas de comunidad, mensajes y utilidades desde los sistemas disponibles.</p></article>
+      </div>
     </div>
-  </div></section>
-  <section id="estado" style="background:#fff4f8"><div class="wrap"><div class="section-head"><h2>Estado de Molly</h2><p>Consulta si el servicio web y sus conexiones principales están disponibles.</p></div>
-    <div class="status-panel"><div><div class="status-label"><span class="dot" id="status-dot"></span><span id="status-title">Comprobando estado…</span></div><div class="status-sub" id="status-detail">Conectando con el servicio</div></div><button class="btn secondary" id="refresh" type="button">Actualizar</button></div>
-  </div></section>
-  <section id="equipo"><div class="wrap"><div class="section-head"><h2>Quienes construyen Molly</h2><p>Un reconocimiento a las personas que colaboran en su desarrollo.</p></div>
-    <div class="devs" id="developers"><div class="dev">Cargando equipo…</div></div>
-    <p class="note">Las insignias 🛠️ Desarrollador y ☑️ Verificado son asignadas por el equipo de Molly.</p>
-  </div></section>
+  </section>
+
+  <section id="sobre">
+    <div class="wrap about">
+      <div class="about-art reveal"><img src="https://cdn.discordapp.com/ephemeral-attachments/1577884457581416582/1577914923604770887/file_0000000045a481f5b20301c730ed3e52.webp?ex=6b124b4a&is=6b10f9ca&hm=a557b95015f0cc0ee2a450ff18a7e471ca181ecd6929488494dcaf58d36652bd&" alt="Banner de Molly"></div>
+      <div class="about-copy reveal"><div class="kicker">Un poquito sobre mí</div><h2>Más que una bot, una compañera. <span class="gradient-text">♡</span></h2>
+        <p>Molly está pensada para reunir funciones útiles en una experiencia sencilla y agradable. Queremos que configurar tu servidor sea más cómodo y que tengas herramientas para acompañar a tu comunidad en el día a día.</p>
+        <ul class="check-list"><li><b>✦</b><span>Herramientas para administración y comunidad.</span></li><li><b>✦</b><span>Interacciones y paneles para configurar funciones.</span></li><li><b>✦</b><span>Mejoras continuas y nuevas ideas en desarrollo.</span></li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="status-section" id="estado">
+    <div class="wrap">
+      <div class="section-head reveal"><div class="kicker">Todo en orden</div><h2>Estado del servicio</h2><p>Esta sección consulta la disponibilidad de Molly y sus conexiones principales.</p></div>
+      <div class="status-panel reveal"><div><div class="status-label"><span class="dot" id="status-dot"></span><span id="status-title">Comprobando estado…</span></div><div class="status-sub" id="status-detail">Conectando con el servicio</div></div><button class="btn secondary" id="refresh" type="button">↻ Actualizar estado</button></div>
+    </div>
+  </section>
+
+  <section id="equipo">
+    <div class="wrap">
+      <div class="section-head reveal"><div class="kicker">Las personas detrás del proyecto</div><h2>Conocé al equipo</h2><p>Un reconocimiento especial a quienes ayudan a construir y mejorar Molly.</p></div>
+      <div class="team" id="developers"><div class="dev">Cargando equipo…</div></div>
+      <p class="team-note">🛠️ Desarrollador · ☑️ Verificado — insignias oficiales del equipo de Molly.</p>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="wrap"><div class="closing-card reveal"><div class="kicker">Gracias por estar acá</div><h2>Hagamos crecer tu comunidad <span class="gradient-text">juntos.</span></h2><p>Molly sigue evolucionando. Gracias a todas las personas que forman parte de este proyecto y ayudan a hacerlo posible.</p><a class="btn primary" href="#inicio">Volver al inicio ↑</a></div></div>
+  </section>
 </main>
-<footer><div class="wrap foot"><span>🐾 Molly · Hecha con dedicación.</span><span>© <span id="year"></span> Molly</span></div></footer>
+<footer><div class="wrap foot"><span>♡ <strong>Molly</strong> · Un mundo mejor para tu comunidad.</span><span>© <span id="year"></span> Molly. Hecha con dedicación.</span></div></footer>
 <script>
   document.getElementById("year").textContent = new Date().getFullYear();
+
   async function refreshStatus(){
-    const dot=document.getElementById("status-dot"), title=document.getElementById("status-title"), detail=document.getElementById("status-detail");
-    try{const r=await fetch("/api/public-status",{cache:"no-store"});const s=await r.json();const online=r.ok&&s.status==="online";dot.classList.toggle("online",online);title.textContent=online?"Molly está en línea":"Molly está iniciando";detail.textContent=online?"Discord y la base de datos están conectados.":"Alguno de los servicios todavía no está listo.";}
-    catch{dot.classList.remove("online");title.textContent="Estado no disponible";detail.textContent="No se pudo consultar el servicio.";}
+    const dot=document.getElementById("status-dot"),title=document.getElementById("status-title"),detail=document.getElementById("status-detail");
+    try{
+      const response=await fetch("/api/public-status",{cache:"no-store"});
+      const status=await response.json();
+      const online=response.ok&&status.status==="online";
+      dot.classList.toggle("online",online);
+      title.textContent=online?"Molly está en línea":"Molly está iniciando";
+      detail.textContent=online?"Discord y la base de datos están conectados.":"Alguno de los servicios todavía no está listo.";
+    }catch{
+      dot.classList.remove("online");title.textContent="Estado no disponible";detail.textContent="No se pudo consultar el servicio.";
+    }
   }
+
   async function loadDevelopers(){
     const root=document.getElementById("developers");
-    try{const r=await fetch("/api/developers",{cache:"no-store"});if(!r.ok)throw new Error("No disponible");const data=await r.json();
-      root.replaceChildren();
-      for(const dev of data.developers||[]){const card=document.createElement("article");card.className="dev";
+    try{
+      const response=await fetch("/api/developers",{cache:"no-store"});
+      if(!response.ok)throw new Error("No disponible");
+      const data=await response.json();root.replaceChildren();
+      for(const dev of data.developers||[]){
+        const card=document.createElement("article");card.className="dev reveal";
         const avatar=document.createElement("img");avatar.className="avatar";avatar.alt="";avatar.src=dev.avatar||"https://cdn.discordapp.com/embed/avatars/0.png";
         const info=document.createElement("div");info.style.minWidth="0";
         const name=document.createElement("div");name.className="dev-name";name.textContent=dev.name||"Desarrollador de Molly";
         const id=document.createElement("div");id.className="dev-id";id.textContent="ID: "+dev.id;
         const badges=document.createElement("div");badges.className="badges";
-        for(const label of ["🛠️ Desarrollador","☑️ Verificado"]){const b=document.createElement("span");b.className="badge";b.textContent=label;badges.append(b);}
+        for(const label of ["🛠️ Desarrollador","☑️ Verificado"]){const badge=document.createElement("span");badge.className="badge";badge.textContent=label;badges.append(badge);}
         info.append(name,id,badges);card.append(avatar,info);root.append(card);
       }
+      observeReveals();
     }catch{root.textContent="No se pudo cargar el equipo por el momento.";}
   }
+
+  let revealObserver;
+  function observeReveals(){
+    const elements=document.querySelectorAll(".reveal:not(.visible)");
+    if(!("IntersectionObserver" in window)){elements.forEach(el=>el.classList.add("visible"));return;}
+    if(!revealObserver)revealObserver=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("visible");revealObserver.unobserve(entry.target);}});
+    },{threshold:.12});
+    elements.forEach(el=>revealObserver.observe(el));
+  }
+
   document.getElementById("refresh").addEventListener("click",refreshStatus);
-  refreshStatus();loadDevelopers();
+  refreshStatus();loadDevelopers();observeReveals();
+  setInterval(refreshStatus,60000);
 </script>
-</body></html>
+</body>
+</html>
