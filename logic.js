@@ -217,6 +217,7 @@ const externalInteractionMessageIds = new Set((externalInteractionLog.events || 
 
 let interactionsConfig = await loadStoredDocument(INTERACTIONS_PATH, "interactions.json", { commands: {}, settings: {} });
 let utilityConfig = await loadStoredDocument(UTILITY_PATH, "utility.json", { commands: {}, settings: {} });
+let communityConfigForXp = await loadStoredDocument("./community-config.json", "community-config.json", {});
 
 
 // =========================================================
@@ -623,13 +624,10 @@ const XP_COOLDOWN_MS = 60_000;
 export function xpNeeded(level) { return 100; }
 
 function getXpMultiplier(guildId) {
-    try {
-        const config = JSON.parse(fs.readFileSync("./community-config.json", "utf8"));
-        const settings = config.xpSettings?.[guildId] || {};
-        const expiresAt = Number(settings.multiplierExpiresAt || 0);
-        if (expiresAt && Date.now() >= expiresAt) return 1;
-        return Math.min(10, Math.max(1, Number(settings.multiplier) || 1));
-    } catch { return 1; }
+    const settings = communityConfigForXp.xpSettings?.[guildId] || {};
+    const expiresAt = Number(settings.multiplierExpiresAt || 0);
+    if (expiresAt && Date.now() >= expiresAt) return 1;
+    return Math.min(10, Math.max(1, Number(settings.multiplier) || 1));
 }
 
 function addXpToProfile(profile, guildId, amount, source) {
@@ -1498,10 +1496,10 @@ export async function handleSlashCommand(interaction) {
     }
 
     if (command === "bump") {
-        let state = {};
-        let config = {};
-        try { state = JSON.parse(fs.readFileSync("./community-state.json", "utf8")); } catch {}
-        try { config = JSON.parse(fs.readFileSync("./community-config.json", "utf8")); } catch {}
+        const state = (isDatabaseReady() ? await getStoredJson("community-state.json", null) : null)
+            ?? loadJSON("./community-state.json", {});
+        const config = (isDatabaseReady() ? await getStoredJson("community-config.json", null) : null)
+            ?? loadJSON("./community-config.json", {});
         const last = Number(state.lastBumpAt || 0);
         const wait = Number(config.bump?.reminderMinutes || 120) * 60000;
         const remaining = last ? Math.max(0, last + wait - Date.now()) : null;
