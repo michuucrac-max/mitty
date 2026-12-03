@@ -177,3 +177,12 @@ export async function closeDatabase() {
     pool = null;
     ready = false;
 }
+
+// Initialize PostgreSQL during module evaluation so feature modules that
+// load their stores at startup see the database as ready before reading data.
+// index.js may call initializeDatabase() again safely; the operation is idempotent.
+try {
+    await initializeDatabase();
+} catch (error) {
+    console.error("[MOLLY][DB] Inicialización temprana fallida:", error.message);
+}
