@@ -100,3 +100,12 @@ body.molly-game-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){#tetris-canvas.tetris-clear{animation:none!important}}
 
 @media(max-width:560px){.molly-global-links>a:nth-child(6){display:none}}
+
+
+/* Tetris next-piece preview and stable playfield */
+.tetris-stage{display:flex;justify-content:center;align-items:flex-start;gap:14px;margin:18px auto;max-width:440px}
+.tetris-stage #tetris-canvas{margin:0;flex:0 0 min(300px,calc(100vw - 145px))}
+.tetris-next{width:120px;flex:0 0 120px;padding:9px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff09;display:grid;justify-items:center;gap:7px;color:#fff5ff;font-size:.8rem}
+#tetris-next{width:100%;height:auto;display:block;border-radius:8px;background:#100a18}
+#tetris-queue-count{color:#c4b0ce;font-size:.68rem;text-align:center}
+@media(max-width:420px){.tetris-stage{gap:8px}.tetris-stage #tetris-canvas{flex-basis:min(270px,calc(100vw - 130px));width:min(270px,calc(100vw - 130px))}.tetris-next{width:105px;flex-basis:105px;padding:6px}}
