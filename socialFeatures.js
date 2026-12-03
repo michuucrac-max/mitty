@@ -68,6 +68,7 @@ export const socialSlashCommands = [
   new SlashCommandBuilder().setName("updates").setDescription("Suscribirte a las novedades de Molly")
     .addSubcommand(s => s.setName("subscribe").setDescription("Recibir novedades de Molly por mensaje privado"))
     .addSubcommand(s => s.setName("unsubscribe").setDescription("Dejar de recibir novedades"))
+    .addSubcommand(s => s.setName("preview").setDescription("Previsualizar el borrador de actualización pendiente"))
     .addSubcommand(s => s.setName("publish").setDescription("Publicar el borrador de actualización pendiente"))
 ];
 
@@ -108,24 +109,58 @@ async function downloadGuildImage(url) {
   return bytes;
 }
 
-function updatesEmbed(draft) {
-  return new EmbedBuilder().setColor(0xE8A8D8).setTitle("🐾 Molly · " + draft.title)
-    .setDescription(draft.description).setFooter({ text: "Molly • Actualizaciones · v" + draft.version });
-}
-export function detectUpdateDraft() {
-  const pkg = readJson(PACKAGE_PATH, { version: "0.0.0" });
-  const version = String(pkg.version || "0.0.0");
-  if (updates.lastDetectedVersion === version) return false;
-  const notes = readJson(RELEASE_NOTES_PATH, {});
-  const release = notes[version] || {};
-  updates.drafts.push({
+function normalizeRelease(version, release = {}) {
+  const description = String(release.description || "").trim();
+  const changes = Array.isArray(release.changes)
+    ? release.changes.map(item => String(item).trim()).filter(Boolean)
+    : description.split(/\r?\n/).map(line => line.replace(/^\s*[•*-]\s*/, "").trim()).filter(Boolean);
+  return {
     id: version + "-" + Date.now(),
     version,
     title: String(release.title || "Nueva actualización disponible"),
-    description: String(release.description || "Molly recibió mejoras y ajustes. Gracias por acompañar el proyecto."),
+    summary: String(release.summary || "Molly recibió una actualización con mejoras para la comunidad y la administración."),
+    description: description || changes.map(item => "• " + item).join("\n"),
+    changes: changes.slice(0, 12),
     createdAt: Date.now(),
     publishedAt: null
-  });
+  };
+}
+
+function updatesEmbed(draft) {
+  const changes = Array.isArray(draft.changes) && draft.changes.length
+    ? draft.changes
+    : String(draft.description || "").split(/\r?\n/).map(line => line.replace(/^\s*[•*-]\s*/, "").trim()).filter(Boolean);
+  return new EmbedBuilder()
+    .setColor(0xE8A8D8)
+    .setTitle("🐾 Molly · " + String(draft.title || "Novedades").slice(0, 240))
+    .setDescription(String(draft.summary || draft.description || "Hay mejoras nuevas en Molly.").slice(0, 4000))
+    .addFields(
+      { name: "✨ ¿Qué hay de nuevo?", value: changes.length ? changes.slice(0, 8).map(item => "• " + item).join("\n").slice(0, 1024) : "No se detallaron cambios para esta versión.", inline: false },
+      { name: "📦 Versión", value: String(draft.version || "sin versión"), inline: true },
+      { name: "📝 Estado", value: draft.publishedAt ? "Publicada" : "Borrador de actualización", inline: true }
+    )
+    .setFooter({ text: "Molly • Registro de novedades" });
+}
+
+export function detectUpdateDraft() {
+  const pkg = readJson(PACKAGE_PATH, { version: "0.0.0" });
+  const version = String(pkg.version || "0.0.0");
+  const notes = readJson(RELEASE_NOTES_PATH, {});
+  const release = notes[version] || {};
+  const pending = [...updates.drafts].reverse().find(item => item.version === version && !item.publishedAt);
+
+  // Enrich an existing generic draft if the release notes were added after startup.
+  if (updates.lastDetectedVersion === version) {
+    if (pending && (release.title || release.description || release.changes)) {
+      const enriched = normalizeRelease(version, release);
+      Object.assign(pending, enriched, { id: pending.id, createdAt: pending.createdAt });
+      writeJson(UPDATES_PATH, updates);
+      return true;
+    }
+    return false;
+  }
+
+  updates.drafts.push(normalizeRelease(version, release));
   updates.lastDetectedVersion = version;
   writeJson(UPDATES_PATH, updates);
   return true;
@@ -173,7 +208,7 @@ export async function handleSocialInteraction(interaction) {
         await interaction.reply({ content: "No hay borradores pendientes. Se crean automáticamente al detectar una nueva versión.", ephemeral: true });
         return true;
       }
-      const recipients = [...new Set(updates.subscribers)];
+      if (action === "preview") {
       if (!recipients.length) {
         await interaction.reply({ content: "Todavía no hay suscriptores. El borrador sigue pendiente; los usuarios pueden activar los avisos con /updates subscribe.", ephemeral: true });
         return true;
