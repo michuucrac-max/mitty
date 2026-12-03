@@ -318,37 +318,52 @@
   renameDismiss?.addEventListener("click",()=>{renameNotice?.remove();try{localStorage.setItem("molly_rename_notice_dismissed","1");}catch{}});
   refreshStatus();loadDevelopers();observeReveals();
   
+
 (function(){
- const KEY="molly_web_secret_route_v2";
- const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{"stage":0,"info":0,"nachi":0,"ellie":0}')}catch(e){return {stage:0,info:0,nachi:0,ellie:0}}};
- const save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
- let state=read(),path=location.pathname;
+ const KEY="molly_web_secret_route_v3";
+ const defaults={stage:0,info:0,nachi:0,ellie:0,serversAt:0};
+ const read=()=>{try{const value=JSON.parse(localStorage.getItem(KEY)||"{}");return {...defaults,...value};}catch{return {...defaults};}};
+ const save=value=>{try{localStorage.setItem(KEY,JSON.stringify(value));}catch{}};
+ const state=read(),path=location.pathname.replace(/\\/$/,"")||"/";
+ const showFound=()=>{
+   let notice=document.getElementById("molly-secret-found");
+   if(!notice){notice=document.createElement("div");notice.id="molly-secret-found";notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");notice.textContent="¡Has encontrado algo! Dirígete hacia abajo.";Object.assign(notice.style,{position:"fixed",left:"50%",bottom:"22px",transform:"translateX(-50%)",zIndex:"10020",width:"min(92vw,520px)",padding:"15px 20px",border:"1px solid #ff9ed288",borderRadius:"16px",background:"linear-gradient(110deg,#351b43f5,#21152ff5)",color:"#fff5ff",fontWeight:"850",textAlign:"center",boxShadow:"0 12px 38px #0009"});document.body.append(notice);}
+   notice.hidden=false;
+ };
  if(path==="/servers"&&state.stage===1){state.stage=2;state.serversAt=Date.now();save(state);}
  if(path==="/"&&state.stage===2&&Date.now()-(state.serversAt||0)>=5000){state.stage=3;save(state);}
  if(path==="/info"&&state.stage===3){
-  const order=["embeds","economia","novedades"];let next=Number(state.info||0);
-  const visit=id=>{if(id===order[next]){next++;state.info=next;if(next===order.length)state.stage=4;save(state);}};
-  const scan=()=>{const id=order[next],el=id&&document.getElementById(id);if(!el)return;const r=el.getBoundingClientRect();if(r.top<innerHeight*.75&&r.bottom>innerHeight*.2)visit(id);};
-  addEventListener("scroll",scan,{passive:true});addEventListener("resize",scan);document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",()=>visit(a.getAttribute("href").slice(1))));scan();
+   const order=["embeds","economia","novedades"];
+   const advance=id=>{const current=read();const expected=order[Number(current.info||0)];if(id!==expected)return;current.info=Number(current.info||0)+1;if(current.info>=order.length)current.stage=4;save(current);};
+   document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener("click",()=>advance((link.getAttribute("href")||"").slice(1))));
+   let last="";
+   const scan=()=>{const current=read(),id=order[Number(current.info||0)],el=id&&document.getElementById(id);if(!el)return;const r=el.getBoundingClientRect();if(r.top<innerHeight*.75&&r.bottom>innerHeight*.2&&last!==id){last=id;advance(id);}};
+   addEventListener("scroll",scan,{passive:true});addEventListener("resize",scan);scan();
  }
  function game(){
-  const section=document.getElementById("molly-mini-game");if(!section)return;section.hidden=false;section.scrollIntoView({behavior:"smooth",block:"center"});if(section.dataset.started==="1")return;section.dataset.started="1";
-  const board=document.getElementById("block-board"),host=document.getElementById("block-pieces"),scoreEl=document.getElementById("block-score"),bestEl=document.getElementById("block-best"),status=document.getElementById("block-status");
-  const shapes=[[[0,0]],[[0,0],[0,1]],[[0,0],[1,0]],[[0,0],[0,1],[1,0],[1,1]],[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],[[0,0],[1,0],[1,1]],[[0,1],[1,0],[1,1]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,1]],[[0,0],[1,0],[2,0],[1,1]],[[0,0],[0,1],[1,1],[1,2]]];
-  let cells=Array(64).fill(false),score=0,best=0,pieces=[],selected=-1,over=false,rewarded=false;
-  try{best=Number(localStorage.getItem("molly_blocks_best")||0)}catch(e){}bestEl.textContent=best;
-  const can=(shape,row,col)=>shape.every(([y,x])=>row+y<8&&col+x<8&&!cells[(row+y)*8+col+x]);
-  function draw(){board.replaceChildren();cells.forEach((v,n)=>{const b=document.createElement("button");b.type="button";b.className="block-cell"+(v?" filled":"");b.setAttribute("aria-label","Casilla "+(n+1));b.addEventListener("click",()=>place(n));board.append(b);});host.replaceChildren();pieces.forEach((shape,n)=>{const b=document.createElement("button");b.type="button";b.className="block-piece";b.disabled=!shape;b.setAttribute("aria-pressed",String(n===selected));b.setAttribute("aria-label","Seleccionar pieza "+(n+1));for(let k=0;k<16;k++){const cell=document.createElement("span"),y=Math.floor(k/4),x=k%4;if(shape&&shape.some(([a,c])=>a===y&&c===x))cell.className="on";b.append(cell);}b.addEventListener("click",()=>{if(!over&&pieces[n]){selected=n;draw();status.textContent="Pieza seleccionada. Tocá una casilla para colocarla.";}});host.append(b);});}
-  function newPieces(){pieces=Array.from({length:3},()=>shapes[Math.floor(Math.random()*shapes.length)]);selected=-1;}
-  function reward(){if(rewarded)return;rewarded=true;status.textContent="¡Recompensa especial conseguida! Ya está disponible en Personalización.";fetch("/api/preferences/claim-secret-reward",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","x-csrf-token":window.mollyCsrfToken||""},body:JSON.stringify({score})}).then(r=>r.json()).then(d=>{if(!d.ok)status.textContent="¡Objetivo conseguido! Iniciá sesión para guardar la recompensa.";}).catch(()=>{});}
-  function finish(){over=true;status.textContent="Fin de la partida. Puntuación: "+score+". Podés reiniciar para jugar otra vez.";}
-  function place(n){if(over)return;if(selected<0||!pieces[selected]){status.textContent="Primero seleccioná una pieza.";return;}const row=Math.floor(n/8),col=n%8,shape=pieces[selected];if(!can(shape,row,col)){status.textContent="La pieza no cabe ahí. Probá otra posición.";return;}shape.forEach(([y,x])=>cells[(row+y)*8+col+x]=true);score+=shape.length;const rows=[],cols=[];for(let y=0;y<8;y++)if(cells.slice(y*8,y*8+8).every(Boolean))rows.push(y);for(let x=0;x<8;x++)if(Array.from({length:8},(_,y)=>cells[y*8+x]).every(Boolean))cols.push(x);rows.forEach(y=>{for(let x=0;x<8;x++)cells[y*8+x]=false;});cols.forEach(x=>{for(let y=0;y<8;y++)cells[y*8+x]=false;});const cleared=rows.length+cols.length;score+=cleared*10+Math.max(0,cleared-1)*5;scoreEl.textContent=score;best=Math.max(best,score);bestEl.textContent=best;try{localStorage.setItem("molly_blocks_best",String(best));}catch(e){}pieces[selected]=null;selected=-1;if(score>=100)reward();if(pieces.every(x=>!x))newPieces();if(!pieces.some(shape=>shape&&Array.from({length:64},(_,k)=>can(shape,Math.floor(k/8),k%8)).some(Boolean))){draw();finish();return;}draw();status.textContent=cleared?"¡Línea despejada!":"¡Bien! Seguí colocando bloques.";}
-  function restart(){cells=Array(64).fill(false);score=0;over=false;rewarded=false;scoreEl.textContent="0";status.textContent="Seleccioná una pieza y después tocá una casilla.";newPieces();draw();}
-  document.getElementById("block-restart")?.addEventListener("click",restart);restart();
+   const section=document.getElementById("molly-mini-game");if(!section)return;
+   section.hidden=false;
+   const board=document.getElementById("block-board"),host=document.getElementById("block-pieces"),scoreEl=document.getElementById("block-score"),bestEl=document.getElementById("block-best"),status=document.getElementById("block-status");
+   if(section.dataset.started==="1"){showFound();return;}section.dataset.started="1";showFound();
+   const shapes=[[[0,0]],[[0,0],[0,1]],[[0,0],[1,0]],[[0,0],[0,1],[1,0],[1,1]],[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],[[0,0],[1,0],[1,1]],[[0,1],[1,0],[1,1]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,1]],[[0,0],[1,0],[2,0],[1,1]],[[0,0],[0,1],[1,1],[1,2]]];
+   let cells=Array(64).fill(false),score=0,best=0,pieces=[],selected=-1,over=false,rewarded=false;
+   try{best=Number(localStorage.getItem("molly_blocks_best")||0)}catch{}bestEl.textContent=best;
+   const can=(shape,row,col)=>shape.every(([y,x])=>row+y<8&&col+x<8&&!cells[(row+y)*8+col+x]);
+   function draw(){board.replaceChildren();cells.forEach((v,n)=>{const b=document.createElement("button");b.type="button";b.className="block-cell"+(v?" filled":"");b.setAttribute("aria-label","Casilla "+(n+1));b.addEventListener("click",()=>place(n));board.append(b);});host.replaceChildren();pieces.forEach((shape,n)=>{const b=document.createElement("button");b.type="button";b.className="block-piece";b.disabled=!shape;b.setAttribute("aria-pressed",String(n===selected));b.setAttribute("aria-label","Seleccionar pieza "+(n+1));for(let k=0;k<16;k++){const cell=document.createElement("span"),y=Math.floor(k/4),x=k%4;if(shape&&shape.some(([a,c])=>a===y&&c===x))cell.className="on";b.append(cell);}b.addEventListener("click",()=>{if(!over&&pieces[n]){selected=n;draw();status.textContent="Pieza seleccionada. Tocá una casilla para colocarla.";}});host.append(b);});}
+   function newPieces(){pieces=Array.from({length:3},()=>shapes[Math.floor(Math.random()*shapes.length)]);selected=-1;}
+   function reward(){if(rewarded)return;rewarded=true;status.textContent="¡Recompensa especial conseguida! Ya está disponible en Personalización.";fetch("/api/preferences/claim-secret-reward",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","x-csrf-token":window.mollyCsrfToken||""},body:JSON.stringify({score})}).then(r=>r.json()).then(d=>{if(!d.ok)status.textContent="¡Objetivo conseguido! Iniciá sesión para guardar la recompensa.";}).catch(()=>{});}
+   function finish(){over=true;status.textContent="Fin de la partida. Puntuación: "+score+". Podés reiniciar para jugar otra vez.";}
+   function place(n){if(over)return;if(selected<0||!pieces[selected]){status.textContent="Primero seleccioná una pieza.";return;}const row=Math.floor(n/8),col=n%8,shape=pieces[selected];if(!can(shape,row,col)){status.textContent="La pieza no cabe ahí. Probá otra posición.";return;}shape.forEach(([y,x])=>cells[(row+y)*8+col+x]=true);score+=shape.length;const rows=[],cols=[];for(let y=0;y<8;y++)if(cells.slice(y*8,y*8+8).every(Boolean))rows.push(y);for(let x=0;x<8;x++)if(Array.from({length:8},(_,y)=>cells[y*8+x]).every(Boolean))cols.push(x);rows.forEach(y=>{for(let x=0;x<8;x++)cells[y*8+x]=false;});cols.forEach(x=>{for(let y=0;y<8;y++)cells[y*8+x]=false;});const cleared=rows.length+cols.length;score+=cleared*10+Math.max(0,cleared-1)*5;scoreEl.textContent=score;best=Math.max(best,score);bestEl.textContent=best;try{localStorage.setItem("molly_blocks_best",String(best));}catch{}pieces[selected]=null;selected=-1;if(score>=100)reward();if(pieces.every(x=>!x))newPieces();if(!pieces.some(shape=>shape&&Array.from({length:64},(_,k)=>can(shape,Math.floor(k/8),k%8)).some(Boolean))){draw();finish();return;}draw();status.textContent=cleared?"¡Línea despejada!":"¡Bien! Seguí colocando bloques.";}
+   function restart(){cells=Array(64).fill(false);score=0;over=false;rewarded=false;scoreEl.textContent="0";status.textContent="Seleccioná una pieza y después tocá una casilla.";newPieces();draw();}
+   document.getElementById("block-restart")?.addEventListener("click",restart);restart();
  }
- if(path==="/"&&state.stage===4){const team=document.getElementById("developers");if(team){const bind=()=>[...team.querySelectorAll(".dev")].forEach((card,index)=>{if(card.dataset.secretBound)return;const name=card.querySelector(".dev-name")?.textContent?.toLowerCase()||"";const who=name.includes("nachi")?"nachi":name.includes("ellie")?"ellie":index===0?"nachi":index===1?"ellie":"";if(!who)return;card.dataset.secretBound="1";card.style.cursor="pointer";card.addEventListener("click",()=>{const s=read();s[who]=Math.min((s[who]||0)+1,who==="nachi"?6:7);save(s);if(s.nachi>=6&&s.ellie>=7)game();});});const observer=new MutationObserver(bind);observer.observe(team,{childList:true,subtree:true});bind();}if(state.nachi>=6&&state.ellie>=7)game();}
- if(path==="/"&&state.stage===0){let bottom=false;addEventListener("scroll",()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-35)bottom=true;},{passive:true});document.querySelectorAll('a[href="#inicio"]').forEach(a=>a.addEventListener("click",()=>{if(bottom){const s=read();if(s.stage===0){s.stage=1;save(s);}}}));}
-})();;
+ if(path==="/"&&state.stage>=4){
+   const bind=()=>{const team=document.getElementById("developers");if(!team)return;[...team.querySelectorAll(".dev")].forEach((card,index)=>{if(card.dataset.secretBound)return;const name=card.querySelector(".dev-name")?.textContent?.toLowerCase()||"";const who=name.includes("nachi")?"nachi":name.includes("ellie")?"ellie":index===0?"nachi":index===1?"ellie":"";if(!who)return;card.dataset.secretBound="1";card.style.cursor="pointer";card.setAttribute("title","");card.addEventListener("click",()=>{const current=read();current[who]=Math.min((current[who]||0)+1,who==="nachi"?6:7);save(current);if(current.nachi>=6&&current.ellie>=7){current.stage=5;save(current);game();}});});};
+   const team=document.getElementById("developers");if(team){new MutationObserver(bind).observe(team,{childList:true,subtree:true});bind();}
+   if(state.stage===5||state.nachi>=6&&state.ellie>=7){state.stage=5;save(state);game();}
+ }
+ if(path==="/"&&state.stage===0){let bottom=false;addEventListener("scroll",()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-35)bottom=true;},{passive:true});document.querySelectorAll('a[href="#inicio"]').forEach(link=>link.addEventListener("click",()=>{if(bottom){const current=read();if(current.stage===0){current.stage=1;save(current);}}}));}
+})();
 
   setInterval(refreshStatus,30000);
 </script>
