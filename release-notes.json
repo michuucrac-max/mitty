@@ -1,4 +1,8 @@
 {
+  "0.28.0": {
+    "title": "Dashboard por categorías y cuestionarios web",
+    "description": "• El dashboard organiza sus herramientas en cuatro categorías: Comunidad, Seguridad, Herramientas y Servidor.\n• Los cuestionarios publicados incluyen un enlace web para responder desde una página tipo Google Forms.\n• Las respuestas web se guardan junto con las postulaciones existentes y se revisan con /apply revisar.\n• Se mantienen las respuestas privadas de Discord como alternativa."
+  },
   "0.27.0": {
     "title": "Bumps más justos y optimización real",
     "description": "• El bump de Molly Servers ahora utiliza un intervalo de dos horas, alineado con el ritmo habitual de los directorios de comunidades.\n• El modo de optimización deja de crear partículas, además de ocultarlas y desactivar los efectos visuales.\n• Se mantienen los paneles de servidor, estadísticas, filtros del directorio, animaciones de botones y galería de fanarts existentes."
