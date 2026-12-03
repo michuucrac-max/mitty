@@ -10,7 +10,7 @@ const FILE = path.resolve("./community-engagement.json");
 function load() { try { const x=JSON.parse(fs.readFileSync(FILE,"utf8")); return x&&typeof x==="object"?x:{guilds:{}}; } catch { return {guilds:{}}; } }
 const store=load();
 function save(){const tmp=FILE+".tmp";try{fs.writeFileSync(tmp,JSON.stringify(store,null,2));fs.renameSync(tmp,FILE);return true;}catch(e){try{fs.unlinkSync(tmp);}catch{}console.error("[MOLLY] No se pudo guardar community-engagement.json:",e);return false;}}
-function guildData(id){store.guilds||={};store.guilds[id]||={application:{questions:[],submissions:[],channelId:null,title:"Formulario de Molly",description:"Responde con sinceridad.",enabled:false},invites:{enabled:false,channelId:null,joinMessage:"🌷 {member} llegó gracias a {inviter}.",leaveMessage:"🍃 {member} salió del servidor. Invitó: {inviter}.",joins:{},leaves:{},inviterStats:{}}};const d=store.guilds[id];d.application||={questions:[],submissions:[],channelId:null,title:"Formulario de Molly",description:"Responde con sinceridad.",enabled:false};d.application.questions||=[];d.application.submissions||=[];d.invites||={enabled:false,joins:{},leaves:{},inviterStats:{}};d.invites.joins||={};d.invites.leaves||={};d.invites.inviterStats||={};return d;}
+function guildData(id){store.guilds||={};store.guilds[id]||={application:{questions:[],submissions:[],channelId:null,title:"Formulario de Molly",description:"Responde con sinceridad.",enabled:false},invites:{enabled:false,channelId:null,joinMessage:"🌷 {member} llegó gracias a {inviter}.",leaveMessage:"🍃 {member} salió del servidor. Invitó: {inviter}.",joins:{},leaves:{},inviterStats:{}}};const d=store.guilds[id];d.application||={questions:[],submissions:[],channelId:null,title:"Formulario de Molly",description:"Responde con sinceridad.",enabled:false};d.application.questions||=[];d.application.submissions||=[];d.application.sessions||={};d.invites||={enabled:false,joins:{},leaves:{},inviterStats:{}};d.invites.joins||={};d.invites.leaves||={};d.invites.inviterStats||={};return d;}
 const admin=i=>Boolean(i.memberPermissions?.has(PermissionFlagsBits.Administrator)||i.memberPermissions?.has(PermissionFlagsBits.ManageGuild));
 const em=(title,description)=>new EmbedBuilder().setColor(0xE8A8D8).setTitle(title).setDescription(description).setFooter({text:"Molly • Comunidad"});
 const safe=(s,n=1000)=>String(s||"").slice(0,n);
@@ -18,7 +18,7 @@ function fill(template,member,inviter,invite,stats){return String(template||"").
 const inviteCache=new Map();
 export const engagementSlashCommands=[
  new SlashCommandBuilder().setName("apply").setDescription("Formularios y postulaciones de la comunidad").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-  .addSubcommand(s=>s.setName("setup").setDescription("Crear o editar el cuestionario (hasta 5 preguntas)").addStringOption(o=>o.setName("titulo").setDescription("Título del formulario").setMaxLength(180).setRequired(true)).addStringOption(o=>o.setName("descripcion").setDescription("Descripción").setMaxLength(900).setRequired(false)).addChannelOption(o=>o.setName("canal").setDescription("Canal donde se publicará").addChannelTypes(ChannelType.GuildText).setRequired(true)).addStringOption(o=>o.setName("preguntas").setDescription("Una pregunta por línea; máximo cinco").setMaxLength(900).setRequired(true)))
+  .addSubcommand(s=>s.setName("editar").setDescription("Abrir el editor interactivo del formulario"))
   .addSubcommand(s=>s.setName("publicar").setDescription("Publicar o actualizar el panel de postulaciones"))
   .addSubcommand(s=>s.setName("revisar").setDescription("Ver postulaciones pendientes")),
  new SlashCommandBuilder().setName("invites").setDescription("Seguimiento de invitaciones del servidor")
@@ -58,11 +58,34 @@ export async function handleEngagementMemberRemove(member){
  save();
  if(cfg.enabled&&cfg.channelId){const ch=await member.guild.channels.fetch(cfg.channelId).catch(()=>null);if(ch?.isTextBased()){const inviter=record.inviterId?await member.client.users.fetch(record.inviterId).catch(()=>null):null;const text=fill(cfg.leaveMessage,member,inviter,{code:record.code},cfg.inviterStats[key]);await ch.send({content:text,allowedMentions:{users:inviter?[inviter.id]:[]}}).catch(()=>{});}}
 }
-function applicationPanel(d){return {embeds:[em("📝 "+d.title,d.description+"\n\n**Preguntas:**\n"+d.questions.map((q,i)=>(i+1)+". "+q).join("\n")+"\n\nPulsa el botón para responder. Tus respuestas se guardarán para revisión del equipo.")],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_apply_start").setLabel("Responder cuestionario").setEmoji("📝").setStyle(ButtonStyle.Primary))]};}
+function applicationPanel(d,guildId){return {embeds:[em("📝 "+d.title,d.description+"\n\n**"+d.questions.length+" preguntas** · Respuestas privadas por mensaje directo.\n\nPulsa el botón para iniciar el formulario. Molly te enviará las preguntas una por una.")],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_apply_start:"+guildId).setLabel("📝 Iniciar formulario").setStyle(ButtonStyle.Primary))]};}
+function applicationEditor(app){
+ const preview=app.questions.length?app.questions.slice(0,18).map((q,n)=>"**"+(n+1)+".** "+q).join("\n"):"Todavía no agregaste preguntas.";
+ const more=app.questions.length>18?"\n… y "+(app.questions.length-18)+" preguntas más.":"";
+ const rows=[
+  new ActionRowBuilder().addComponents(
+   new ButtonBuilder().setCustomId("molly_apply_editor_add").setLabel("➕ Agregar pregunta").setStyle(ButtonStyle.Success),
+   new ButtonBuilder().setCustomId("molly_apply_editor_details").setLabel("✏️ Editar título y descripción").setStyle(ButtonStyle.Primary)
+  ),
+  new ActionRowBuilder().addComponents(
+   new ButtonBuilder().setCustomId("molly_apply_editor_remove").setLabel("➖ Quitar última pregunta").setStyle(ButtonStyle.Secondary).setDisabled(!app.questions.length),
+   new ButtonBuilder().setCustomId("molly_apply_editor_clear").setLabel("🗑️ Borrar preguntas").setStyle(ButtonStyle.Danger).setDisabled(!app.questions.length),
+   new ButtonBuilder().setCustomId("molly_apply_editor_publish").setLabel("📢 Publicar formulario").setStyle(ButtonStyle.Success).setDisabled(!app.questions.length)
+  )
+ ];
+ return {embeds:[em("📝 Editor de formularios · Molly","**"+safe(app.title,180)+"**\n"+safe(app.description,900)+"\n\n**Preguntas ("+app.questions.length+"):**\n"+preview+more+"\n\nPodés agregar todas las preguntas que necesites. Cada respuesta se solicitará por privado, de a una.")],components:rows};
+}
+function applicationQuestionMessage(app,guildId,session,index){
+ const q=app.questions[index];
+ return {embeds:[em("📝 "+safe(app.title,180),"**Pregunta "+(index+1)+" de "+app.questions.length+"**\n\n"+q+"\n\nRespondé esta pregunta para continuar. Tus respuestas son privadas.")],components:[new ActionRowBuilder().addComponents(
+  new ButtonBuilder().setCustomId("molly_apply_answer:"+guildId+":"+index+":"+session.id).setLabel("✍️ Responder pregunta").setStyle(ButtonStyle.Primary),
+  new ButtonBuilder().setCustomId("molly_apply_cancel:"+guildId).setLabel("✖️ Cancelar formulario").setStyle(ButtonStyle.Danger)
+ )]};
+}
 async function publishApplication(i,d){
  const channel=d.application.channelId?await i.guild.channels.fetch(d.application.channelId).catch(()=>null):null;
  if(!channel?.isTextBased()){await i.reply({content:"Configura primero un canal válido con /apply setup.",ephemeral:true});return;}
- const sent=await channel.send(applicationPanel(d.application));d.application.panelMessageId=sent.id;save();
+ const sent=await channel.send(applicationPanel(d.application,i.guild.id));d.application.panelMessageId=sent.id;save();
  await i.reply({content:"✅ Panel de postulaciones publicado en "+channel+".",ephemeral:true});
 }
 async function showReview(i,app){
