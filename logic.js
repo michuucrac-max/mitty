@@ -1357,11 +1357,14 @@ export async function handleCommand(
                 { name: "{date}", value: "Fecha actual", inline: true },
                 { name: "{time}", value: "Hora actual", inline: true },
                 { name: "{role}", value: "Mención del rol configurado", inline: true },
-                { name: "{member}", value: "Miembro relacionado con la acción", inline: true },
-                { name: "{user}", value: "Alias de {member}", inline: true },\n                { name: "{username}", value: "Nombre de usuario", inline: true },\n                { name: "{userId}", value: "ID del usuario", inline: true },
+                { name: "{member}", value: "Mención del miembro", inline: true },
+                { name: "{user}", value: "Alias de {member}", inline: true },
+                { name: "{username}", value: "Nombre de usuario", inline: true },
+                { name: "{userId}", value: "ID del usuario", inline: true },
                 { name: "{alliance}", value: "Nombre de la alianza", inline: true },
-                { name: "{allianceLink}", value: "Invitación de la alianza", inline: true },\n                { name: "{author}", value: "Autor de una interacción compatible", inline: true },\n                { name: "{target}", value: "Mención del usuario objetivo", inline: true },\n                { name: "{targetName}", value: "Nombre del usuario objetivo", inline: true },
-                { name: "{target}", value: "Usuario objetivo de la interacción", inline: true },
+                { name: "{allianceLink}", value: "Invitación de la alianza", inline: true },
+                { name: "{author}", value: "Autor de una interacción compatible", inline: true },
+                { name: "{target}", value: "Mención del usuario objetivo", inline: true },
                 { name: "{targetName}", value: "Nombre del usuario objetivo", inline: true }
             )
             .setColor(0xE8A8D8)
