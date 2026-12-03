@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { SlashCommandBuilder, PermissionFlagsBits } from "discord.js";
 
 const FILE = path.resolve("./prefix-config.json");
 const API = "https://api.github.com";
@@ -37,6 +38,13 @@ export async function loadPrefixConfig() {
 }
 export function getGuildPrefix(guildId) { return String(config.guilds?.[guildId]?.prefix || DEFAULT_PREFIX); }
 
+export const prefixSlashCommands = [
+  new SlashCommandBuilder().setName("prefix").setDescription("Consultar o cambiar el prefijo del servidor")
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .addStringOption(option => option.setName("nuevo").setDescription("Nuevo prefijo (1 a 5 caracteres); usa reset para volver a m;").setMaxLength(5).setRequired(false))
+    .toJSON()
+];
+
 async function persist() {
   fs.writeFileSync(FILE,JSON.stringify(config,null,2));
   if(!TOKEN) return false;
@@ -65,4 +73,25 @@ export async function handlePrefixCommand(message,args=[]) {
   const previous=config.guilds[message.guild.id];config.guilds[message.guild.id]={prefix:requested};
   try {const cloud=await persist();return message.reply(`✅ ¡Listo! El prefijo ahora es **${requested}** en este servidor.${cloud?" Guardado en GitHub.":" Guardado localmente; sin GITHUB_TOKEN no se conservará tras reinicios."}`);}
   catch(error){if(previous)config.guilds[message.guild.id]=previous;else delete config.guilds[message.guild.id];console.error("[MOLLY] Error guardando prefijo:",error);return message.reply("❌ No pude guardar el prefijo en GitHub; dejé el anterior sin cambios.");}
+}
+
+
+export async function handlePrefixSlash(interaction) {
+  if (!interaction.isChatInputCommand() || interaction.commandName !== "prefix") return false;
+  if (!interaction.guild) { await interaction.reply({ content: "Este comando solo funciona dentro de un servidor.", ephemeral: true }); return true; }
+  if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) { await interaction.reply({ content: "Necesitas el permiso Administrar servidor.", ephemeral: true }); return true; }
+  const current = getGuildPrefix(interaction.guild.id);
+  const requested = String(interaction.options.getString("nuevo") || "").trim();
+  if (!requested) { await interaction.reply({ content: "🐾 El prefijo de este servidor es **" + current + "**.", ephemeral: true }); return true; }
+  if (["reset","default","predeterminado"].includes(requested.toLowerCase())) {
+    const previous = config.guilds[interaction.guild.id]; delete config.guilds[interaction.guild.id];
+    try { const cloud = await persist(); await interaction.reply({ content: "✅ Prefijo restablecido a **m;**." + (cloud ? " Guardado en GitHub." : " Guardado localmente."), ephemeral: true }); }
+    catch (error) { if (previous) config.guilds[interaction.guild.id] = previous; console.error("[MOLLY] Error guardando prefijo:", error); await interaction.reply({ content: "❌ No pude guardar el cambio; el prefijo anterior se mantiene.", ephemeral: true }); }
+    return true;
+  }
+  if (requested.length > 5 || /\\s/.test(requested) || /[<>@]/.test(requested)) { await interaction.reply({ content: "❌ El prefijo debe tener entre 1 y 5 caracteres, sin espacios ni menciones.", ephemeral: true }); return true; }
+  const previous = config.guilds[interaction.guild.id]; config.guilds[interaction.guild.id] = { prefix: requested };
+  try { const cloud = await persist(); await interaction.reply({ content: "✅ El prefijo ahora es **" + requested + "**." + (cloud ? " Guardado en GitHub." : " Guardado localmente."), ephemeral: true }); }
+  catch (error) { if (previous) config.guilds[interaction.guild.id] = previous; else delete config.guilds[interaction.guild.id]; console.error("[MOLLY] Error guardando prefijo:", error); await interaction.reply({ content: "❌ No pude guardar el cambio; el prefijo anterior se mantiene.", ephemeral: true }); }
+  return true;
 }
