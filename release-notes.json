@@ -31,5 +31,9 @@
     "title": "Comunidad multi-servidor, AutoMod y comandos globales",
     "summary": "Molly amplía sus herramientas para funcionar en varios servidores, incorpora registros de AutoMod nativo y mejora la publicación de comandos y novedades.",
     "description": "• Se habilita la configuración independiente por servidor para los módulos de comunidad.\n• Se agregan mensajes anónimos con canal configurable y respuestas automáticas que coinciden con el mensaje completo.\n• Se incorpora el museo comunitario, que cuenta reacciones y actualiza una publicación con el total.\n• Se añaden autoroles al ingresar y roles persistentes que se restauran cuando el miembro vuelve.\n• Las sugerencias se envían al equipo de desarrollo por mensaje privado.\n• Molly escucha las acciones de AutoMod nativo de Discord y puede registrarlas en un canal elegido desde /dashboard.\n• Los comandos Slash se publican globalmente y /dashboard se coloca primero en el registro para destacarlo en el perfil de la aplicación."
+  },
+  "0.23.0": {
+    "title": "Web estacional, novedades y personalización desde el perfil",
+    "description": "• La web anuncia cada nueva versión con una ventana de novedades que se muestra una sola vez por actualización.\\n• Molly Servers mejora la experiencia para descubrir comunidades y entrar mediante invitaciones publicadas.\\n• El estado público muestra la latencia de Discord y la cantidad de servidores conectados.\\n• La personalización de la página se trasladó al perfil e incluye tema, color, animaciones y modo de optimización.\\n• Se añadieron efectos estacionales y partículas configurables.\\n• Se retiró la integración de Spotify."
   }
 }
