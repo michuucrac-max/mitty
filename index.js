@@ -677,7 +677,7 @@ client.on(
                     const embed = new EmbedBuilder()
                         .setColor(0xff9ed2)
                         .setTitle("✨ " + String(release.title || "Novedades de Molly"))
-                        .setDescription("**Versión " + version + "**\\n" + String(release.description || "Hay mejoras nuevas disponibles en Molly.").slice(0, 3800))
+                        .setDescription("**Versión " + version + "**\n" + String(release.description || "Hay mejoras nuevas disponibles en Molly.").slice(0, 3800))
                         .setFooter({ text: "Molly · Novedades oficiales" })
                         .setTimestamp();
                     await message.reply({ embeds: [embed] });
