@@ -129,6 +129,7 @@ function dashboardEmbed(section = "general", guildId = null) {
   return new EmbedBuilder().setTitle(`🐾 Molly • ${title}`).setDescription(description).setColor(common.color).setFooter(common.footer);
 }
 function dashboardRows(guildId = null, category = "general", target = "welcome") {
+  if ((category === "commands" || category === "commands2") && target === "welcome") target = "profile";
   const groups = {
     general: [["help","/help"],["profile","/profile"],["ping","/ping"],["invite","/invite"]],
     xp: [["rankup","/rankup"],["rankupdisable","Desactivar rankup"],["rewards","Añadir recompensa"],["rewardremove","Eliminar recompensa"],["multiplier","/rankup multiplier"],["multiplierOff","Desactivar multiplicador"],["recover","Recuperar niveles"],["leaderboard","/leaderboard"],["daily","m;daily"],["rank","m;rank"],["afk","m;afk"],["tip","m;tip"]],
@@ -197,7 +198,8 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
         {label:"🇫🇷 Français",value:"fr",description:"Interface en français"},
         {label:"🇩🇪 Deutsch",value:"de",description:"Deutsche Oberfläche"},
         {label:"🇨🇳 中文",value:"zh-CN",description:"简体中文界面"},
-        {label:"🇯🇵 日本語",value:"ja",description:"日本語の画面"}
+        {label:"🇯🇵 日本語",value:"ja",description:"日本語の画面"},
+        {label:"🇰🇷 한국어",value:"ko",description:"한국어 인터페이스"}
       ];
       const current=config.guildLanguage?.[guildId]||"es-AR";
       const languageRow=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
@@ -1432,10 +1434,10 @@ export async function handleDashboardInteraction(interaction) {
   }
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_language") {
     if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({content:"Necesitás el permiso Gestionar servidor.",ephemeral:true}); return true; }
-    const allowed=new Set(["es-AR","en","fr","de","zh-CN","ja"]),locale=interaction.values[0];
+    const allowed=new Set(["es-AR","en","fr","de","zh-CN","ja","ko"]),locale=interaction.values[0];
     if(!allowed.has(locale)){await interaction.reply({content:"Ese idioma no está disponible.",ephemeral:true});return true;}
     config.guildLanguage ||= {};config.guildLanguage[interaction.guild.id]=locale;saveConfig();
-    const names={"es-AR":"Español (Argentina)","en":"English","fr":"Français","de":"Deutsch","zh-CN":"中文","ja":"日本語"};
+    const names={"es-AR":"Español (Argentina)","en":"English","fr":"Français","de":"Deutsch","zh-CN":"中文","ja":"日本語","ko":"한국어"};
     await interaction.update({embeds:[new EmbedBuilder().setColor(0xE8A8D8).setTitle("🌐 Idioma guardado").setDescription("Idioma seleccionado: **"+names[locale]+"**.\nLa preferencia quedó guardada para este servidor. El panel de idioma ya está conectado; la traducción integral de todos los módulos se irá aplicando por secciones.")],components:dashboardRows(interaction.guild.id,"general","language")});
     return true;
   }
