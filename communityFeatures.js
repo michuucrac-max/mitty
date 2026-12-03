@@ -115,6 +115,8 @@ export async function updateWebCommunitySettings(guildId, patch = {}) {
   config.chatRevival ||= {};
   config.chatRevival.channelIds ||= {};
   config.bump ||= {};
+  config.guildIds ||= [];
+  if (!config.guildIds.includes(id)) config.guildIds.push(id);
   const revival = patch.chatRevival || {};
   const bump = patch.bump || {};
   if (revival.enabled !== undefined) config.chatRevival.enabled = Boolean(revival.enabled);
@@ -122,7 +124,7 @@ export async function updateWebCommunitySettings(guildId, patch = {}) {
     if (revival.channelId) config.chatRevival.channelIds[id] = String(revival.channelId);
     else delete config.chatRevival.channelIds[id];
   }
-  if (revival.roleId !== undefined && revival.roleId) config.chatRevival.roleId = String(revival.roleId);
+  if (revival.roleId !== undefined) { if (revival.roleId) config.chatRevival.roleId = String(revival.roleId); else delete config.chatRevival.roleId; }
   if (revival.inactiveMinutes !== undefined) config.chatRevival.inactiveMinutes = Number(revival.inactiveMinutes);
   if (revival.message !== undefined) config.chatRevival.message = String(revival.message);
   if (bump.enabled !== undefined) config.bump.enabled = Boolean(bump.enabled);
