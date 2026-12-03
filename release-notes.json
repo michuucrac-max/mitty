@@ -70,6 +70,6 @@
   },
   "0.31.1": {
     "title": "Placeholders unificados y mensajes multilínea",
-    "description": "• Se unificó el reemplazo de variables en mensajes y embeds de la web y Discord, respetando mayúsculas y minúsculas en los nombres de las variables.\\n• Los embeds guardados y publicados desde el dashboard ahora procesan placeholders al enviarse.\\n• Los mensajes, descripciones y recordatorios guardados desde la web conservan los saltos de línea y los párrafos.\\n• Se amplió el reconocimiento de variables dinámicas para interacciones y tickets sin reemplazar variables desconocidas por texto vacío."
+    "description": "• Se unificó el reemplazo de variables en mensajes y embeds de la web y Discord, respetando mayúsculas y minúsculas en los nombres de las variables.\n• Los embeds guardados y publicados desde el dashboard ahora procesan placeholders al enviarse.\n• Los mensajes, descripciones y recordatorios guardados desde la web conservan los saltos de línea y los párrafos.\n• Se amplió el reconocimiento de variables dinámicas para interacciones y tickets sin reemplazar variables desconocidas por texto vacío."
   }
 }
