@@ -21,4 +21,5 @@ $("accent").addEventListener("input",()=>document.documentElement.style.setPrope
 async function init(){try{const me=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());if(!me.authenticated){$("login-note").hidden=false;return;}csrf=me.csrfToken;const p=await fetch("/api/preferences",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json());apply(p);$("settings").hidden=false;}catch{$("login-note").hidden=false;}}
 $("save").addEventListener("click",async()=>{const payload={accent:$("accent").value,theme:$("theme").value,animation:$("animation").value,optimization:$("optimization").checked};try{const r=await fetch("/api/preferences",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json","x-csrf-token":csrf},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"No se pudo guardar.");apply(d);$("message").textContent="✓ Tu personalización quedó guardada. Actualizando la vista…";setTimeout(()=>location.reload(),650);}catch(e){$("message").textContent=e.message;}});
 init();
-</script></body></html>
+</script>  <script src="/seasonal.js" defer></script>
+</body></html>
