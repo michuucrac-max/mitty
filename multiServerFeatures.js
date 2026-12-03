@@ -444,6 +444,16 @@ export async function handleMultiServerInteraction(interaction) {
     }
   }
 
+  // Main dashboard shortcut: open this module's own interactive sub-panel.
+  if (interaction.isButton() && interaction.customId === "molly_dash_open_community_tools") {
+    if (!interaction.guild || !isAdmin(interaction)) {
+      await interaction.reply({ content: "Necesitás Gestionar servidor para abrir esta configuración.", ephemeral: true });
+      return true;
+    }
+    await interaction.reply({ ...panelPayload(interaction.guild.id), ephemeral: true });
+    return true;
+  }
+
   if (!interaction.isButton() && !interaction.isStringSelectMenu() &&
       !interaction.isChannelSelectMenu() && !interaction.isRoleSelectMenu() &&
       !interaction.isModalSubmit()) return false;
