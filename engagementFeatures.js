@@ -236,8 +236,9 @@ export async function handleEngagementInteraction(i){
  if(i.isButton()&&i.customId==="molly_apply_next"){
   if(!i.guild||!admin(i)){await i.reply({content:"No tenés permiso para revisar.",ephemeral:true});return true;}
   const app=guildData(i.guild.id).application,pending=app.submissions.filter(x=>x.status==="pending");
-  if(pending.length<=1){await i.update({content:"No hay más postulaciones pendientes.",embeds:[],components:[]});return true;}
-  const next=pending[1],questions=next.questions||app.questions,desc=next.answers.map((a,n)=>"**"+(n+1)+". "+(questions[n]||"Pregunta "+(n+1))+"**\n"+a).join("\n\n").slice(0,3800);
+  if(!pending.length){await i.update({content:"No hay más postulaciones pendientes.",embeds:[],components:[]});return true;}
+  const currentId=i.message?.components?.[0]?.components?.[0]?.customId?.split(":")[1];
+  const next=pending.find(x=>x.id!==currentId)||pending[0],questions=next.questions||app.questions,desc=next.answers.map((a,n)=>"**"+(n+1)+". "+(questions[n]||"Pregunta "+(n+1))+"**\n"+a).join("\n\n").slice(0,3800);
   const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_apply_decide:"+next.id+":accepted").setLabel("✅ Aceptar").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("molly_apply_decide:"+next.id+":rejected").setLabel("❌ Rechazar").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("molly_apply_next").setLabel("➡️ Siguiente").setStyle(ButtonStyle.Secondary));
   await i.update({embeds:[em("📨 Postulación de "+next.username,desc)],components:[row]});return true;
  }
