@@ -1,6 +1,6 @@
 # Molly
 
-**Molly** es un bot de Discord pensado para darle vida a tu comunidad: reúne herramientas de administración, funciones sociales, progresión por experiencia y una economía interactiva, todo en un mismo lugar.
+**Molly** es un bot de Discord con dashboard web para administrar comunidades: reúne moderación, herramientas sociales, tickets, experiencia, economía interactiva y personalización estacional.
 
 > Una compañera para tu servidor: configurable, práctica y con personalidad propia.
 
@@ -81,7 +81,8 @@ DATABASE_URL=URL_INTERNA_DE_POSTGRESQL_DE_RENDER
 - `TOKEN` es obligatorio.
 - `PORT` es opcional; por defecto se usa el puerto `3000`.
 - `OWNER_ID` y `GIF_TOKEN` se usan si las funciones correspondientes están configuradas.
-- `GITHUB_TOKEN` es opcional y se utiliza para la sincronización de perfiles con GitHub.
+- `GITHUB_TOKEN` es opcional y se utiliza exclusivamente para la sincronización de perfiles con GitHub.
+- `MOLLY_IMAGE_CHANNEL_ID` es obligatorio para `/imageurl`: ID de un canal privado donde Molly tenga permisos para ver el canal, enviar mensajes y adjuntar archivos. Las imágenes se almacenan como adjuntos de Discord; no se suben a GitHub.
 - `DATABASE_URL` es la URL interna de PostgreSQL de Render. Molly verifica la conexión al iniciar y expone su estado en `/health`. La capa PostgreSQL está preparada, pero los módulos JSON existentes deben migrarse al adaptador para que sus cambios cotidianos queden guardados en la base de datos.
 
 **Importante:** no subas el archivo `.env` ni compartas tus tokens. Si un token se filtra, regeneralo desde el servicio correspondiente.
@@ -217,7 +218,7 @@ Este proyecto se distribuye bajo la licencia MIT. Consultá el archivo de licenc
 
 ---
 
-**Molly** · Hecha para comunidades que quieren compartir, jugar y crecer juntas.
+**Molly** · Hecha para comunidades.s que quieren compartir, jugar y crecer juntas.
 
 ## Biblioteca de embeds y perfiles interactivos
 
