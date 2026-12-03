@@ -1924,7 +1924,7 @@ export function getBumpReminderStatus(guildId) {
   const lastBumpAt = Number(guildState.lastBumpAt) || 0;
   const reminderMinutes = Math.max(1, Number(config.bump?.reminderMinutes) || 120);
   const dueAt = lastBumpAt ? lastBumpAt + reminderMinutes * 60_000 : null;
-  return { lastBumpAt: lastBumpAt || null, reminderMinutes, dueAt, remainingMs: dueAt ? Math.max(0, dueAt - Date.now()) : null };
+  return { enabled: config.bump?.enabled !== false, lastBumpAt: lastBumpAt || null, reminderMinutes, dueAt, remainingMs: dueAt ? Math.max(0, dueAt - Date.now()) : null };
 }
 
 export async function checkBumpReminder(client, guildId, guildState = getGuildState(guildId)) {
