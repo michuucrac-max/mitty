@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 import { getProfile } from "./logic.js";
+import { getSocialProfile, getSocialUpdates, isFollowing, toggleFollow, publishSocialUpdate } from "./socialFeatures.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders } from "./communityFeatures.js";
@@ -22,6 +23,7 @@ let sessionWrite = Promise.resolve();
 let directoryWrite = Promise.resolve();
 let portalClient = null;
 const publicFormRate = new Map();
+const socialUpdateRate = new Map();
 
 const snowflake = value => typeof value === "string" && /^\d{17,20}$/.test(value);
 const safeText = (value, max) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
@@ -195,6 +197,56 @@ function validHttps(value) {
 
 export function mountWebPortal(app, client) {
   portalClient = client;
+  app.get("/profile/:userId", (req, res) => {
+    if (!snowflake(String(req.params.userId))) return res.status(404).send("Perfil no encontrado.");
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.sendFile("profile.html", { root: "public" });
+  });
+  app.get("/api/profiles/:userId", async (req, res) => {
+    const userId = String(req.params.userId);
+    if (!snowflake(userId)) return res.status(404).json({ error: "Perfil no encontrado." });
+    try {
+      const user = await client.users.fetch(userId);
+      let viewerId = "";
+      try { viewerId = (await getSession(req))?.user?.id || ""; } catch {}
+      const profile = getSocialProfile(userId);
+      return res.json({ user: { id: user.id, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 256, extension: "png" }) }, profile, updates: getSocialUpdates(userId), authenticated: Boolean(viewerId), isOwner: viewerId === userId, following: Boolean(viewerId && viewerId !== userId && isFollowing(viewerId, userId)) });
+    } catch { return res.status(404).json({ error: "No se pudo encontrar este perfil de Discord." }); }
+  });
+  app.post("/api/profiles/:userId/follow", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const userId = String(req.params.userId), followerId = String(req.mollySession.user.id);
+    if (!snowflake(userId) || userId === followerId) return res.status(400).json({ error: "No podés seguir ese perfil." });
+    try { await client.users.fetch(userId); } catch { return res.status(404).json({ error: "Ese perfil no está disponible." }); }
+    const following = toggleFollow(followerId, userId);
+    return res.json({ ok: true, following, profile: getSocialProfile(userId) });
+  });
+  app.post("/api/profiles/:userId/updates", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const userId = String(req.params.userId);
+    if (!snowflake(userId) || userId !== String(req.mollySession.user.id)) return res.status(403).json({ error: "Solo podés publicar novedades en tu propio perfil." });
+    const now = Date.now(), previous = socialUpdateRate.get(userId) || [];
+    const recent = previous.filter(time => now - time < 60 * 60 * 1000);
+    if (recent.length >= 3) return res.status(429).json({ error: "Podés publicar hasta 3 novedades por hora." });
+    let update;
+    try { update = publishSocialUpdate(userId, safeText(req.body?.text, 280)); }
+    catch (error) { return res.status(400).json({ error: error.message }); }
+    recent.push(now); socialUpdateRate.set(userId, recent);
+    let sent = 0, failed = 0;
+    const recipients = [...new Set(update.followers)].filter(id => id !== userId);
+    for (let i = 0; i < recipients.length; i += 5) {
+      const batch = recipients.slice(i, i + 5);
+      const results = await Promise.all(batch.map(async id => {
+        try {
+          const follower = await client.users.fetch(id);
+          await follower.send({ content: "💌 **Nueva actualización de " + safeText(req.mollySession.user.globalName || req.mollySession.user.username, 80) + "**\n\n" + update.text + "\n\nVer perfil: " + (process.env.PUBLIC_BASE_URL || "") + "/profile/" + userId, allowedMentions: { parse: [] } });
+          return true;
+        } catch { return false; }
+      }));
+      sent += results.filter(Boolean).length; failed += results.length - results.filter(Boolean).length;
+    }
+    return res.status(201).json({ ok: true, update: { id: update.id, text: update.text, createdAt: update.createdAt }, notifications: { sent, failed } });
+  });
   app.get("/apply/:guildId", (req, res) => {
     if (!snowflake(String(req.params.guildId))) return res.status(404).send("Cuestionario no encontrado.");
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
