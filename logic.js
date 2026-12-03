@@ -622,6 +622,7 @@ export function setRankupCallback(callback) { rankupCallback = typeof callback =
 const xpCooldowns = new Map();
 const XP_COOLDOWN_MS = 60_000;
 export function xpNeeded(level) { return 100; }
+export function setCommunityXpConfig(config) { communityConfigForXp = config && typeof config === "object" ? config : {}; }
 
 function getXpMultiplier(guildId) {
     const settings = communityConfigForXp.xpSettings?.[guildId] || {};
