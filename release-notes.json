@@ -40,5 +40,9 @@
     "title": "Almacenamiento de imágenes en Discord y renovación estacional",
     "summary": "Las imágenes de /imageurl ahora se alojan en un canal de Discord y la web incorpora fondos estacionales configurables.",
     "description": "• /imageurl deja de subir archivos al repositorio de GitHub y utiliza un canal de almacenamiento de Discord.\n• Se mantiene la sincronización de perfiles con GitHub como función independiente.\n• La web incorpora imágenes de primavera, verano, otoño e invierno mediante enlaces CDN de Discord.\n• Se actualiza la información pública, la ayuda y la documentación del proyecto."
+  },
+  "0.25.0": {
+    "title": "Estado de Molly más completo",
+    "description": "La página pública ahora muestra el avatar de Molly, latencia, servidores, usuarios asistidos (estimación), tiempo en línea, una selección de comandos y un comando destacado al azar con su explicación. También se mantienen los fondos estacionales de primavera, verano, otoño e invierno."
   }
 }
