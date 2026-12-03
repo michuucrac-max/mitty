@@ -309,7 +309,8 @@ export function mountWebPortal(app, client) {
           : null;
         guilds.push({
           id: guildId,
-          name: String(guild?.name || (item.nameUnavailable ? item.name : item.name) || ("Servidor · " + guildId.slice(-4))),\n          nameUnavailable: Boolean(!guild?.name && item.nameUnavailable),
+          name: String(guild?.name || (item.nameUnavailable ? item.name : item.name) || ("Servidor · " + guildId.slice(-4))),
+          nameUnavailable: Boolean(!guild?.name && item.nameUnavailable),
           icon: icon || "https://cdn.discordapp.com/embed/avatars/" + (Number(guildId.slice(-1)) % 6) + ".png",
           memberCount: Number.isFinite(guild?.memberCount) ? guild.memberCount : 0,
           installed: Boolean(guild),
