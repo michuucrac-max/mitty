@@ -126,6 +126,7 @@ function dashboardEmbed(section = "general", guildId = null) {
     security: ["Seguridad", (() => { const v = config.verification?.[guildId], trap=config.security?.[guildId], tag=config.serverTagRoles?.[guildId]; return "El panel está limitado a miembros con el permiso **Gestionar servidor**.\n\n**Verificación CAPTCHA**\nEstado: **" + (v?.enabled ? "Activada" : "Desactivada") + "**\nCanal: " + (v?.channelId ? "<#" + v.channelId + ">" : "Sin configurar") + "\nRol: " + (v?.roleId ? "<@&" + v.roleId + ">" : "Sin configurar") + "\n\n**Seguridad**\nCanal trampa: "+(trap?.trapChannelId?"<#"+trap.trapChannelId+">":"sin configurar")+"\nAnti-spam: "+(trap?.antiSpamEnabled===false?"desactivado":"activado")+"\nRol por etiqueta: "+(tag?"<@&"+tag+">":"sin configurar")+"\n\nEl CAPTCHA y otras opciones avanzadas también pueden configurarse con /verification y /security-config. AutoMod, contadores y estado del servidor: /automod, /counter y /serverstatus."; })()],
     tickets: ["Tickets", "Configura el canal del panel, la categoría donde se crearán los tickets, el canal de registros, los roles de soporte, el formato de los canales, los embeds guardados, el diseño visual de los embeds del panel y del ticket, y los tipos de solicitud."],
     economy: ["Economía", "Configura el mercado nocturno, su canal de anuncios y si puede aparecer."],
+    community_plus: ["Comunidad avanzada", "Mensajes anónimos, respuestas automáticas exactas, museo comunitario, autoroles y permroles. Abrí el panel para configurar cada módulo por separado."],
     appearance: ["Apariencia", "Tema: rosa pastel y lavanda. Los cambios de apariencia no alteran los mensajes ni los perfiles."]
   };
   const [title, description] = pages[section] || pages.general;
@@ -155,7 +156,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
   };
   const categorySelect = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder().setCustomId("molly_dash_category").setPlaceholder("1 · Elige una categoría")
-      .addOptions([{label:"General",value:"general",emoji:"📚"},{label:"XP y rangos",value:"xp",emoji:"🏆"},{label:"Comunidad",value:"community",emoji:"🌷"},{label:"Seguridad y moderación",value:"security",emoji:"🛡️"},{label:"Herramientas",value:"tools",emoji:"🧩"},{label:"Tickets",value:"tickets",emoji:"🎟️"},{label:"Economía",value:"economy",emoji:"🪙"},{label:"Comandos Slash · 1",value:"commands",emoji:"⚙️"},{label:"Comandos Slash · 2",value:"commands2",emoji:"🧰"}])
+      .addOptions([{label:"General",value:"general",emoji:"📚"},{label:"XP y rangos",value:"xp",emoji:"🏆"},{label:"Comunidad",value:"community",emoji:"🌷"},{label:"Seguridad y moderación",value:"security",emoji:"🛡️"},{label:"Herramientas",value:"tools",emoji:"🧩"},{label:"Tickets",value:"tickets",emoji:"🎟️"},{label:"Economía",value:"economy",emoji:"🪙"},{label:"Comunidad avanzada",value:"community_plus",emoji:"🪄"},{label:"Comandos Slash · 1",value:"commands",emoji:"⚙️"},{label:"Comandos Slash · 2",value:"commands2",emoji:"🧰"}])
   );
   const commandSelect = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder().setCustomId("molly_dash_commands:"+category).setPlaceholder("2 · Elige un comando")
@@ -195,6 +196,12 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       return [categorySelect,targetRow,editRow];
     }
     return [categorySelect,commandSelect,targetRow,toggles];
+  }
+  if (category === "community_plus") {
+    return [categorySelect, new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId("molly_dash_open_community_tools")
+        .setLabel("Abrir configuración de comunidad").setEmoji("🪄").setStyle(ButtonStyle.Primary)
+    )];
   }
   if (category === "economy") {
     return [categorySelect,new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
