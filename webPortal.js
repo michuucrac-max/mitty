@@ -195,12 +195,14 @@ export function mountWebPortal(app, client) {
     res.sendFile("apply.html", { root: "public" });
   });
   app.get("/api/public-forms/:guildId", (req, res) => {
+    if (!snowflake(String(req.params.guildId))) return res.status(404).json({ error: "Este cuestionario no está disponible." });
     const form = getWebApplicationForm(String(req.params.guildId));
     if (!form) return res.status(404).json({ error: "Este cuestionario no está disponible." });
     res.setHeader("Cache-Control", "no-store, private");
     return res.json({ form });
   });
   app.post("/api/public-forms/:guildId/responses", async (req, res) => {
+    if (!snowflake(String(req.params.guildId))) return res.status(404).json({ error: "Este cuestionario no está disponible." });
     const key = String(req.ip || req.socket?.remoteAddress || "unknown");
     const now = Date.now();
     const recent = (publicFormRate.get(key) || []).filter(time => now - time < 15 * 60 * 1000);
