@@ -538,7 +538,7 @@ client.on(
             if (prefixCommand === "bump") {
                 const result = await recordServerBump(message.guild.id, message.author.id, "discord");
                 if (result.ok) {
-                    await message.reply("🚀 ¡Bump realizado! Tu servidor quedó destacado en **Molly Servers**. Podés volver a hacerlo en 1 hora.");
+                    await message.reply("🚀 ¡Bump realizado! Tu servidor quedó destacado en **Molly Servers**. Podés volver a hacerlo en 2 horas.");
                 } else if (result.remainingMs) {
                     await message.reply("⏳ Este servidor ya hizo bump. Podés volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.");
                 } else if (result.error === "not_registered") {
@@ -687,7 +687,7 @@ client.on(
                 }
                 const result = await recordServerBump(interaction.guild.id, interaction.user.id, "discord");
                 if (result.ok) {
-                    await interaction.reply({ content: "🚀 ¡Bump realizado! Tu servidor quedó destacado en **Molly Servers**. Podés volver a hacerlo en 1 hora.", ephemeral: true });
+                    await interaction.reply({ content: "🚀 ¡Bump realizado! Tu servidor quedó destacado en **Molly Servers**. Podés volver a hacerlo en 2 horas.", ephemeral: true });
                 } else if (result.remainingMs) {
                     await interaction.reply({ content: "⏳ Este servidor ya hizo bump. Podés volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.", ephemeral: true });
                 } else if (result.error === "not_registered") {
