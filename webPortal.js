@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
-import { PermissionFlagsBits, ChannelType } from "discord.js";
+import { PermissionFlagsBits, ChannelType, EmbedBuilder } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings } from "./communityFeatures.js";
+import { getSavedEmbeds, saveEmbedTemplate } from "./embedStorage.js";
+import { getTicketDashboardSettings, updateTicketDashboardSettings, publishTicketDashboardPanel } from "./ticketFeatures.js";
 
 const SESSION_KEY = "molly-web-sessions.json";
 const DIRECTORY_KEY = "molly-server-directory.json";
@@ -380,6 +382,81 @@ export function mountWebPortal(app, client) {
     res.json({ ok: true, message: "Configuración guardada." });
   });
 
+  app.get("/api/dashboard/:guildId/embeds", requireSession, async (req, res) => {
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "Molly debe estar instalada y necesitás permisos de administración." });
+    return res.json({ embeds: getSavedEmbeds(guild.id) });
+  });
+
+  app.post("/api/dashboard/:guildId/embeds", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "Molly debe estar instalada y necesitás permisos de administración." });
+    const body = req.body || {};
+    const name = safeText(body.name, 80);
+    const color = String(body.color || "E8A8D8").replace(/^#/, "");
+    const image = safeText(body.image, 1000);
+    if (!name) return res.status(400).json({ error: "Poné un nombre para guardar el embed." });
+    if (!/^[0-9a-fA-F]{6}$/.test(color)) return res.status(400).json({ error: "El color debe ser hexadecimal." });
+    if (image && !validHttps(image)) return res.status(400).json({ error: "La imagen debe utilizar HTTPS." });
+    const saved = saveEmbedTemplate(guild.id, name, { title: safeText(body.title, 256), description: safeText(body.description, 4096), color, image });
+    if (!saved) return res.status(400).json({ error: "No se pudo guardar. Puede que hayas alcanzado el límite de 50 embeds." });
+    return res.json({ ok: true, embed: saved, embeds: getSavedEmbeds(guild.id) });
+  });
+
+  app.post("/api/dashboard/:guildId/embeds/:embedId/send", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "Molly debe estar instalada y necesitás permisos de administración." });
+    const saved = getSavedEmbeds(guild.id).find(item => item.id === req.params.embedId);
+    if (!saved) return res.status(404).json({ error: "No encontré ese embed guardado." });
+    const channelId = String(req.body?.channelId || "");
+    if (!snowflake(channelId)) return res.status(400).json({ error: "Indicá un ID de canal válido." });
+    const channel = await guild.channels.fetch(channelId).catch(() => null);
+    if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Elegí un canal de texto de este servidor." });
+    const bot = await guild.members.fetchMe();
+    if (!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) return res.status(403).json({ error: "Molly no tiene permisos para publicar embeds en ese canal." });
+    const embed = new EmbedBuilder().setColor(Number.parseInt(saved.color || "E8A8D8", 16) || 0xE8A8D8);
+    if (saved.title) embed.setTitle(saved.title);
+    if (saved.description) embed.setDescription(saved.description);
+    if (saved.image) embed.setImage(saved.image);
+    await channel.send({ embeds: [embed] });
+    return res.json({ ok: true, channelId: channel.id });
+  });
+
+  app.get("/api/dashboard/:guildId/tickets", requireSession, async (req, res) => {
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "Molly debe estar instalada y necesitás permisos de administración." });
+    return res.json(getTicketDashboardSettings(guild.id));
+  });
+
+  app.put("/api/dashboard/:guildId/tickets", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "Molly debe estar instalada y necesitás permisos de administración." });
+    const body = req.body || {}, patch = {};
+    for (const key of ["panelChannelId", "logsChannelId"]) {
+      if (body[key] === undefined) continue;
+      const id = String(body[key] || "");
+      if (id) { if (!snowflake(id)) return res.status(400).json({ error: "El ID del canal no es válido." }); const ch = await guild.channels.fetch(id).catch(() => null); if (!ch?.isTextBased() || ch.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Elegí un canal de texto de este servidor." }); }
+      patch[key] = id;
+    }
+    if (body.categoryId !== undefined) { const id = String(body.categoryId || ""); if (id) { if (!snowflake(id)) return res.status(400).json({ error: "El ID de categoría no es válido." }); const ch = await guild.channels.fetch(id).catch(() => null); if (ch?.type !== ChannelType.GuildCategory) return res.status(400).json({ error: "Elegí una categoría de este servidor." }); } patch.categoryId = id; }
+    if (body.supportRoleIds !== undefined) { if (!Array.isArray(body.supportRoleIds) || body.supportRoleIds.length > 5) return res.status(400).json({ error: "Podés elegir hasta 5 roles de soporte." }); for (const id of body.supportRoleIds) if (!snowflake(String(id)) || !await guild.roles.fetch(String(id)).catch(() => null)) return res.status(400).json({ error: "Uno de los roles no pertenece a este servidor." }); patch.supportRoleIds = body.supportRoleIds; }
+    if (body.nameFormat !== undefined) { if (!["number", "username", "number_username", "ticket_de_username"].includes(body.nameFormat)) return res.status(400).json({ error: "El formato de nombre no es válido." }); patch.nameFormat = body.nameFormat; }
+    for (const key of ["panelEmbedKey", "ticketEmbedKey"]) if (body[key] !== undefined) { const id = String(body[key] || ""); if (id && !getSavedEmbeds(guild.id).some(item => item.id === id)) return res.status(400).json({ error: "No encontré uno de los embeds seleccionados." }); patch[key] = id; }
+    if (body.types !== undefined) { if (!body.types || typeof body.types !== "object" || Array.isArray(body.types)) return res.status(400).json({ error: "Los tipos de tickets no son válidos." }); patch.types = body.types; }
+    try { return res.json({ ok: true, settings: await updateTicketDashboardSettings(guild.id, patch) }); }
+    catch (error) { console.error("[MOLLY][DASHBOARD][TICKETS][ERROR]", { guildId: guild.id, message: error.message }); return res.status(500).json({ error: error.message || "No se pudo guardar la configuración de tickets." }); }
+  });
+
+  app.post("/api/dashboard/:guildId/tickets/publish", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "Molly debe estar instalada y necesitás permisos de administración." });
+    try { return res.json({ ok: true, panel: await publishTicketDashboardPanel(guild) }); }
+    catch (error) { return res.status(400).json({ error: error.message || "No se pudo publicar el panel de tickets." }); }
+  });
   app.get("/api/dashboard/:guildId/welcome", requireSession, async (req, res) => {
     const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
     if (!guild) return res.status(403).json({ error: "Molly debe estar instalada y necesitás permisos de administración." });
