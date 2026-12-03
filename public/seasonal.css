@@ -22,3 +22,5 @@ html[data-optimization="true"] body::before{transition:none}
 html[data-optimization="true"] .molly-season-particle{filter:none;will-change:auto}
 html[data-animation="none"] #molly-season-particles{display:none}
 @media(prefers-reduced-motion:reduce){.molly-season-particle,#molly-release-card{animation:none!important}body::before{transition:none}}
+
+html[data-animation="none"] *,html[data-animation="none"] *::before,html[data-animation="none"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
