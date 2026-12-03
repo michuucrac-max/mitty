@@ -110,6 +110,32 @@ export function getWebCommunitySettings(guildId) {
   };
 }
 
+export function getWebGuildEventSettings(guildId) {
+  const settings = config.guildEvents?.[String(guildId)] || {};
+  return {
+    welcomeChannelId: settings.welcomeChannelId || "",
+    welcomeMode: ["public", "private", "both"].includes(settings.welcomeMode) ? settings.welcomeMode : "public",
+    welcomeMessage: settings.welcomeMessage || "",
+    welcomeRoleId: settings.welcomeRoleId || "",
+    welcomeEmbedTitle: settings.welcomeEmbedTitle || "",
+    welcomeEmbedDescription: settings.welcomeEmbedDescription || "",
+    welcomeEmbedColor: settings.welcomeEmbedColor || "E8A8D8",
+    welcomeEmbedImage: settings.welcomeEmbedImage || "",
+    welcomeDmMessage: settings.welcomeDmMessage || ""
+  };
+}
+
+export async function updateWebGuildEventSettings(guildId, patch = {}) {
+  const id = String(guildId);
+  config.guildIds ||= [];
+  if (!config.guildIds.includes(id)) config.guildIds.push(id);
+  const settings = guildSettings("guildEvents", id);
+  const allowed = ["welcomeChannelId", "welcomeMode", "welcomeMessage", "welcomeRoleId", "welcomeEmbedTitle", "welcomeEmbedDescription", "welcomeEmbedColor", "welcomeEmbedImage", "welcomeDmMessage"];
+  for (const key of allowed) if (patch[key] !== undefined) settings[key] = patch[key];
+  saveConfig();
+  await flushCommunityStorage();
+  return getWebGuildEventSettings(id);
+}
 export async function updateWebCommunitySettings(guildId, patch = {}) {
   const id = String(guildId);
   config.chatRevival ||= {};
