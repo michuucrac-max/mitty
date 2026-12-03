@@ -257,8 +257,28 @@ const client = new Client({
 
 const app = express();
 
-app.get("/", (req, res) => {
-    res.status(200).send("🐾 Molly está online.");
+app.get("/", (_req, res) => {
+    // Friendly landing page so opening the Render service never looks like a blank page.
+    res.status(200).type("html").send(`<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Molly • Estado del servicio</title>
+  <style>
+    body{font-family:system-ui,sans-serif;background:#fff8fb;color:#493747;margin:0;padding:32px 20px}
+    main{max-width:560px;margin:8vh auto;background:white;border:1px solid #f0dce8;border-radius:18px;padding:28px;box-shadow:0 8px 30px #49374712}
+    h1{margin-top:0}a{display:inline-block;margin:8px 10px 0 0;padding:10px 14px;border-radius:10px;background:#f8e8f1;color:#743b5d;text-decoration:none}
+    p{line-height:1.6}
+  </style>
+</head>
+<body><main>
+  <h1>🐾 Molly está en línea</h1>
+  <p>El servidor web está respondiendo correctamente.</p>
+  <p>Usá estos enlaces para comprobar sus servicios:</p>
+  <a href="/health">Estado HTTP (/health)</a>
+  <a href="/ready">Preparación (/ready)</a>
+</main></body></html>`);
 });
 
 // Liveness: always returns 200 while the HTTP process is responding.
