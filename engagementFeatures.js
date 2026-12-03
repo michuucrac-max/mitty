@@ -317,7 +317,7 @@ export function getWebApplicationForm(guildId) {
  if(!app.enabled||!Array.isArray(app.questions)||!app.questions.length) return null;
  return {guildId:String(guildId),title:safe(app.title,180),description:safe(app.description,900),questions:app.questions.map(q=>safe(q,1000)),questionCount:app.questions.length};
 }
-export function submitWebApplication(guildId, respondentId, respondentName, answers) {
+export async function submitWebApplication(guildId, respondentId, respondentName, answers) {
  const app=guildData(String(guildId)).application;
  if(!app.enabled||!Array.isArray(app.questions)||!app.questions.length) return {ok:false,status:404,error:"Este cuestionario no está disponible."};
  if(typeof respondentId!=="string"||! /^[a-zA-Z0-9_-]{12,80}$/.test(respondentId)) return {ok:false,status:400,error:"No se pudo validar esta respuesta. Recargá el formulario."};
@@ -325,5 +325,5 @@ export function submitWebApplication(guildId, respondentId, respondentName, answ
  if(!Array.isArray(answers)||answers.length!==app.questions.length||answers.some(value=>typeof value!=="string"||!value.trim()||value.length>4000)) return {ok:false,status:400,error:"Completá todas las preguntas. Cada respuesta admite hasta 4.000 caracteres."};
  const name=safe(respondentName,64)||"Participante web";
  app.submissions.push({id:Date.now().toString(36)+crypto.randomBytes(4).toString("hex"),userId:null,username:name,respondentName:name,webRespondentId:respondentId,source:"web",answers:answers.map(value=>safe(value,4000)),questions:[...app.questions],status:"pending",createdAt:Date.now()});
- save(); return {ok:true};
+ save(); await pendingWrite; return {ok:true};
 }
