@@ -223,8 +223,9 @@ let utilityConfig = await loadStoredDocument(UTILITY_PATH, "utility.json", { com
 // 👤 DATOS DE USUARIOS
 // =========================================================
 
-let profiles = await loadStoredDocument(PROFILE_PATH, "profile.json", { users: {} });
-const profileLoadedFromDatabase = isDatabaseReady();
+const storedProfiles = isDatabaseReady() ? await getStoredJson("profile.json", null) : null;
+const profileLoadedFromDatabase = storedProfiles !== null && typeof storedProfiles === "object";
+let profiles = profileLoadedFromDatabase ? storedProfiles : loadJSON(PROFILE_PATH, { users: {} });
 
 
 // =========================================================
