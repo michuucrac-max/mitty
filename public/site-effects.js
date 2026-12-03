@@ -41,7 +41,7 @@
       item.style.setProperty("--delay",(-Math.random()*30)+"s");
       item.style.setProperty("--drift",(-70+Math.random()*140)+"px");
       item.style.setProperty("--spin",(Math.random()*540-270)+"deg");
-      item.style.setProperty("--alpha",String(optimized?.35:.7));
+      item.style.setProperty("--alpha",String(optimized ? .35 : .7));
       host.append(item);
     }
     document.body.append(host);
