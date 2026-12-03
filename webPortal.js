@@ -716,6 +716,9 @@ export function mountWebPortal(app, client) {
     if (!match || match[1].toLowerCase() !== mime || raw.length > 8_500_000) return res.status(400).json({ error: "Subí una imagen PNG, JPG, WEBP o GIF de hasta 6 MB." });
     const buffer = Buffer.from(match[2], "base64");
     if (!buffer.length || buffer.length > 6 * 1024 * 1024) return res.status(400).json({ error: "La imagen supera el límite de 6 MB." });
+    const existingFanarts = await loadFanarts();
+    const recentUploads = Object.values(existingFanarts.items).filter(item => item.authorId === req.mollySession.user.id && Date.now() - Number(item.createdAt || 0) < 24 * 60 * 60 * 1000).length;
+    if (recentUploads >= 3) return res.status(429).json({ error: "Podés enviar hasta 3 fanarts cada 24 horas." });
     const storageId = process.env.MOLLY_IMAGE_CHANNEL_ID;
     if (!storageId) return res.status(503).json({ error: "El almacenamiento de imágenes todavía no está configurado." });
     try {
@@ -747,10 +750,8 @@ export function mountWebPortal(app, client) {
     const userId = req.mollySession.user.id;
     if (item.authorId === userId) return res.status(403).json({ error: "No podés votar tu propio fanart." });
     const previous = item.votes?.[userId];
-    if (previous === type) return res.status(409).json({ error: "Ya registraste ese voto." });
+    if (previous) return res.status(409).json({ error: "Solo podés votar una vez cada fanart." });
     item.votes ||= {};
-    if (previous === "like") item.likes = Math.max(0, Number(item.likes)-1);
-    if (previous === "dislike") item.dislikes = Math.max(0, Number(item.dislikes)-1);
     item.votes[userId] = type;
     if (type === "like") item.likes = (Number(item.likes)||0)+1;
     else item.dislikes = (Number(item.dislikes)||0)+1;
