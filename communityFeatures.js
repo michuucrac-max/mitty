@@ -525,13 +525,14 @@ function buildSavedCommunityEmbed(template, guild, channel, member, roleId = nul
   if (template?.footer) embed.setFooter({ text: fillEventText(template.footer, guild, channel, member, roleId).slice(0, 2048) });
   return embed;
 }
-function buildSavedEmbedButtonRows(template) {
+function buildSavedEmbedButtonRows(template, guildId) {
   const buttons = Array.isArray(template?.buttons) ? template.buttons.slice(0, 5) : [];
   if (!buttons.length) return [];
   const row = new ActionRowBuilder();
   for (const [index, item] of buttons.entries()) {
     const button = new ButtonBuilder().setLabel(String(item.label || "Abrir").slice(0, 80));
     if (item.action === "url") button.setStyle(ButtonStyle.Link).setURL(item.url);
+    else if (item.action === "channel") button.setStyle(ButtonStyle.Link).setURL("https://discord.com/channels/" + guildId + "/" + item.channelId);
     else {
       const style = { primary: ButtonStyle.Primary, secondary: ButtonStyle.Secondary, success: ButtonStyle.Success };
       button.setStyle(style[item.style] || ButtonStyle.Primary).setCustomId("molly:embed:" + template.id + ":" + index);
@@ -547,7 +548,7 @@ async function sendGuildEvent(channel, settings, prefix, fallback, guild, member
   const savedTemplate=templateId?getSavedEmbed(guild.id,templateId):null;
   if(savedTemplate){
     const embed=buildSavedCommunityEmbed(savedTemplate,guild,channel,member,roleId);
-    await channel.send({embeds:[embed],components:buildSavedEmbedButtonRows(savedTemplate),allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}}).catch(()=>{});
+    await channel.send({embeds:[embed],components:buildSavedEmbedButtonRows(savedTemplate,guild.id),allowedMentions:{users:allowedUsers,roles:roleId?[roleId]:[]}}).catch(()=>{});
     return;
   }
   if(title||description||settings[prefix+"EmbedImage"]){
@@ -596,7 +597,7 @@ export async function handleGuildMemberAdd(member) {
     const payload={content,allowedMentions:{users:[member.id]}};
     if(savedDmEmbed){
       payload.embeds=[buildSavedCommunityEmbed(savedDmEmbed,member.guild,null,member)];
-      payload.components=buildSavedEmbedButtonRows(savedDmEmbed);
+      payload.components=buildSavedEmbedButtonRows(savedDmEmbed,member.guild.id);
     }else{
       const title=settings.welcomeDmEmbedTitle||"",description=settings.welcomeDmEmbedDescription||"",image=settings.welcomeDmEmbedImage||"";
       if(title||description||image){
