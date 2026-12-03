@@ -1,7 +1,7 @@
 {
   "name": "molly",
-  "version": "0.23.0",
-  "description": "Molly — Dashboard unificado para comunidad, seguridad, tickets y economía interactiva",
+  "version": "0.24.0",
+  "description": "Molly — comunidad, moderación, tickets, economía y dashboard estacional",
   "main": "index.js",
   "type": "module",
   "scripts": {
