@@ -296,3 +296,22 @@ Molly mantiene una interfaz en español argentino (con voseo y expresiones riopl
 - Al cerrar un ticket, Molly envía al solicitante una encuesta privada de satisfacción del 1 al 5, si tiene habilitados los mensajes directos.
 - El dashboard muestra cantidad de tickets abiertos y cerrados, además de la valoración media cuando existen respuestas.
 - No se generan transcripciones HTML ni archivos de transcripción.
+
+
+## 🌐 Comunidad multi-servidor
+
+Molly ya no limita las funciones de comunidad a una lista fija de servidores. Los comandos se sincronizan para los servidores a los que está conectada y los nuevos módulos guardan sus ajustes por ID de servidor en `multi-server-community.json`.
+
+### Módulos nuevos
+
+- `/community-setup`: abre el panel interactivo para configurar los módulos de cada servidor.
+- `/anonimo`: publica un mensaje en el canal anónimo configurado. El autor no se muestra ni se guarda en el registro del módulo.
+- Respuestas automáticas exactas: se activan únicamente cuando el mensaje completo coincide con el disparador. Por ejemplo, `Que` puede responder `so`, pero no `Que pasa con los leopardos` ni `Queremos`.
+- Museo comunitario: observa un canal, cuenta el emoji elegido y actualiza una ficha en otro canal con el total de reacciones.
+- Autoroles: asigna los roles configurados cuando alguien entra.
+- Permroles: guarda los roles marcados como persistentes cuando un miembro sale y los restaura cuando vuelve.
+- `/sugerencia`: envía ideas por mensaje privado al equipo de desarrollo.
+
+### Permisos y privacidad
+
+La configuración requiere el permiso **Gestionar servidor**. Los datos se separan por servidor. Molly necesita **Gestionar roles** y una posición de rol superior a los roles que deba asignar. Para el museo necesita acceso de lectura al canal observado y permisos para publicar y administrar sus mensajes en el canal de exposición.
