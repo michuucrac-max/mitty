@@ -128,7 +128,7 @@ export function mountWebPortal(app, client) {
   const sessionSecret = process.env.WEB_SESSION_SECRET;
   const oauthConfigured = Boolean(clientId && clientSecret && redirectUri && sessionSecret && sessionSecret.length >= 32);
 
-  app.get("/auth/discord", (_req, res) => {
+  app.get("/auth/discord", (req, res) => {
     if (!oauthConfigured) return res.status(503).send("El inicio de sesión todavía no está configurado. Faltan variables OAuth de Discord en Render.");
     const state = randomToken();
     res.setHeader("Set-Cookie", "molly_oauth_state=" + encodeURIComponent(state) + "; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=600" + (secureRequest(req) ? "; Secure" : ""));
@@ -177,6 +177,28 @@ export function mountWebPortal(app, client) {
       console.error("[MOLLY][WEB] Error OAuth:", error.message);
       res.redirect("/dashboard?login=error");
     }
+  });
+
+  app.get("/api/preferences", requireSession, async (req, res) => {
+    try {
+      const preferences = await getStoredJson("molly-web-preferences-" + req.mollySession.user.id, {});
+      res.setHeader("Cache-Control", "no-store, private");
+      res.json({ accent: /^#[0-9a-fA-F]{6}$/.test(preferences.accent || "") ? preferences.accent : "#ff9ed2", theme: preferences.theme === "light" ? "light" : "dark" });
+    } catch (error) {
+      console.error("[MOLLY][WEB] Error cargando preferencias:", error.message);
+      res.status(500).json({ error: "No se pudieron cargar tus preferencias." });
+    }
+  });
+
+  app.put("/api/preferences", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    if (!isDatabaseReady()) return res.status(503).json({ error: "La base de datos no está disponible." });
+    const accent = String(req.body?.accent || "");
+    const theme = String(req.body?.theme || "dark");
+    if (!/^#[0-9a-fA-F]{6}$/.test(accent)) return res.status(400).json({ error: "Elegí un color hexadecimal válido." });
+    if (!["dark", "light"].includes(theme)) return res.status(400).json({ error: "El tema seleccionado no es válido." });
+    await setStoredJson("molly-web-preferences-" + req.mollySession.user.id, { accent, theme, updatedAt: Date.now() });
+    res.json({ ok: true, accent, theme });
   });
 
   app.get("/api/auth/me", async (req, res) => {
