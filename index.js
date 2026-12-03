@@ -465,9 +465,11 @@ client.on(
             const prefixCommand = message.content.startsWith(activePrefix) ? message.content.slice(activePrefix.length).trim().split(/\s+/)[0]?.toLowerCase() : "";
             if (prefixCommand === "recordatorio") {
                 const status = getBumpReminderStatus(message.guild.id);
-                const reply = !status.lastBumpAt
-                    ? "Todavía no tengo un bump confirmado para este servidor."
-                    : status.remainingMs > 0
+                const reply = !status.enabled
+                    ? "Los recordatorios de bump están desactivados."
+                    : !status.lastBumpAt
+                        ? "Todavía no tengo un bump confirmado para este servidor."
+                        : status.remainingMs > 0
                         ? "🔔 El próximo recordatorio llegará <t:" + Math.floor(status.dueAt / 1000) + ":R>."
                         : "🌷 Ya corresponde el recordatorio de bump. Si DISBOARD todavía no permite hacerlo, esperá a que confirme el próximo bump.";
                 await message.reply(reply);
@@ -605,11 +607,17 @@ client.on(
                     await interaction.reply({ content: "Este comando funciona dentro de un servidor.", ephemeral: true });
                     return;
                 }
+                if (!isSlashCommandEnabled(interaction.guild.id, interaction.commandName)) {
+                    await interaction.reply({ content: "Este comando está desactivado en este servidor.", ephemeral: true });
+                    return;
+                }
                 if (interaction.commandName === "recordatorio") {
                     const status = getBumpReminderStatus(interaction.guild.id);
-                    const reply = !status.lastBumpAt
-                        ? "Todavía no tengo un bump confirmado para este servidor."
-                        : status.remainingMs > 0
+                    const reply = !status.enabled
+                        ? "Los recordatorios de bump están desactivados."
+                        : !status.lastBumpAt
+                            ? "Todavía no tengo un bump confirmado para este servidor."
+                            : status.remainingMs > 0
                             ? "🔔 El próximo recordatorio llegará <t:" + Math.floor(status.dueAt / 1000) + ":R>."
                             : "🌷 Ya corresponde el recordatorio de bump. Esperá la confirmación del servicio de bump para actualizarlo.";
                     await interaction.reply({ content: reply, ephemeral: true });
