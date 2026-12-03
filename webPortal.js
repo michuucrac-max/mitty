@@ -645,7 +645,7 @@ export function mountWebPortal(app, client) {
     if (saved.description) embed.setDescription(applyCommunityPlaceholders(saved.description, guild, channel).slice(0, 4096));
     if (saved.image) embed.setImage(saved.image);
     if (saved.thumbnail) embed.setThumbnail(saved.thumbnail);
-    if (saved.footer) embed.setFooter({ text: saved.footer.slice(0, 2048) });
+    if (saved.footer) embed.setFooter({ text: applyCommunityPlaceholders(saved.footer, guild, channel).slice(0, 2048) });
     const rows = [];
     if (Array.isArray(saved.buttons) && saved.buttons.length) {
       const row = new ActionRowBuilder();
