@@ -15,6 +15,7 @@ import {
 
 import express from "express";
 import { flushProfileToGitHub } from "./githubStorage.js";
+import { initializeDatabase, isDatabaseReady } from "./database.js";
 import { loadPrefixConfig, getGuildPrefix, handlePrefixSlash } from "./prefixConfig.js";
 import { handleSocialInteraction, detectUpdateDraft } from "./socialFeatures.js";
 import fs from "fs";
@@ -265,6 +266,7 @@ app.get("/health", (req, res) => {
         name: "Molly",
         status: client.isReady() ? "online" : "starting",
         discord: client.isReady(),
+        database: isDatabaseReady() ? "connected" : "unavailable",
         uptime: Math.floor(process.uptime())
     });
 });
@@ -289,6 +291,9 @@ client.once(
         console.log(
             `[MOLLY] 🐾 Conectado como ${readyClient.user.tag}`
         );
+
+        // Initialize persistent PostgreSQL storage before starting feature services.
+        await initializeDatabase();
 
         // =====================================================
         // 💾 CARGAR PERFILES
