@@ -50,6 +50,23 @@
     }
     document.body.append(host);
   }
+  function initButtonSounds(){
+    const key="molly_button_sounds_v1";
+    const enabled=()=>{try{return localStorage.getItem(key)!=="off";}catch{return true;}};
+    document.addEventListener("click",event=>{
+      const target=event.target.closest("button,a,[role=button],input[type=button],input[type=submit]");
+      if(!target||target.disabled||target.getAttribute("aria-disabled")==="true"||target.closest("[data-no-sound]" )||!enabled())return;
+      try{
+        const AudioContext=window.AudioContext||window.webkitAudioContext;
+        if(!AudioContext)return;
+        const ctx=new AudioContext();
+        const oscillator=ctx.createOscillator(),gain=ctx.createGain();
+        oscillator.type="sine";oscillator.frequency.setValueAtTime(620,ctx.currentTime);oscillator.frequency.exponentialRampToValueAtTime(440,ctx.currentTime+.055);
+        gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.035,ctx.currentTime+.008);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.065);
+        oscillator.connect(gain);gain.connect(ctx.destination);oscillator.start();oscillator.stop(ctx.currentTime+.07);oscillator.onended=()=>ctx.close().catch(()=>{});
+      }catch{}
+    },true);
+  }
   async function showRelease(){
     try{
       const response=await fetch("/api/public-release",{cache:"no-store"});
@@ -113,6 +130,7 @@
     }
   })();
 
+    initButtonSounds();
     loadPrefs();
   showRelease();
 })();
