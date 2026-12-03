@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { PermissionFlagsBits, ChannelType } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
+import { updateWebCommunitySettings } from "./communityFeatures.js";
 
 const SESSION_KEY = "molly-web-sessions.json";
 const DIRECTORY_KEY = "molly-server-directory.json";
@@ -288,6 +289,15 @@ export function mountWebPortal(app, client) {
     };
     await saveDirectory();
     res.json({ ok: true, server: { id: guild.id, name: guild.name } });
+  });
+
+  app.get("/api/servers/:guildId/manage", requireSession, async (req, res) => {
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "No tenés permisos para administrar este servidor." });
+    const directory = await loadDirectory();
+    const item = directory.servers[guild.id];
+    if (!item || String(item.ownerId) !== String(req.mollySession.user.id)) return res.status(404).json({ error: "El servidor todavía no está registrado por tu cuenta." });
+    res.json({ description: item.description, invite: item.invite, website: item.website, banner: item.banner, tags: item.tags || [] });
   });
 
   app.put("/api/servers/:guildId", requireSession, async (req, res) => {
