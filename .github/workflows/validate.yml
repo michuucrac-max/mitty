@@ -20,7 +20,7 @@ jobs:
           done
       - name: Check dashboard inline JavaScript
         run: |
-          node -e 'const fs=require("node:fs");const html=fs.readFileSync("public/dashboard.html","utf8");const scripts=[...html.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];if(!scripts.length)throw new Error("No inline dashboard scripts found");scripts.forEach((match,index)=>fs.writeFileSync("/tmp/molly-dashboard-inline-"+index+".js",match[1]));'
+          node -e 'const fs=require("node:fs");const html=fs.readFileSync("public/dashboard.html","utf8");const scripts=[...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];if(!scripts.length)throw new Error("No inline dashboard scripts found");scripts.forEach((match,index)=>fs.writeFileSync("/tmp/molly-dashboard-inline-"+index+".js",match[1]));'
           for file in /tmp/molly-dashboard-inline-*.js; do
             echo "Checking $file"
             node --check "$file"
