@@ -5,7 +5,7 @@ html[data-season="spring"]{--molly-season-tint:rgba(255,170,220,.10)}
 html[data-season="summer"]{--molly-season-tint:rgba(255,210,120,.10)}
 html[data-season="autumn"]{--molly-season-tint:rgba(220,135,75,.12)}
 body{position:relative;isolation:isolate}
-body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 12% 8%,var(--molly-season-tint),transparent 42%),linear-gradient(145deg,rgba(255,255,255,.018),transparent 58%);transition:background .5s ease}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(180deg,rgba(12,8,20,.72),rgba(12,8,20,.82)),radial-gradient(ellipse at 12% 8%,var(--molly-season-tint),transparent 42%),var(--molly-season-image);background-position:center,center,center;background-size:cover,cover,cover;background-repeat:no-repeat;transition:background-image .5s ease}
 body>header,body>main,body>footer{z-index:1}body>main,body>footer{position:relative}
 #molly-season-particles{position:fixed;inset:0;z-index:20;pointer-events:none;overflow:hidden;contain:strict}
 .molly-season-particle{position:absolute;top:-12vh;left:var(--x);font-size:var(--size);opacity:0;animation:molly-season-fall var(--duration) linear var(--delay) infinite;will-change:transform,opacity;filter:drop-shadow(0 2px 5px #0002)}
@@ -28,6 +28,6 @@ html[data-animation="none"] *,html[data-animation="none"] *::before,html[data-an
 
 /* Imágenes oficiales de temporada de Molly */
 :root{--molly-season-image:none}
-body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--molly-season-image);background-position:center;background-size:cover;background-repeat:no-repeat;opacity:.14;filter:saturate(.86);transition:opacity .4s ease}
-html[data-season="spring"] body::after,html[data-season="summer"] body::after,html[data-season="autumn"] body::after,html[data-season="winter"] body::after{opacity:.18}
-@media(prefers-reduced-motion:reduce){body::after{transition:none}}
+body::after{content:none}
+html[data-season="spring"] body::before,html[data-season="summer"] body::before,html[data-season="autumn"] body::before,html[data-season="winter"] body::before{background-image:linear-gradient(180deg,rgba(12,8,20,.70),rgba(12,8,20,.80)),radial-gradient(ellipse at 12% 8%,var(--molly-season-tint),transparent 42%),var(--molly-season-image)}
+@media(prefers-reduced-motion:reduce){body::before{transition:none}}
