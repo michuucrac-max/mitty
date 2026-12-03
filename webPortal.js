@@ -1,6 +1,4 @@
 import crypto from "node:crypto";
-import fs from "node:fs";
-import { exchangeSpotifyCode, getSpotifyConnectionStatus, isSpotifyConfigured } from "./spotify.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings } from "./communityFeatures.js";
@@ -19,20 +17,6 @@ let portalClient = null;
 
 const snowflake = value => typeof value === "string" && /^\d{17,20}$/.test(value);
 const safeText = (value, max) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
-function canManageSpotify(session) {
-  const userId = String(session?.user?.id || "");
-  if (!snowflake(userId)) return false;
-  if (process.env.OWNER_ID && userId === String(process.env.OWNER_ID)) return true;
-  try {
-    const config = JSON.parse(fs.readFileSync(new URL("./developers.json", import.meta.url), "utf8"));
-    return (Array.isArray(config.developers) ? config.developers : []).some(developer =>
-      String(developer?.id || "") === userId && developer.verified !== false
-    );
-  } catch (error) {
-    console.error("[MOLLY][SPOTIFY] No se pudo leer developers.json:", error.message);
-    return false;
-  }
-}
 const hash = value => crypto.createHmac("sha256", process.env.WEB_SESSION_SECRET || "unconfigured").update(value).digest("hex");
 const randomToken = () => crypto.randomBytes(32).toString("base64url");
 
@@ -165,6 +149,11 @@ export function mountWebPortal(app, client) {
     res.setHeader("Pragma", "no-cache");
     res.sendFile("dashboard.html", { root: "public" });
   });
+  app.get("/preferences", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.setHeader("Pragma", "no-cache");
+    res.sendFile("preferences.html", { root: "public" });
+  });
   app.get("/help", (_req, res) => res.sendFile("help.html", { root: "public" }));
   app.get("/terms", (_req, res) => res.sendFile("terms.html", { root: "public" }));
   app.get("/donate", (_req, res) => res.sendFile("donate.html", { root: "public" }));
@@ -244,68 +233,16 @@ export function mountWebPortal(app, client) {
     }
   });
 
-  app.get("/auth/spotify", async (req, res) => {
-    const ownerId = process.env.OWNER_ID;
-    const session = await getSession(req).catch(() => null);
-    if (!canManageSpotify(session)) {
-      return res.status(403).send("Solo la cuenta propietaria o un desarrollador verificado de Molly puede conectar Spotify. Iniciá sesión en el dashboard con tu cuenta de Discord autorizada.");
-    }
-    if (!isSpotifyConfigured()) {
-      return res.status(503).send("Faltan las variables SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, SPOTIFY_REDIRECT_URI o WEB_SESSION_SECRET en Render.");
-    }
-    const state = randomToken();
-    res.setHeader("Set-Cookie", "molly_spotify_state=" + encodeURIComponent(state) + "; Path=/auth/spotify; HttpOnly; SameSite=Lax; Max-Age=600" + (secureRequest(req) ? "; Secure" : ""));
-    const params = new URLSearchParams({
-      client_id: process.env.SPOTIFY_CLIENT_ID,
-      response_type: "code",
-      redirect_uri: process.env.SPOTIFY_REDIRECT_URI,
-      scope: "user-read-currently-playing",
-      state,
-      show_dialog: "true"
-    });
-    res.redirect("https://accounts.spotify.com/authorize?" + params.toString());
-  });
-
-  app.get("/auth/spotify/callback", async (req, res) => {
-    const { code, state, error } = req.query;
-    const expectedState = cookieValue(req, "molly_spotify_state");
-    res.append("Set-Cookie", "molly_spotify_state=; Path=/auth/spotify; HttpOnly; SameSite=Lax; Max-Age=0" + (secureRequest(req) ? "; Secure" : ""));
-    const ownerId = process.env.OWNER_ID;
-    const session = await getSession(req).catch(() => null);
-    if (!canManageSpotify(session)) {
-      return res.status(403).send("La conexión Spotify debe completarse desde la sesión de Discord de la propietaria o de un desarrollador verificado de Molly.");
-    }
-    if (error || !code || !state || !expectedState || String(state) !== expectedState) {
-      return res.redirect("/dashboard?spotify=authorization_error");
-    }
-    try {
-      await exchangeSpotifyCode(String(code));
-      console.info("[MOLLY][SPOTIFY] Cuenta Spotify conectada correctamente.");
-      return res.redirect("/dashboard?spotify=connected");
-    } catch (spotifyError) {
-      console.error("[MOLLY][SPOTIFY] Falló la conexión:", spotifyError.message);
-      return res.redirect("/dashboard?spotify=error");
-    }
-  });
-
-  app.get("/api/spotify/status", requireSession, async (req, res) => {
-    if (!canManageSpotify(req.mollySession)) {
-      return res.status(403).json({ error: "No autorizado." });
-    }
-    try {
-      res.setHeader("Cache-Control", "no-store, private");
-      res.json(await getSpotifyConnectionStatus());
-    } catch (error) {
-      console.error("[MOLLY][SPOTIFY] No se pudo consultar el estado:", error.message);
-      res.status(503).json({ configured: isSpotifyConfigured(), connected: false });
-    }
-  });
-
   app.get("/api/preferences", requireSession, async (req, res) => {
     try {
       const preferences = await getStoredJson("molly-web-preferences-" + req.mollySession.user.id, {});
       res.setHeader("Cache-Control", "no-store, private");
-      res.json({ accent: /^#[0-9a-fA-F]{6}$/.test(preferences.accent || "") ? preferences.accent : "#ff9ed2", theme: preferences.theme === "light" ? "light" : "dark" });
+      res.json({
+        accent: /^#[0-9a-fA-F]{6}$/.test(preferences.accent || "") ? preferences.accent : "#ff9ed2",
+        theme: preferences.theme === "light" ? "light" : "dark",
+        animation: ["seasonal", "snow", "petals", "sparkles", "none"].includes(preferences.animation) ? preferences.animation : "seasonal",
+        optimization: preferences.optimization === true
+      });
     } catch (error) {
       console.error("[MOLLY][WEB][PREFERENCES][ERROR]", { userId: req.mollySession?.user?.id || null, name: error.name, message: error.message });
       res.status(500).json({ error: "No se pudieron cargar tus preferencias." });
@@ -317,10 +254,13 @@ export function mountWebPortal(app, client) {
     if (!isDatabaseReady()) return res.status(503).json({ error: "La base de datos no está disponible." });
     const accent = String(req.body?.accent || "");
     const theme = String(req.body?.theme || "dark");
+    const animation = String(req.body?.animation || "seasonal");
+    const optimization = req.body?.optimization === true;
     if (!/^#[0-9a-fA-F]{6}$/.test(accent)) return res.status(400).json({ error: "Elegí un color hexadecimal válido." });
     if (!["dark", "light"].includes(theme)) return res.status(400).json({ error: "El tema seleccionado no es válido." });
-    await setStoredJson("molly-web-preferences-" + req.mollySession.user.id, { accent, theme, updatedAt: Date.now() });
-    res.json({ ok: true, accent, theme });
+    if (!["seasonal", "snow", "petals", "sparkles", "none"].includes(animation)) return res.status(400).json({ error: "La animación seleccionada no es válida." });
+    await setStoredJson("molly-web-preferences-" + req.mollySession.user.id, { accent, theme, animation, optimization, updatedAt: Date.now() });
+    res.json({ ok: true, accent, theme, animation, optimization });
   });
 
   app.get("/api/auth/me", async (req, res) => {
