@@ -90,10 +90,15 @@ function requireCsrf(req, res, session) {
   return true;
 }
 async function requireSession(req, res, next) {
-  const session = await getSession(req);
-  if (!session) return res.status(401).json({ error: "Iniciá sesión con Discord para continuar." });
-  req.mollySession = session;
-  next();
+  try {
+    const session = await getSession(req);
+    if (!session) return res.status(401).json({ error: "Iniciá sesión con Discord para continuar." });
+    req.mollySession = session;
+    next();
+  } catch (error) {
+    console.error("[MOLLY][SESSION][ERROR]", { path: req.path, message: error.message, databaseReady: isDatabaseReady() });
+    res.status(503).json({ error: "No se pudo verificar la sesión. Revisá los registros de Molly en Render." });
+  }
 }
 function publicUser(user) {
   return { id: user.id, username: user.username, globalName: user.globalName || user.username, avatar: user.avatar };
@@ -141,7 +146,11 @@ export function mountWebPortal(app, client) {
   const oauthConfigured = Boolean(clientId && clientSecret && redirectUri && sessionSecret && sessionSecret.length >= 32);
 
   app.get("/auth/discord", (req, res) => {
-    if (!oauthConfigured) return res.status(503).send("El inicio de sesión todavía no está configurado. Faltan variables OAuth de Discord en Render.");
+    console.info("[MOLLY][OAUTH] Inicio solicitado", { configured: oauthConfigured, redirectConfigured: Boolean(redirectUri), secure: secureRequest(req), host: req.get("host") });
+    if (!oauthConfigured) {
+      console.error("[MOLLY][OAUTH][CONFIG] Faltan variables: " + ["DISCORD_CLIENT_ID","DISCORD_CLIENT_SECRET","DISCORD_REDIRECT_URI","WEB_SESSION_SECRET"].filter((key) => !process.env[key] || (key === "WEB_SESSION_SECRET" && process.env[key].length < 32)).join(", "));
+      return res.status(503).send("El inicio de sesión todavía no está configurado. Revisá las variables OAuth de Discord en Render.");
+    }
     const state = randomToken();
     res.setHeader("Set-Cookie", "molly_oauth_state=" + encodeURIComponent(state) + "; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=600" + (secureRequest(req) ? "; Secure" : ""));
     const params = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri, response_type: "code", scope: "identify guilds", state });
@@ -153,23 +162,34 @@ export function mountWebPortal(app, client) {
     const { code, state, error } = req.query;
     const expectedState = cookieValue(req, "molly_oauth_state");
     res.append("Set-Cookie", "molly_oauth_state=; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=0" + (secureRequest(req) ? "; Secure" : ""));
-    if (error || !code || !state || !expectedState || String(state) !== expectedState) return res.redirect("/dashboard?login=cancelled");
+    console.info("[MOLLY][OAUTH] Callback recibido", { hasCode: Boolean(code), hasState: Boolean(state), hasStateCookie: Boolean(expectedState), discordError: Boolean(error), secure: secureRequest(req) });
+    if (error || !code || !state || !expectedState || String(state) !== expectedState) {
+      console.error("[MOLLY][OAUTH][STATE] Callback rechazado", { discordError: error || null, hasCode: Boolean(code), hasState: Boolean(state), hasStateCookie: Boolean(expectedState), stateMatches: Boolean(state && expectedState && String(state) === expectedState) });
+      return res.redirect("/dashboard?login=state_error");
+    }
+    let oauthStage = "token_exchange";
     try {
       const tokenResponse = await fetch("https://discord.com/api/v10/oauth2/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, grant_type: "authorization_code", code: String(code), redirect_uri: redirectUri })
       });
-      if (!tokenResponse.ok) throw new Error("No se pudo validar el código OAuth.");
+      if (!tokenResponse.ok) {
+        const details = await tokenResponse.text().catch(() => "");
+        throw new Error("Discord token endpoint HTTP " + tokenResponse.status + (details ? ": " + details.slice(0, 350) : ""));
+      }
       const tokenData = await tokenResponse.json();
+      if (!tokenData.access_token) throw new Error("Discord respondió sin access_token.");
+      oauthStage = "discord_user_and_guilds"; 
       const headers = { Authorization: "Bearer " + tokenData.access_token };
       const [userResponse, guildResponse] = await Promise.all([
         fetch("https://discord.com/api/v10/users/@me", { headers }),
         fetch("https://discord.com/api/v10/users/@me/guilds", { headers })
       ]);
-      if (!userResponse.ok || !guildResponse.ok) throw new Error("Discord no devolvió la cuenta y los servidores.");
+      if (!userResponse.ok || !guildResponse.ok) throw new Error("Discord API user HTTP " + userResponse.status + "; guilds HTTP " + guildResponse.status);
       const user = await userResponse.json();
       const guilds = await guildResponse.json();
+      oauthStage = "database_session_save";
       const managedGuilds = guilds.filter(userCanManageGuild).map(g => String(g.id));
       if (!isDatabaseReady()) throw new Error("La base de datos no está disponible para guardar tu sesión. Revisá DATABASE_URL en Render.");
       const rawSession = randomToken();
@@ -183,11 +203,13 @@ export function mountWebPortal(app, client) {
       };
       for (const [key, value] of Object.entries(sessions)) if (Number(value.expiresAt) < Date.now()) delete sessions[key];
       await saveSessions();
+      console.info("[MOLLY][OAUTH] Sesión persistida", { userId: user.id, managedGuilds: managedGuilds.length, sessionCount: Object.keys(sessions).length });
       setSessionCookie(res, rawSession, secureRequest(req));
+      console.info("[MOLLY][OAUTH] Inicio completado; redirigiendo al dashboard", { secureCookie: secureRequest(req) });
       res.redirect("/dashboard?login=success");
     } catch (error) {
-      console.error("[MOLLY][WEB] Error OAuth:", error.message);
-      res.redirect("/dashboard?login=error");
+      console.error("[MOLLY][OAUTH][ERROR] Falló OAuth", { stage: oauthStage, name: error.name, message: error.message, databaseReady: isDatabaseReady() });
+      res.redirect("/dashboard?login=error&stage=" + encodeURIComponent(oauthStage));
     }
   });
 
