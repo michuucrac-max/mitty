@@ -27,7 +27,7 @@
   const applySeason = () => {
     root.dataset.season = key;
     root.dataset.seasonName = selected.name;
-    root.style.setProperty("--molly-season-image", 'url("' + selected.image + '")');
+    if(root.dataset.background!=="special" && root.dataset.background!=="solid") root.style.setProperty("--molly-season-image", 'url("' + selected.image + '")');
     if (document.body) {
       document.body.dataset.season = key;
       document.body.style.setProperty("--molly-season-image", 'url("' + selected.image + '")');
