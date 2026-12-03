@@ -221,7 +221,7 @@
         <div class="block-board" id="block-board" role="grid" aria-label="Tablero de bloques"></div>
         <p id="block-status" class="block-status" aria-live="polite">Elegí una pieza y tocá una casilla para colocarla.</p>
         <div class="block-pieces" id="block-pieces" aria-label="Piezas disponibles"></div>
-        <p class="block-help">Seleccioná una pieza y después una posición del tablero. Completá líneas para despejar espacio. No se pueden girar las piezas.</p>
+        <p class="block-help">Seleccioná una pieza y después una posición del tablero. Completá líneas para despejar espacio. No se pueden girar las piezas.</p><div id="secret-reward-earned" class="block-status" hidden>♡ Recompensa especial desbloqueada. Revisá Personalización para aplicar tu estilo.</div>
       </div>
     </div>
   </section>
@@ -315,6 +315,70 @@
   try{if(localStorage.getItem("molly_rename_notice_dismissed")==="1")renameNotice?.remove();}catch{}
   renameDismiss?.addEventListener("click",()=>{renameNotice?.remove();try{localStorage.setItem("molly_rename_notice_dismissed","1");}catch{}});
   refreshStatus();loadDevelopers();observeReveals();
+  
+(function(){
+  const KEY="molly_web_secret_route_v1";
+  const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{"stage":0,"info":0,"nachi":0,"ellie":0}')}catch{return {stage:0,info:0,nachi:0,ellie:0}}};
+  const save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
+  const s=read(),path=location.pathname;
+  if(path==="/servers"&&s.stage===1){s.stage=2;s.serversAt=Date.now();save(s);}
+  if(path==="/"&&s.stage===2&&Date.now()-(s.serversAt||0)>=5000){s.stage=3;save(s);}
+  if(path==="/info"&&s.stage===3){
+    const order=["embeds","economia","social","novedades"];
+    let next=s.info||0;
+    const mark=id=>{if(id===order[next]){next++;s.info=next;if(next===order.length)s.stage=4;save(s);}};
+    const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)mark(e.target.id)}),{threshold:.45});
+    order.forEach(id=>{const el=document.getElementById(id);if(el)observer.observe(el)});
+    document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener("click",()=>{const id=a.getAttribute("href").slice(1);mark(id)}));
+  }
+  if(path==="/"&&s.stage===4){
+    const team=document.getElementById("developers");
+    if(team){
+      const observer=new MutationObserver(()=>bindCards());
+      observer.observe(team,{childList:true,subtree:true});
+      function bindCards(){
+        [...team.querySelectorAll(".dev")].forEach(card=>{
+          if(card.dataset.secretBound)return;
+          const name=card.querySelector(".dev-name")?.textContent?.toLowerCase()||"";
+          const who=name.includes("nachi")?"nachi":name.includes("ellie")?"ellie":"";
+          if(!who)return;
+          card.dataset.secretBound="1";
+          card.addEventListener("click",()=>{
+            const state=read();state[who]=Math.min((state[who]||0)+1,who==="nachi"?6:7);save(state);
+            if(state.nachi>=6&&state.ellie>=7)revealGame();
+          });
+        });
+      }
+      bindCards();
+    }
+  }
+  function revealGame(){
+    const section=document.getElementById("molly-mini-game");if(!section)return;
+    section.hidden=false;section.scrollIntoView({behavior:"smooth",block:"center"});
+    if(section.dataset.started==="1")return;section.dataset.started="1";startBlockGame();
+  }
+  function startBlockGame(){
+    const board=document.getElementById("block-board"),piecesHost=document.getElementById("block-pieces"),scoreEl=document.getElementById("block-score"),bestEl=document.getElementById("block-best"),status=document.getElementById("block-status");
+    if(!board||!piecesHost)return;
+    const shapes=[[[0,0]],[[0,0],[0,1]],[[0,0],[1,0]],[[0,0],[0,1],[1,0],[1,1]],[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],[[0,0],[1,0],[1,1]],[[0,1],[1,0],[1,1]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,1]],[[0,0],[1,0],[2,0],[1,1]]];
+    let cells=Array(64).fill(false),score=0,best=0,hand=[],selected=-1,finished=false;
+    try{best=Number(localStorage.getItem("molly_blocks_best")||0)}catch{}bestEl.textContent=best;
+    function newHand(){hand=Array.from({length:3},()=>shapes[Math.floor(Math.random()*shapes.length)]);selected=-1;drawPieces();}
+    function drawBoard(){board.replaceChildren();cells.forEach((filled,index)=>{const b=document.createElement("button");b.type="button";b.className="block-cell"+(filled?" filled":"");b.setAttribute("role","gridcell");b.setAttribute("aria-label","Casilla "+(index+1)+(filled?", ocupada":", vacía"));b.addEventListener("click",()=>place(index));board.append(b)});}
+    function drawPieces(){piecesHost.replaceChildren();hand.forEach((shape,index)=>{const b=document.createElement("button");b.type="button";b.className="block-piece";b.setAttribute("aria-label","Pieza "+(index+1));b.setAttribute("aria-pressed",String(selected===index));for(let n=0;n<16;n++){const cell=document.createElement("span");const y=Math.floor(n/4),x=n%4;if(shape.some(([sy,sx])=>sy===y&&sx===x))cell.className="on";b.append(cell)}b.addEventListener("click",()=>{if(finished||!hand[index])return;selected=index;drawPieces();status.textContent="Pieza "+(index+1)+" seleccionada. Ahora tocá dónde colocarla."});piecesHost.append(b)});}
+    function canPlace(shape,row,col){return shape.every(([y,x])=>row+y<8&&col+x<8&&!cells[(row+y)*8+col+x]);}
+    function place(index){if(finished||selected<0||!hand[selected]){status.textContent="Primero elegí una pieza.";return;}const row=Math.floor(index/8),col=index%8,shape=hand[selected];if(!canPlace(shape,row,col)){status.textContent="Esa pieza no cabe ahí. Probá otra posición.";return;}shape.forEach(([y,x])=>cells[(row+y)*8+col+x]=true);score+=shape.length;const fullRows=[],fullCols=[];for(let y=0;y<8;y++)if(cells.slice(y*8,y*8+8).every(Boolean))fullRows.push(y);for(let x=0;x<8;x++)if(Array.from({length:8},(_,y)=>cells[y*8+x]).every(Boolean))fullCols.push(x);fullRows.forEach(y=>{for(let x=0;x<8;x++)cells[y*8+x]=false});fullCols.forEach(x=>{for(let y=0;y<8;y++)cells[y*8+x]=false});score+=(fullRows.length+fullCols.length)*18;scoreEl.textContent=score;best=Math.max(best,score);bestEl.textContent=best;try{localStorage.setItem("molly_blocks_best",String(best))}catch{}hand[selected]=null;selected=-1;if(hand.every(x=>!x))newHand();else drawPieces();drawBoard();if(!hand.some(shape=>shape&&Array.from({length:64},(_,n)=>canPlace(shape,Math.floor(n/8),n%8)).some(Boolean))){finished=true;status.textContent=score>=100?"¡Excelente partida! Recompensa especial conseguida.":"Fin de la partida. ¡Probá otra vez para superar tu puntuación.";if(score>=100)claimReward();}else status.textContent=(fullRows.length+fullCols.length)?"¡Línea despejada! Seguí así.":"¡Bien! Seguí colocando bloques.";}
+    function claimReward(){try{localStorage.setItem("molly_secret_reward","1")}catch{}const note=document.getElementById("secret-reward-earned");if(note)note.hidden=false;fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(me=>{if(!me.authenticated)return;return fetch("/api/preferences",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json","x-csrf-token":me.csrfToken},body:JSON.stringify({accent:"#ff9ed2",theme:"dark",animation:"sparkles",buttonAnimation:"glow",optimization:false,layout:"wide",background:"special",particles:"rgb",ticker:true,secretReward:true})})}).catch(()=>{});}
+    function restart(){cells=Array(64).fill(false);score=0;finished=false;scoreEl.textContent="0";status.textContent="Elegí una pieza y tocá una casilla para colocarla.";newHand();drawBoard();}
+    document.getElementById("block-restart")?.addEventListener("click",restart);restart();
+  }
+  if(path==="/"&&s.stage===4&&s.nachi>=6&&s.ellie>=7)revealGame();
+  if(path==="/"&&s.stage===0){
+    let reachedBottom=false;window.addEventListener("scroll",()=>{if(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-30)reachedBottom=true},{passive:true});
+    document.querySelectorAll('a[href="#inicio"]').forEach(a=>a.addEventListener("click",()=>{if(reachedBottom){const state=read();if(state.stage===0){state.stage=1;save(state)}}}));
+  }
+})();
+
   setInterval(refreshStatus,30000);
 </script>
 <div id="molly-cookie-backdrop" role="dialog" aria-modal="true" aria-labelledby="molly-cookie-title" hidden><section id="molly-cookie-card"><h2 id="molly-cookie-title">♡ Tu privacidad importa</h2><p>Molly utiliza cookies necesarias para mantener tu sesión e iniciar sesión con Discord. No usamos cookies publicitarias ni de seguimiento en esta web.</p><div id="molly-cookie-actions"><button type="button" id="molly-cookie-essential">Solo necesarias</button><button type="button" class="primary" id="molly-cookie-accept">Aceptar</button></div></section></div>
