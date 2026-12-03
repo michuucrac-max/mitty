@@ -127,7 +127,7 @@
 .molly-profile-menu a:hover,.molly-profile-menu button:hover{background:#ffffff12}
 @media(max-width:560px){.molly-global-nav{gap:6px;padding:0 10px}.molly-global-brand{font-size:.95rem}.molly-global-links{gap:4px}.molly-global-links>a{min-width:34px;width:36px;padding:0;font-size:.76rem}.molly-profile-trigger{padding:4px 7px}.molly-profile-trigger span.name{display:none}}
 </style>
-<link rel="stylesheet" href="/seasonal.css?v=0.30.4">
+<link rel="stylesheet" href="/seasonal.css?v=0.30.5">
 </head>
 <body>
 <header>
@@ -219,16 +219,18 @@
     <div class="wrap"><div class="closing-card reveal"><div class="kicker">Gracias por estar acá</div><h2>Hagamos crecer tu comunidad <span class="gradient-text">juntos.</span></h2><p>Molly sigue evolucionando. Gracias a todas las personas que forman parte de este proyecto y ayudan a hacerlo posible.</p><a class="btn primary" href="#inicio">Volver al inicio ↑</a></div></div>
   </section>
 
-  <button type="button" id="molly-game-entry" class="btn primary molly-game-entry" hidden>🎮 Abrir juego secreto</button>
+  <button type="button" id="molly-game-entry" class="btn primary molly-game-entry" hidden>🎮 Jugar Tetris</button>
   <section id="molly-mini-game" class="molly-mini-game molly-game-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="molly-game-title">
     <div class="wrap">
-      <div class="section-head"><div class="kicker">Un pequeño desafío</div><h2 id="molly-game-title">Bloques de Molly</h2><p>Completá filas y columnas, encadená combos y conseguí la mejor puntuación.</p></div>
-      <div class="block-game-card">
-        <div class="block-game-top"><span>Puntuación <strong id="block-score">0</strong></span><span>Récord <strong id="block-best">0</strong></span><span>Combo <strong id="block-combo">x0</strong></span><button type="button" id="block-restart">Reiniciar</button><button type="button" id="block-close">Cerrar ✕</button></div>
-        <div class="block-board" id="block-board" role="grid" aria-label="Tablero de bloques"></div>
-        <p id="block-status" class="block-status" aria-live="polite">Arrastrá una pieza hasta el tablero para colocarla.</p>
-        <div class="block-pieces" id="block-pieces" aria-label="Piezas disponibles"></div>
-        <p class="block-help">Mantené presionada una pieza y arrastrala hasta el tablero. Completá filas y columnas para despejar espacio. No se pueden girar las piezas.</p><div id="secret-reward-earned" class="block-status" hidden>♡ Recompensa especial desbloqueada. Revisá Personalización para aplicar tu estilo.</div>
+      <div class="section-head"><div class="kicker">Desafío secreto</div><h2 id="molly-game-title">Tetris de Molly</h2><p>Encajá las piezas, completá líneas y superá tu récord.</p></div>
+      <div class="block-game-card tetris-card">
+        <div class="block-game-top"><span>Puntuación <strong id="block-score">0</strong></span><span>Récord <strong id="block-best">0</strong></span><span>Nivel <strong id="tetris-level">1</strong></span><button type="button" id="block-restart">Reiniciar</button><button type="button" id="tetris-pause">Pausar</button><button type="button" id="block-close">Cerrar ✕</button></div>
+        <canvas id="tetris-canvas" width="300" height="600" aria-label="Tablero de Tetris de diez columnas y veinte filas"></canvas>
+        <p id="block-status" class="block-status" aria-live="polite">Usá las flechas o los controles para mover las piezas.</p>
+        <div class="tetris-controls" aria-label="Controles táctiles de Tetris">
+          <button type="button" data-tetris="left" aria-label="Mover a la izquierda">←</button><button type="button" data-tetris="rotate" aria-label="Girar pieza">↻</button><button type="button" data-tetris="right" aria-label="Mover a la derecha">→</button><button type="button" data-tetris="down" aria-label="Bajar pieza">↓</button><button type="button" data-tetris="drop" aria-label="Caída rápida">⤓</button>
+        </div>
+        <p class="block-help">Teclado: ← → mover · ↑ girar · ↓ bajar · Espacio caída rápida · P pausar.</p><div id="secret-reward-earned" class="block-status" hidden>♡ Recompensa especial desbloqueada. Revisá Personalización para aplicar tu estilo.</div>
       </div>
     </div>
   </section>
@@ -334,23 +336,62 @@
    notice._hideTimer=setTimeout(()=>{notice.hidden=true;},4200);
  };
  function game(){
-   const section=document.getElementById("molly-mini-game"),entry=document.getElementById("molly-game-entry");if(!section||!entry)return;
+   const section=document.getElementById("molly-mini-game"),entry=document.getElementById("molly-game-entry");
+   if(!section||!entry)return;
    entry.hidden=false;
-   if(section.dataset.openBound!=="1"){section.dataset.openBound="1";entry.addEventListener("click",()=>{section.hidden=false;document.body.classList.add("molly-game-open");document.getElementById("block-close")?.focus();});document.getElementById("block-close")?.addEventListener("click",()=>{section.hidden=true;document.body.classList.remove("molly-game-open");entry.focus();});}
-   if(section.dataset.started==="1"){showFound();return;}section.dataset.started="1";showFound();
-   const board=document.getElementById("block-board"),host=document.getElementById("block-pieces"),scoreEl=document.getElementById("block-score"),bestEl=document.getElementById("block-best"),status=document.getElementById("block-status"),comboEl=document.getElementById("block-combo");
-   const shapes=[[[0,0]],[[0,0],[0,1]],[[0,0],[1,0]],[[0,0],[0,1],[1,0],[1,1]],[[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],[[0,0],[1,0],[1,1]],[[0,1],[1,0],[1,1]],[[0,0],[1,0],[2,0],[2,1]],[[0,0],[0,1],[0,2],[1,1]],[[0,0],[1,0],[2,0],[1,1]],[[0,0],[0,1],[1,1],[1,2]]];
-   let cells=Array(64).fill(false),score=0,best=0,pieces=[],selected=-1,over=false,rewarded=false,combo=0,dragIndex=-1,suppressClick=false;
-   try{best=Number(localStorage.getItem("molly_blocks_best")||0)}catch{}bestEl.textContent=best;
-   const can=(shape,row,col)=>shape.every(([y,x])=>row+y<8&&col+x<8&&!cells[(row+y)*8+col+x]);
-   function draw(){board.replaceChildren();cells.forEach((v,n)=>{const b=document.createElement("button");b.type="button";b.className="block-cell"+(v?" filled":"");b.dataset.cell=String(n);b.setAttribute("aria-label","Casilla "+(n+1));b.addEventListener("click",()=>{if(suppressClick){suppressClick=false;return;}place(n);});board.append(b);});host.replaceChildren();pieces.forEach((shape,n)=>{const b=document.createElement("button");b.type="button";b.className="block-piece";b.disabled=!shape;b.setAttribute("aria-pressed",String(n===selected));b.setAttribute("aria-label","Arrastrar pieza "+(n+1));b.dataset.piece=String(n);for(let k=0;k<16;k++){const cell=document.createElement("span"),y=Math.floor(k/4),x=k%4;if(shape&&shape.some(([a,c])=>a===y&&c===x))cell.className="on";b.append(cell);}b.addEventListener("pointerdown",event=>{if(over||!pieces[n])return;event.preventDefault();dragIndex=n;selected=n;b.classList.add("dragging");status.textContent="Soltá la pieza sobre el tablero.";});b.addEventListener("click",()=>{if(suppressClick){suppressClick=false;return;}if(!over&&pieces[n]){selected=n;draw();status.textContent="Ahora arrastrá la pieza al tablero.";}});host.append(b);});}
-   function newPieces(){pieces=Array.from({length:3},()=>shapes[Math.floor(Math.random()*shapes.length)]);selected=-1;}
-   function reward(){if(rewarded)return;rewarded=true;try{localStorage.setItem("molly_secret_reward_pending","1");}catch{}status.textContent="¡Recompensa especial conseguida! Iniciá sesión o registrate para guardarla en tu cuenta.";fetch("/api/preferences/claim-secret-reward",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","x-csrf-token":window.mollyCsrfToken||""},body:JSON.stringify({score})}).then(async r=>{const d=await r.json().catch(()=>({}));if(r.ok&&d.ok){try{localStorage.removeItem("molly_secret_reward_pending");}catch{}status.textContent="¡Recompensa guardada en tu cuenta! Ya está disponible en Personalización.";}else{status.textContent="¡Objetivo conseguido! Tu recompensa quedó pendiente; iniciá sesión para guardarla.";}}).catch(()=>{status.textContent="¡Objetivo conseguido! Tu recompensa quedó pendiente; iniciá sesión para guardarla.";});}
-   function finish(){over=true;status.textContent="Fin de la partida. Puntuación: "+score+". Podés reiniciar para jugar otra vez.";}
-   function place(n){if(over)return;if(selected<0||!pieces[selected]){status.textContent="Arrastrá una pieza hasta el tablero.";return;}const row=Math.floor(n/8),col=n%8,shape=pieces[selected];if(!can(shape,row,col)){status.textContent="La pieza no cabe ahí. Probá otra posición.";return;}shape.forEach(([y,x])=>cells[(row+y)*8+col+x]=true);score+=shape.length;const rows=[],cols=[];for(let y=0;y<8;y++)if(cells.slice(y*8,y*8+8).every(Boolean))rows.push(y);for(let x=0;x<8;x++)if(Array.from({length:8},(_,y)=>cells[y*8+x]).every(Boolean))cols.push(x);rows.forEach(y=>{for(let x=0;x<8;x++)cells[y*8+x]=false;});cols.forEach(x=>{for(let y=0;y<8;y++)cells[y*8+x]=false;});const cleared=rows.length+cols.length;if(cleared){combo++;const bonus=combo>=2?combo*25:0;score+=cleared*10+Math.max(0,cleared-1)*5+bonus;board.classList.remove("combo-pop");void board.offsetWidth;board.classList.add("combo-pop");status.textContent=combo>=2?"✨ ¡COMBO x"+combo+"! +"+bonus+" puntos extra":"¡Línea despejada!";}else{combo=0;status.textContent="¡Bien! Seguí colocando bloques.";}comboEl.textContent="x"+combo;scoreEl.textContent=score;best=Math.max(best,score);bestEl.textContent=best;try{localStorage.setItem("molly_blocks_best",String(best));}catch{}pieces[selected]=null;selected=-1;if(score>=100)reward();if(pieces.every(x=>!x))newPieces();if(!pieces.some(shape=>shape&&Array.from({length:64},(_,k)=>can(shape,Math.floor(k/8),k%8)).some(Boolean))){draw();finish();return;}draw();if(combo>=2){status.classList.remove("combo-text");void status.offsetWidth;status.classList.add("combo-text");}}
-   function restart(){cells=Array(64).fill(false);score=0;combo=0;over=false;rewarded=false;scoreEl.textContent="0";comboEl.textContent="x0";status.textContent="Arrastrá una pieza hasta el tablero.";newPieces();draw();}
-   document.addEventListener("pointerup",event=>{if(dragIndex<0)return;host.querySelector('[data-piece="'+dragIndex+'"]')?.classList.remove("dragging");const target=document.elementFromPoint(event.clientX,event.clientY)?.closest?.("[data-cell]");const n=target?Number(target.dataset.cell):-1;selected=dragIndex;dragIndex=-1;suppressClick=true;if(n>=0)place(n);else status.textContent="Arrastrá la pieza hasta una casilla del tablero.";});document.addEventListener("pointercancel",()=>{dragIndex=-1;});document.addEventListener("pointermove",event=>{if(dragIndex<0)return;const target=document.elementFromPoint(event.clientX,event.clientY)?.closest?.("[data-cell]");board.querySelectorAll(".drop-target").forEach(el=>el.classList.remove("drop-target"));if(target)target.classList.add("drop-target");},{passive:true});document.getElementById("block-restart")?.addEventListener("click",restart);restart();
+   if(section.dataset.openBound!=="1"){
+     section.dataset.openBound="1";
+     entry.addEventListener("click",()=>{section.hidden=false;document.body.classList.add("molly-game-open");document.getElementById("tetris-canvas")?.focus();});
+     document.getElementById("block-close")?.addEventListener("click",()=>{section.hidden=true;document.body.classList.remove("molly-game-open");entry.focus();});
+   }
+   if(section.dataset.started==="1"){showFound();return;}
+   section.dataset.started="1";showFound();
+   const canvas=document.getElementById("tetris-canvas"),ctx=canvas.getContext("2d");
+   const scoreEl=document.getElementById("block-score"),bestEl=document.getElementById("block-best"),levelEl=document.getElementById("tetris-level"),status=document.getElementById("block-status"),pauseButton=document.getElementById("tetris-pause");
+   const COLS=10,ROWS=20,SIZE=30;
+   const colors=["#ff75c8","#a78bfa","#55d6ff","#ffd166","#7ee787","#ff9878","#b6a0ff"];
+   const shapes=[
+     [[1,1,1,1]],
+     [[1,0,0],[1,1,1]],
+     [[0,0,1],[1,1,1]],
+     [[1,1],[1,1]],
+     [[0,1,1],[1,1,0]],
+     [[0,1,0],[1,1,1]],
+     [[1,1,0],[0,1,1]]
+   ];
+   let grid,active,score=0,best=0,level=1,lines=0,combo=0,over=false,paused=true,loop=null,lastDrop=0,dropInterval=850,rewarded=false;
+   try{best=Number(localStorage.getItem("molly_tetris_best")||0)}catch{}bestEl.textContent=best;
+   const clone=shape=>shape.map(row=>row.slice());
+   function randomPiece(){const index=Math.floor(Math.random()*shapes.length);return {shape:clone(shapes[index]),x:Math.floor((COLS-shapes[index][0].length)/2),y:0,color:colors[index]};}
+   function collide(piece,dx=0,dy=0,shape=piece.shape){for(let y=0;y<shape.length;y++)for(let x=0;x<shape[y].length;x++)if(shape[y][x]){const nx=piece.x+x+dx,ny=piece.y+y+dy;if(nx<0||nx>=COLS||ny>=ROWS)return true;if(ny>=0&&grid[ny][nx])return true;}return false;}
+   function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#100a18";ctx.fillRect(0,0,canvas.width,canvas.height);for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){if(grid[y][x]){ctx.fillStyle=grid[y][x];ctx.fillRect(x*SIZE+1,y*SIZE+1,SIZE-2,SIZE-2);ctx.strokeStyle="#ffffff66";ctx.strokeRect(x*SIZE+2,y*SIZE+2,SIZE-4,SIZE-4);}else{ctx.strokeStyle="#ffffff0d";ctx.strokeRect(x*SIZE,y*SIZE,SIZE,SIZE);}}
+     if(active){for(let y=0;y<active.shape.length;y++)for(let x=0;x<active.shape[y].length;x++)if(active.shape[y][x]){const px=(active.x+x)*SIZE,py=(active.y+y)*SIZE;if(py>=0){ctx.fillStyle=active.color;ctx.fillRect(px+1,py+1,SIZE-2,SIZE-2);ctx.strokeStyle="#ffffff88";ctx.strokeRect(px+2,py+2,SIZE-4,SIZE-4);}}}
+     if(paused&&!over){ctx.fillStyle="#100a18b8";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff5ff";ctx.textAlign="center";ctx.font="bold 24px system-ui";ctx.fillText("TETRIS",150,280);ctx.font="14px system-ui";ctx.fillText("Pulsa Jugar para comenzar",150,310);}
+     if(over){ctx.fillStyle="#100a18c9";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff5ff";ctx.textAlign="center";ctx.font="bold 25px system-ui";ctx.fillText("FIN DE PARTIDA",150,285);ctx.font="15px system-ui";ctx.fillText("Puntuación: "+score,150,315);}
+   }
+   function updateStats(){scoreEl.textContent=score;best=Math.max(best,score);bestEl.textContent=best;levelEl.textContent=level;try{localStorage.setItem("molly_tetris_best",String(best));}catch{}if(score>=100)reward();}
+   function reward(){if(rewarded)return;rewarded=true;try{localStorage.setItem("molly_secret_reward_pending","1");}catch{}status.textContent="¡Recompensa especial conseguida! Iniciá sesión o registrate para guardarla.";fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(me=>fetch("/api/preferences/claim-secret-reward",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","x-csrf-token":me.csrfToken||""},body:JSON.stringify({score})})).then(async r=>{const d=await r.json().catch(()=>({}));if(r.ok&&d.ok){try{localStorage.removeItem("molly_secret_reward_pending")}catch{}status.textContent="¡Recompensa guardada! Revisá Personalización.";}else status.textContent="¡Objetivo conseguido! La recompensa quedó pendiente para tu próxima sesión."}).catch(()=>{status.textContent="¡Objetivo conseguido! La recompensa quedó pendiente para tu próxima sesión."});}
+   function spawn(){active=randomPiece();if(collide(active)){over=true;paused=false;stop();status.textContent="Fin de la partida. Reiniciá para volver a jugar.";}}
+   function lock(){for(let y=0;y<active.shape.length;y++)for(let x=0;x<active.shape[y].length;x++)if(active.shape[y][x]){const gy=active.y+y,gx=active.x+x;if(gy<0){over=true;stop();return;}grid[gy][gx]=active.color;}
+     let cleared=0;for(let y=ROWS-1;y>=0;){if(grid[y].every(Boolean)){grid.splice(y,1);grid.unshift(Array(COLS).fill(null));cleared++;}else y++;}
+     if(cleared){combo++;lines+=cleared;const points=[0,100,300,500,800][Math.min(cleared,4)]*level;score+=points+(combo>1?(combo-1)*50*level:0);level=1+Math.floor(lines/10);dropInterval=Math.max(110,850-(level-1)*65);status.textContent=combo>1?"✨ ¡COMBO x"+combo+"! +"+points+" puntos":"¡"+cleared+" línea"+(cleared>1?"s":"")+" completada"+(cleared>1?"s":"")+"!";canvas.classList.remove("tetris-clear");void canvas.offsetWidth;canvas.classList.add("tetris-clear");}else{combo=0;status.textContent="Seguí encajando piezas.";}
+     updateStats();spawn();draw();
+   }
+   function move(dx,dy=0){if(over||paused)return false;if(!collide(active,dx,dy)){active.x+=dx;active.y+=dy;draw();return true;}if(dy>0){lock();}return false;}
+   function rotate(){if(over||paused)return;const rotated=active.shape[0].map((_,i)=>active.shape.map(row=>row[i]).reverse());for(const kick of [0,-1,1,-2,2])if(!collide(active,kick,0,rotated)){active.shape=rotated;active.x+=kick;draw();return;}}
+   function hardDrop(){if(over||paused)return;let distance=0;while(!collide(active,0,1)){active.y++;distance++;}score+=distance*2;updateStats();lock();}
+   function tick(now){if(paused||over)return;if(now-lastDrop>dropInterval){lastDrop=now;if(!move(0,1)&&!over){} }if(!over)draw();loop=requestAnimationFrame(tick);}
+   function stop(){if(loop)cancelAnimationFrame(loop);loop=null;}
+   function start(){if(over)return;paused=false;lastDrop=performance.now();pauseButton.textContent="Pausar";status.textContent="¡A jugar!";if(!loop)loop=requestAnimationFrame(tick);draw();}
+   function togglePause(){if(over)return;paused=!paused;pauseButton.textContent=paused?"Continuar":"Pausar";status.textContent=paused?"Juego pausado.":"¡A jugar!";if(paused)stop();else start();draw();}
+   function restart(){stop();grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));score=0;level=1;lines=0;combo=0;over=false;paused=true;rewarded=false;dropInterval=850;active=randomPiece();scoreEl.textContent="0";levelEl.textContent="1";pauseButton.textContent="Jugar";status.textContent="Pulsa Jugar o una tecla para comenzar.";draw();}
+   function action(name){if(paused&&!over&&name!=="pause")start();if(name==="left")move(-1);if(name==="right")move(1);if(name==="down"){if(move(0,1)){score++;updateStats();}}if(name==="rotate")rotate();if(name==="drop")hardDrop();if(name==="pause")togglePause();}
+   document.addEventListener("keydown",event=>{if(section.hidden)return;const keys={ArrowLeft:"left",ArrowRight:"right",ArrowDown:"down",ArrowUp:"rotate"," ":"drop",p:"pause",P:"pause"};const name=keys[event.key];if(name){event.preventDefault();action(name);}});
+   section.querySelectorAll("[data-tetris]").forEach(button=>{button.addEventListener("click",()=>action(button.dataset.tetris));button.addEventListener("pointerdown",event=>{if(button.dataset.tetris!=="left"&&button.dataset.tetris!=="right"&&button.dataset.tetris!=="down")return;event.preventDefault();if(paused)start();const name=button.dataset.tetris;move(name==="left"?-1:name==="right"?1:0,name==="down"?1:0);});});
+   document.getElementById("block-restart")?.addEventListener("click",restart);pauseButton?.addEventListener("click",()=>{if(paused&&!over)start();else togglePause();});
+   restart();
  }
+
  if(path==="/"&&state.stage>=4){
    const bind=()=>{const team=document.getElementById("developers");if(!team)return;[...team.querySelectorAll(".dev")].forEach((card,index)=>{if(card.dataset.secretBound)return;const name=card.querySelector(".dev-name")?.textContent?.toLowerCase()||"";const who=name.includes("nachi")?"nachi":name.includes("ellie")?"ellie":index===0?"nachi":index===1?"ellie":"";if(!who)return;card.dataset.secretBound="1";card.style.cursor="pointer";card.setAttribute("title","");card.addEventListener("click",()=>{const current=read();current[who]=Math.min((current[who]||0)+1,who==="nachi"?6:7);save(current);if(current.nachi>=6&&current.ellie>=7){current.stage=5;save(current);game();}});});};
    const team=document.getElementById("developers");if(team){new MutationObserver(bind).observe(team,{childList:true,subtree:true});bind();}
@@ -366,7 +407,7 @@
 (function(){
  const nav=document.querySelector("header nav");if(!nav||nav.dataset.mollyGlobal==="1")return;
  nav.dataset.mollyGlobal="1";nav.classList.add("molly-global-nav");
- nav.innerHTML='<a class="molly-global-brand" href="/">♡ Molly</a><div class="molly-global-links" aria-label="Navegación principal"><a href="/" aria-label="Inicio" title="Inicio">🏠</a><a href="/servers" aria-label="Servidores" title="Servidores">🌐</a><a href="/dashboard" aria-label="Dashboard" title="Dashboard">⚙️</a><a href="/preferences" aria-label="Personalizar y fanarts" title="Personalizar y fanarts">🎨</a><a href="/info" aria-label="Información, comandos y términos" title="Información y comandos">❔</a></div><div class="molly-profile"><button class="molly-profile-trigger" id="molly-profile-trigger" type="button" aria-expanded="false" aria-controls="molly-profile-menu"><img id="molly-profile-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt=""><span class="name" id="molly-profile-name">Perfil</span><span aria-hidden="true">⌄</span></button><div class="molly-profile-menu" id="molly-profile-menu" hidden><a href="/donate">💗 Donaciones</a><a href="/#equipo">👥 Equipo</a><a href="/dashboard">⚙️ Mi dashboard</a><a href="/auth/discord" id="molly-profile-login">Iniciar sesión con Discord</a><button type="button" id="molly-profile-logout" hidden>Cerrar sesión</button></div></div>';
+ nav.innerHTML='<a class="molly-global-brand" href="/">♡ Molly</a><div class="molly-global-links" aria-label="Navegación principal"><a href="/" aria-label="Inicio" title="Inicio">🏠</a><a href="/servers" aria-label="Servidores" title="Servidores">🌐</a><a href="/community" aria-label="Comunidad" title="Comunidad">💬</a><a href="/dashboard" aria-label="Dashboard" title="Dashboard">⚙️</a><a href="/preferences" aria-label="Personalizar y fanarts" title="Personalizar y fanarts">🎨</a><a href="/info" aria-label="Información, comandos y términos" title="Información y comandos">❔</a></div><div class="molly-profile"><button class="molly-profile-trigger" id="molly-profile-trigger" type="button" aria-expanded="false" aria-controls="molly-profile-menu"><img id="molly-profile-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt=""><span class="name" id="molly-profile-name">Perfil</span><span aria-hidden="true">⌄</span></button><div class="molly-profile-menu" id="molly-profile-menu" hidden><a href="/donate">💗 Donaciones</a><a href="/#equipo">👥 Equipo</a><a href="/dashboard">⚙️ Mi dashboard</a><a href="/auth/discord" id="molly-profile-login">Iniciar sesión con Discord</a><button type="button" id="molly-profile-logout" hidden>Cerrar sesión</button></div></div>';
  const trigger=document.getElementById("molly-profile-trigger"),menu=document.getElementById("molly-profile-menu");
  trigger.addEventListener("click",()=>{const open=menu.hidden;menu.hidden=!open;trigger.setAttribute("aria-expanded",String(open));});
  document.addEventListener("click",e=>{if(!e.target.closest(".molly-profile")){menu.hidden=true;trigger.setAttribute("aria-expanded","false");}});
