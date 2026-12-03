@@ -67,3 +67,33 @@ html[data-background="special"] body::before{background-image:linear-gradient(18
 html[data-optimization="true"][data-background="special"] body::before{display:block!important;background-image:linear-gradient(#17102088,#171020aa),url("https://cdn.discordapp.com/attachments/1578097808995782769/1578131068559564933/molly-image-1796326166349.jpg?ex=6b131497&is=6b11c317&hm=a564fcfaf6629b2cf2d64ca29d595e95b69c9ec6dcc453dda92b03f32783a3e0&")!important}
 
 .molly-home-ticker{top:72px;z-index:60}.molly-home-ticker span{animation-duration:24s}
+
+
+/* Molly UI refresh · superficies, navegación y formularios coherentes en todo el sitio */
+:root{--molly-radius:20px;--molly-glass:rgba(32,20,47,.82);--molly-border:rgba(255,255,255,.11)}
+html{scroll-behavior:smooth}
+body{color:#fff7ff}
+body>header,header{position:static!important;top:auto!important;backdrop-filter:blur(14px)}
+.molly-home-ticker{position:static!important;top:auto!important;transform:none!important;margin:0 auto 16px!important;max-width:1180px}
+.panel,.card,.tile,.server-card,.stat-card,.chart-wrap,main article,.content-card,.preference-card{
+ border:1px solid var(--molly-border)!important;border-radius:var(--molly-radius)!important;
+ background:linear-gradient(145deg,rgba(43,27,61,.92),rgba(25,16,37,.92))!important;
+ box-shadow:0 16px 42px rgba(5,2,12,.22)!important;
+}
+.tile,.server-card,.stat-card,button,.btn{transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease}
+.tile:hover,.server-card:hover,.stat-card:hover{transform:translateY(-3px);border-color:#ff9ed277!important}
+button,.btn{border-radius:13px}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent,#ff9ed2)!important;outline-offset:3px}
+input,textarea,select{border:1px solid #ffffff20!important;border-radius:12px!important;background:rgba(12,8,20,.48)!important;color:inherit!important}
+input::placeholder,textarea::placeholder{color:#bba9c8}
+h1,h2,h3{letter-spacing:-.025em}
+footer{border-top:1px solid #ffffff18}
+@media(max-width:700px){
+ .wrap,main>.wrap{width:calc(100% - 24px)!important}
+ .tiles,.grid,.form-grid{grid-template-columns:1fr!important}
+ .page-head{align-items:flex-start;flex-direction:column}
+ .nav{flex-wrap:wrap}
+ .panel,.card{padding:16px!important}
+ .molly-home-ticker{width:calc(100% - 24px)!important}
+}
+@media(prefers-reduced-motion:reduce){.tile,.server-card,.stat-card,button,.btn{transition:none!important}}
