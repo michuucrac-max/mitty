@@ -51,7 +51,11 @@
     .orb{position:absolute;width:290px;height:290px;border-radius:50%;background:linear-gradient(135deg,#d66fc14a,#9473ec36);filter:blur(3px);animation:breathe 5s ease-in-out infinite}
     .bot-art{position:relative;width:min(270px,75vw);aspect-ratio:1;border-radius:38px;object-fit:cover;border:1px solid #ffffff3d;box-shadow:0 30px 90px #05030c9c,0 0 60px #cf78dd42;animation:float 5s ease-in-out infinite}
     .float-tag{position:absolute;padding:12px 15px;border-radius:16px;background:#281b38e8;border:1px solid #ffffff24;box-shadow:var(--shadow);font-size:.86rem;font-weight:800;animation:float 4s ease-in-out infinite}
-    .molly-speech{position:absolute;z-index:2;top:8px;right:-16px;width:min(260px,72vw);padding:13px 16px;border:1px solid #ffffff40;border-radius:18px;background:#fff4fbeF;color:#59324f;box-shadow:0 16px 42px #08040b70;font-size:.86rem;font-weight:800;line-height:1.45;animation:float 4.5s ease-in-out infinite}.molly-speech:after{content:"";position:absolute;left:28px;bottom:-9px;width:16px;height:16px;background:#fff4fb;transform:rotate(45deg);border-right:1px solid #ffffff40;border-bottom:1px solid #ffffff40}.molly-speech small{display:block;margin-top:5px;color:#a05c8a;font-size:.7rem;font-weight:700}@media(max-width:800px){.molly-speech{top:0;right:0;width:min(230px,70vw)}}
+    
+
+    .molly-mini-game{padding:72px 0;background:#130d1f;border-top:1px solid #ffffff1a}.block-game-card{max-width:520px;margin:auto;padding:18px;border:1px solid #ffffff25;border-radius:24px;background:#21152f;box-shadow:0 20px 60px #0005}.block-game-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#d9c6e7}.block-game-top strong{color:#ff9ed2;font-size:1.15rem;margin-left:4px}.block-game-top button{border:1px solid #ffffff2b;border-radius:10px;background:#ffffff12;color:white;padding:9px 13px;font:inherit;font-weight:800}.block-board{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:18px auto;max-width:410px;aspect-ratio:1;padding:8px;border-radius:16px;background:#120b1b}.block-cell{border:1px solid #ffffff12;border-radius:5px;background:#ffffff0b;min-width:0;aspect-ratio:1;padding:0}.block-cell.filled{background:linear-gradient(145deg,#ff9ed2,#9473ec);border-color:#ffd4ed;box-shadow:inset 0 1px 5px #fff5}.block-cell.hint{outline:2px solid #ffffffaa}.block-status{text-align:center;color:#f5d7ef;min-height:24px}.block-pieces{display:flex;justify-content:space-around;gap:12px;flex-wrap:wrap}.block-piece{display:grid;grid-template-columns:repeat(4,18px);grid-template-rows:repeat(4,18px);gap:3px;padding:9px;border:1px solid #ffffff22;border-radius:13px;background:#ffffff09;cursor:pointer}.block-piece[aria-pressed=true]{border-color:#ff9ed2;background:#ff9ed21a;box-shadow:0 0 0 2px #ff9ed233}.block-piece span{border-radius:4px;background:transparent}.block-piece span.on{background:linear-gradient(145deg,#ff9ed2,#9473ec)}.block-help{color:#bfaecb;text-align:center;font-size:.82rem;line-height:1.6}.molly-home-ticker{position:fixed;z-index:40;top:var(--molly-ticker-top,58px);left:0;width:100%;overflow:hidden;pointer-events:none;padding:7px 0;background:#1c1029d9;border-block:1px solid #ffffff20;backdrop-filter:blur(8px)}.molly-home-ticker span{display:inline-block;white-space:nowrap;padding-left:100%;color:#ffe2f4;font-weight:800;font-size:.82rem;animation:molly-ticker-run 19s linear infinite;text-shadow:0 0 12px #ff8ad5aa}@keyframes molly-ticker-run{to{transform:translateX(-100%)}}html[data-layout="compact"] section{padding-top:54px;padding-bottom:54px}html[data-layout="wide"] .wrap{width:min(1320px,calc(100% - 40px))}html[data-layout="centered"] .features{grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px;margin:auto}html[data-layout="classic"] .feature{border-radius:14px;background:#21152f}
+    html[data-rgb="true"] #molly-season-particles .molly-season-particle{filter:drop-shadow(0 0 5px #ff4bd8);animation-name:molly-season-fall,molly-rgb-hue;animation-duration:var(--duration),5s;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite,infinite}@keyframes molly-rgb-hue{0%,100%{color:#ff4bd8;text-shadow:0 0 9px #ff4bd8}33%{color:#48e8ff;text-shadow:0 0 9px #48e8ff}66%{color:#8bff69;text-shadow:0 0 9px #8bff69}}
+
     .tag-one{top:35px;left:0}.tag-two{bottom:35px;right:0;animation-delay:-2s}
     section{padding:88px 0}
     .section-head{text-align:center;max-width:690px;margin:0 auto 42px}
@@ -144,7 +148,6 @@
       </div>
       <div class="showcase reveal">
         <div class="orb"></div>
-        <div class="molly-speech" id="molly-speech" role="status" aria-live="polite">¡Hola! ¿Lista para hacer crecer tu comunidad?<small>♡ Molly tiene algo que contarte</small></div>
         <img class="bot-art" src="https://cdn.discordapp.com/attachments/1578097808995782769/1578103654827696301/molly-image-1796319630563.webp?ex=6b12fb0f&is=6b11a98f&hm=350ab220ad444e0cb7712065a47932a4eeffc5286842e63bb843d715382b88be&" alt="Imagen de Molly">
         <div class="float-tag tag-one">🌸 Siempre creciendo</div><div class="float-tag tag-two">✨ Hecha con cariño</div>
       </div>
@@ -209,6 +212,20 @@
     </div>
   </section>
 
+  
+  <section id="molly-mini-game" class="molly-mini-game" hidden>
+    <div class="wrap">
+      <div class="section-head"><div class="kicker">Un pequeño desafío</div><h2>Bloques de Molly</h2><p>Completá filas y columnas, encadená puntos y conseguí la mejor puntuación.</p></div>
+      <div class="block-game-card">
+        <div class="block-game-top"><span>Puntuación <strong id="block-score">0</strong></span><span>Récord <strong id="block-best">0</strong></span><button type="button" id="block-restart">Reiniciar</button></div>
+        <div class="block-board" id="block-board" role="grid" aria-label="Tablero de bloques"></div>
+        <p id="block-status" class="block-status" aria-live="polite">Elegí una pieza y tocá una casilla para colocarla.</p>
+        <div class="block-pieces" id="block-pieces" aria-label="Piezas disponibles"></div>
+        <p class="block-help">Seleccioná una pieza y después una posición del tablero. Completá líneas para despejar espacio. No se pueden girar las piezas.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="closing">
     <div class="wrap"><div class="closing-card reveal"><div class="kicker">Gracias por estar acá</div><h2>Hagamos crecer tu comunidad <span class="gradient-text">juntos.</span></h2><p>Molly sigue evolucionando. Gracias a todas las personas que forman parte de este proyecto y ayudan a hacerlo posible.</p><a class="btn primary" href="#inicio">Volver al inicio ↑</a></div></div>
   </section>
@@ -217,7 +234,7 @@
 <script>
   document.getElementById("year").textContent = new Date().getFullYear();
 
-  (function(){const bubble=document.getElementById("molly-speech");if(!bubble)return;const messages=["¿Qué tal va tu comunidad hoy? ♡","¡Espero que estés teniendo un día bonito!","Recuerda: cada gran comunidad empieza con una pequeña idea.","¿Lista para descubrir algo nuevo? ✨","Estoy aquí para ayudarte a organizar tu servidor."];let username="";function show(){const text=username?`¡Hola, ${username}! Qué alegría verte por aquí. ♡`:messages[Math.floor(Math.random()*messages.length)];bubble.replaceChildren(document.createTextNode(text));const note=document.createElement("small");note.textContent=username?"Me alegra tenerte de visita":"♡ Molly tiene algo que contarte";bubble.append(note);}fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(d=>{username=d?.authenticated?(d.user?.globalName||d.user?.username||""): "";show();}).catch(show);setInterval(()=>{if(!username)show();},8500);})();
+
 
 
   fetch("/api/fanarts",{cache:"no-store"}).then(r=>r.json()).then(data=>{const f=data.featured;if(!f)return;const image=document.getElementById("community-fanart-image");if(image){image.src=f.image;image.alt=f.title;}document.getElementById("community-fanart-title").textContent=f.title;document.getElementById("community-fanart-author").textContent="Por "+f.authorName+" · "+f.likes+" likes";}).catch(()=>{});
