@@ -288,7 +288,7 @@ La documentación estática del proyecto se encuentra en la carpeta `docs/`. Par
 
 ## 🌐 Idiomas y estilo de Molly
 
-El idioma predeterminado del proyecto es español, con voseo y expresiones rioplatenses (por ejemplo, «elegí», «podés» y «revisá»). Desde **/dashboard → General → Idioma del bot** se puede guardar una preferencia por servidor para español argentino, inglés, francés, alemán, chino simplificado, japonés o coreano. La preferencia queda almacenada en `community-config.json`; la cobertura de traducciones de mensajes se completa progresivamente por módulo.
+Molly mantiene una interfaz en español argentino (con voseo y expresiones rioplatenses como «elegí», «podés» y «revisá»).
 
 ## 🎟️ Mejoras del sistema de tickets
 
