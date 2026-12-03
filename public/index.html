@@ -330,16 +330,6 @@
    if(!notice){notice=document.createElement("div");notice.id="molly-secret-found";notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");notice.textContent="¡Has encontrado algo! Dirígete hacia abajo.";Object.assign(notice.style,{position:"fixed",left:"50%",bottom:"22px",transform:"translateX(-50%)",zIndex:"10020",width:"min(92vw,520px)",padding:"15px 20px",border:"1px solid #ff9ed288",borderRadius:"16px",background:"linear-gradient(110deg,#351b43f5,#21152ff5)",color:"#fff5ff",fontWeight:"850",textAlign:"center",boxShadow:"0 12px 38px #0009"});document.body.append(notice);}
    notice.hidden=false;
  };
- if(path==="/servers"&&state.stage===1){state.stage=2;state.serversAt=Date.now();save(state);}
- if(path==="/"&&state.stage===2&&Date.now()-(state.serversAt||0)>=5000){state.stage=3;save(state);}
- if(path==="/info"&&state.stage===3){
-   const order=["embeds","economia","novedades"];
-   const advance=id=>{const current=read();const expected=order[Number(current.info||0)];if(id!==expected)return;current.info=Number(current.info||0)+1;if(current.info>=order.length)current.stage=4;save(current);};
-   document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener("click",()=>advance((link.getAttribute("href")||"").slice(1))));
-   let last="";
-   const scan=()=>{const current=read(),id=order[Number(current.info||0)],el=id&&document.getElementById(id);if(!el)return;const r=el.getBoundingClientRect();if(r.top<innerHeight*.75&&r.bottom>innerHeight*.2&&last!==id){last=id;advance(id);}};
-   addEventListener("scroll",scan,{passive:true});addEventListener("resize",scan);scan();
- }
  function game(){
    const section=document.getElementById("molly-mini-game");if(!section)return;
    section.hidden=false;
@@ -362,7 +352,7 @@
    const team=document.getElementById("developers");if(team){new MutationObserver(bind).observe(team,{childList:true,subtree:true});bind();}
    if(state.stage===5||state.nachi>=6&&state.ellie>=7){state.stage=5;save(state);game();}
  }
- if(path==="/"&&state.stage===0){let bottom=false;addEventListener("scroll",()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-35)bottom=true;},{passive:true});document.querySelectorAll('a[href="#inicio"]').forEach(link=>link.addEventListener("click",()=>{if(bottom){const current=read();if(current.stage===0){current.stage=1;save(current);}}}));}
+ if(path==="/"&&state.stage===0){let bottom=false;addEventListener("scroll",()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-35)bottom=true;},{passive:true});document.addEventListener("click",event=>{const link=event.target.closest(".molly-global-brand,.molly-global-links a[href=\"/\"]");if(link&&bottom){const current=read();if(current.stage===0){current.stage=1;save(current);}}},true);}
 })();
 
   setInterval(refreshStatus,30000);
