@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder,
   ModalBuilder, TextInputBuilder, TextInputStyle, SlashCommandBuilder
@@ -15,13 +16,34 @@ function readJson(file, fallback) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); }
   catch { return structuredClone(fallback); }
 }
+async function loadStoredJson(key, file, fallback) {
+  let value = null;
+  if (isDatabaseReady()) value = await getStoredJson(key, null);
+  if (value === null) value = readJson(file, fallback);
+  return value && typeof value === "object" ? value : structuredClone(fallback);
+}
+const storageKeys = new Map([
+  [SOCIAL_PATH, "social-profiles.json"],
+  [UPDATES_PATH, "updates-state.json"]
+]);
+const pendingWrites = new Map();
 function writeJson(file, data) {
   const temp = file + ".tmp";
   fs.writeFileSync(temp, JSON.stringify(data, null, 2), "utf8");
   fs.renameSync(temp, file);
+  const key = storageKeys.get(file);
+  if (!key || !isDatabaseReady()) return;
+  const snapshot = structuredClone(data);
+  const previous = pendingWrites.get(key) || Promise.resolve();
+  const next = previous.catch(() => {}).then(() => setStoredJson(key, snapshot));
+  pendingWrites.set(key, next);
+  next.catch(error => console.error("[MOLLY][SOCIAL] No se pudo guardar " + key + " en PostgreSQL:", error.message));
 }
-let social = readJson(SOCIAL_PATH, { users: {} });
-let updates = readJson(UPDATES_PATH, { lastDetectedVersion: null, drafts: [], subscribers: [] });
+export async function flushSocialStorage() {
+  await Promise.all([...pendingWrites.values()]);
+}
+let social = await loadStoredJson("social-profiles.json", SOCIAL_PATH, { users: {} });
+let updates = await loadStoredJson("updates-state.json", UPDATES_PATH, { lastDetectedVersion: null, drafts: [], subscribers: [] });
 social.users ||= {};
 updates.drafts ||= [];
 updates.subscribers ||= [];
