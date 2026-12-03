@@ -75,12 +75,14 @@ PORT=3000
 OWNER_ID=ID_DEL_PROPIETARIO
 GIF_TOKEN=TOKEN_DEL_PROVEEDOR_DE_GIFS
 GITHUB_TOKEN=TOKEN_DE_GITHUB_OPCIONAL
+DATABASE_URL=URL_INTERNA_DE_POSTGRESQL_DE_RENDER
 ```
 
 - `TOKEN` es obligatorio.
 - `PORT` es opcional; por defecto se usa el puerto `3000`.
 - `OWNER_ID` y `GIF_TOKEN` se usan si las funciones correspondientes están configuradas.
 - `GITHUB_TOKEN` es opcional y se utiliza para la sincronización de perfiles con GitHub.
+- `DATABASE_URL` es la URL interna de PostgreSQL de Render. Molly verifica la conexión al iniciar y expone su estado en `/health`. La capa PostgreSQL está preparada, pero los módulos JSON existentes deben migrarse al adaptador para que sus cambios cotidianos queden guardados en la base de datos.
 
 **Importante:** no subas el archivo `.env` ni compartas tus tokens. Si un token se filtra, regeneralo desde el servicio correspondiente.
 
@@ -123,7 +125,7 @@ Los archivos JSON de la raíz guardan configuración y datos locales de las func
 
 No borres estos archivos mientras el bot esté funcionando. Si vas a modificar datos manualmente, hacé primero una copia de seguridad y respetá la estructura JSON.
 
-**Persistencia:** los archivos JSON se guardan en el entorno donde se ejecuta Molly. Si el hosting utiliza almacenamiento efímero, configurá un volumen persistente o una estrategia de copias de seguridad. La sincronización de perfiles con GitHub no implica que todos los archivos de la economía y la comunidad se sincronicen automáticamente.
+**Persistencia:** los archivos JSON se guardan en el entorno donde se ejecuta Molly. Si el hosting utiliza almacenamiento efímero, configurá un volumen persistente o una estrategia de copias de seguridad. La sincronización de perfiles con GitHub no implica que todos los archivos de la economía y la comunidad se sincronicen automáticamente. La conexión PostgreSQL ya está preparada mediante `database.js`; la migración de cada módulo JSON se realiza por etapas y no debe considerarse completa hasta que ese módulo use el adaptador.
 
 ## 📨 Mensajes automáticos y placeholders
 
