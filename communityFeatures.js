@@ -287,11 +287,12 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
 }
 
 export async function registerDashboard(client) {
-  // Sincronizar también cualquier servidor al que esté conectado el bot.
-  // La lista de configuración puede estar desactualizada en el hosting.
+  // Publicar todos los comandos como GLOBALS para que aparezcan en todos
+  // los servidores donde esté instalada Molly (la propagación puede tardar).
+  // También limpiamos los registros antiguos por servidor para evitar duplicados.
   const guildIds = [...new Set([...configuredGuildIds(), ...client.guilds.cache.keys()].map(String))];
-  if (!guildIds.length || !process.env.TOKEN) {
-    console.error("[MOLLY] No se sincronizaron comandos: faltan TOKEN o servidores configurados.");
+  if (!process.env.TOKEN) {
+    console.error("[MOLLY] No se sincronizaron comandos: falta TOKEN.");
     return;
   }
   try {
@@ -308,47 +309,28 @@ export async function registerDashboard(client) {
       return true;
     });
 
-    // Los comandos globales antiguos se limpian por separado para que un fallo
-    // de sincronización de un servidor no impida retirar los comandos obsoletos.
-    try {
-      const globalRoute = Routes.applicationCommands(client.user.id);
-      const globalRegistered = await rest.get(globalRoute);
-      for (const oldCommand of globalRegistered.filter(command => retiredCommands.has(String(command.name).toLowerCase()))) {
-        await rest.delete(Routes.applicationCommand(client.user.id, oldCommand.id));
-        console.log(`[MOLLY] Comando global obsoleto eliminado: /${oldCommand.name}`);
-      }
-      // Molly publica sus comandos por servidor; no debe quedar una copia global antigua.
-      await rest.put(globalRoute, { body: [] });
-      console.log(`[MOLLY] Comandos globales limpiados para la aplicación ${client.user.id}.`);
-    } catch (error) {
-      console.error("[MOLLY] No se pudieron limpiar los comandos globales:", error);
+    // Publicar la lista completa en el endpoint GLOBAL de Discord.
+    // PUT reemplaza la lista global anterior y evita mantener versiones duplicadas.
+    const globalRoute = Routes.applicationCommands(client.user.id);
+    await rest.put(globalRoute, { body: activeCommands });
+    const publishedGlobal = await rest.get(globalRoute);
+    const missingGlobal = activeCommands.filter(command => !publishedGlobal.some(item => item.name === command.name));
+    if (missingGlobal.length) {
+      console.error("[MOLLY] Comandos globales que no quedaron publicados:", missingGlobal.map(item => item.name));
     }
+    console.log("[MOLLY] Comandos GLOBAL sincronizados y verificados: " +
+      publishedGlobal.map(command => `/${command.name}`).join(", "));
 
-    // Retirar explícitamente los dos comandos obsoletos en cada servidor antes
-    // de publicar la lista nueva. PUT reemplaza la lista completa del servidor.
-    console.log(`[MOLLY] Sincronizando aplicación ${client.user.id} en ${guildIds.length} servidores: ${guildIds.join(", ")}`);
+    // Retirar las copias por servidor que se publicaban antes.
+    // Se limpian servidores actuales y los IDs heredados de configuración.
     for (const guildId of guildIds) {
       try {
         const guildRoute = Routes.applicationGuildCommands(client.user.id, guildId);
-        const registered = await rest.get(guildRoute);
-        for (const oldCommand of registered.filter(command => retiredCommands.has(String(command.name).toLowerCase()))) {
-          await rest.delete(Routes.applicationGuildCommand(client.user.id, guildId, oldCommand.id));
-          console.log(`[MOLLY] Comando obsoleto eliminado: /${oldCommand.name} en ${guildId}`);
-        }
-
-        await rest.put(guildRoute, { body: activeCommands });
-        const published = await rest.get(guildRoute);
-        const remainingLegacy = published.filter(command => retiredCommands.has(String(command.name).toLowerCase()));
-        const missing = activeCommands.filter(command => !published.some(item => item.name === command.name));
-        if (remainingLegacy.length) {
-          console.error(`[MOLLY] Aún aparecen comandos antiguos en ${guildId}:`, remainingLegacy.map(item => item.name));
-        }
-        if (missing.length) {
-          console.error(`[MOLLY] Comandos que no quedaron publicados en ${guildId}:`, missing.map(item => item.name));
-        }
-        console.log(`[MOLLY] Slash sincronizados y verificados en ${guildId}: ` + published.map(command => `/${command.name}`).join(", "));
+        await rest.put(guildRoute, { body: [] });
+        console.log(`[MOLLY] Comandos locales retirados de ${guildId}; se usarán los globales.`);
       } catch (error) {
-        console.error(`[MOLLY] No se pudieron sincronizar/verificar los comandos en ${guildId}:`, error);
+        // Si el bot ya no está en un servidor, Discord puede rechazar la limpieza.
+        console.warn(`[MOLLY] No se pudieron retirar comandos locales de ${guildId}:`, error.message);
       }
     }
   } catch (error) {
