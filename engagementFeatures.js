@@ -58,7 +58,7 @@ export async function handleEngagementMemberRemove(member){
  save();
  if(cfg.enabled&&cfg.channelId){const ch=await member.guild.channels.fetch(cfg.channelId).catch(()=>null);if(ch?.isTextBased()){const inviter=record.inviterId?await member.client.users.fetch(record.inviterId).catch(()=>null):null;const text=fill(cfg.leaveMessage,member,inviter,{code:record.code},cfg.inviterStats[key]);await ch.send({content:text,allowedMentions:{users:inviter?[inviter.id]:[]}}).catch(()=>{});}}
 }
-function applicationPanel(d,guildId){return {embeds:[em("📝 "+d.title,d.description+"\n\n**"+d.questions.length+" preguntas** · Respuestas privadas por mensaje directo.\n\nPulsa el botón para iniciar el formulario. Molly te enviará las preguntas una por una.")],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_apply_start:"+guildId).setLabel("📝 Iniciar formulario").setStyle(ButtonStyle.Primary))]};}
+function applicationPanel(d,guildId){return {embeds:[em("📝 "+d.title,d.description+"\n\n**"+d.questions.length+" preguntas** · "+(guildLocale(guildId)==="en"?"Private answers by direct message.":"Respuestas privadas por mensaje directo.")+"\n\n"+(guildLocale(guildId)==="en"?"Press the button to start. Molly will send the questions one by one.":"Pulsa el botón para iniciar el formulario. Molly te enviará las preguntas una por una."))],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_apply_start:"+guildId).setLabel(at(guildId,"start")).setStyle(ButtonStyle.Primary))]};}
 function applicationEditor(app){
  const preview=app.questions.length?app.questions.slice(0,18).map((q,n)=>"**"+(n+1)+".** "+q).join("\n"):"Todavía no agregaste preguntas.";
  const more=app.questions.length>18?"\n… y "+(app.questions.length-18)+" preguntas más.":"";
@@ -84,7 +84,7 @@ function applicationQuestionMessage(app,guildId,session,index){
 }
 async function publishApplication(i,d){
  const channel=d.application.channelId?await i.guild.channels.fetch(d.application.channelId).catch(()=>null):null;
- if(!channel?.isTextBased()){await i.reply({content:"Configura primero un canal válido con /apply setup.",ephemeral:true});return;}
+ if(!channel?.isTextBased()){await i.reply({content:"Elegí primero un canal válido en /dashboard → Comunidad → Formularios.",ephemeral:true});return;}
  const sent=await channel.send(applicationPanel(d.application,i.guild.id));d.application.panelMessageId=sent.id;save();
  await i.reply({content:"✅ Panel de postulaciones publicado en "+channel+".",ephemeral:true});
 }
@@ -131,7 +131,7 @@ async function sendNextApplicationQuestion(user,app,guildId,session){
 async function showReview(i,app,guildId=i.guild?.id){
  const pending=app.submissions.filter(x=>x.status==="pending").slice(0,10);
  if(!pending.length){await i.reply({content:"No hay postulaciones pendientes.",ephemeral:true});return;}
- const target=pending[0],desc=target.answers.map((a,n)=>"**"+(n+1)+". "+(app.questions[n]||"Pregunta "+(n+1))+"**\n"+a).join("\n\n").slice(0,3800);
+ const target=pending[0],questions=target.questions||app.questions,desc=target.answers.map((a,n)=>"**"+(n+1)+". "+(questions[n]||"Pregunta "+(n+1))+"**\n"+a).join("\n\n").slice(0,3800);
  const row=new ActionRowBuilder().addComponents(
   new ButtonBuilder().setCustomId("molly_apply_decide:"+target.id+":accepted").setLabel("✅ Aceptar").setStyle(ButtonStyle.Success),
   new ButtonBuilder().setCustomId("molly_apply_decide:"+target.id+":rejected").setLabel("❌ Rechazar").setStyle(ButtonStyle.Danger),
@@ -207,7 +207,7 @@ export async function handleEngagementInteraction(i){
    await i.reply({content:at(guildId,"saved")});
    try{await sendNextApplicationQuestion(i.user,app,guildId,session);}catch(error){console.error("[MOLLY] No pude enviar la siguiente pregunta:",error);}
   }else{
-   app.submissions.push({id:Date.now().toString(36)+i.user.id.slice(-5),userId:i.user.id,username:i.user.username,answers:[...session.answers],status:"pending",createdAt:Date.now()});
+   app.submissions.push({id:Date.now().toString(36)+i.user.id.slice(-5),userId:i.user.id,username:i.user.username,answers:[...session.answers],questions:[...app.questions],status:"pending",createdAt:Date.now()});
    delete app.sessions[i.user.id];save();
    await i.reply({content:at(guildId,"done")});
    const channel=app.channelId?await i.client.channels.fetch(app.channelId).catch(()=>null):null;
@@ -264,7 +264,7 @@ export async function handleEngagementInteraction(i){
   if(!i.guild||!admin(i)){await i.reply({content:"No tenés permiso para revisar.",ephemeral:true});return true;}
   const app=guildData(i.guild.id).application,pending=app.submissions.filter(x=>x.status==="pending");
   if(pending.length<=1){await i.update({content:"No hay más postulaciones pendientes.",embeds:[],components:[]});return true;}
-  const next=pending[1],desc=next.answers.map((a,n)=>"**"+(n+1)+". "+(app.questions[n]||"Pregunta "+(n+1))+"**\n"+a).join("\n\n").slice(0,3800);
+  const next=pending[1],questions=next.questions||app.questions,desc=next.answers.map((a,n)=>"**"+(n+1)+". "+(questions[n]||"Pregunta "+(n+1))+"**\n"+a).join("\n\n").slice(0,3800);
   const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_apply_decide:"+next.id+":accepted").setLabel("✅ Aceptar").setStyle(ButtonStyle.Success),new ButtonBuilder().setCustomId("molly_apply_decide:"+next.id+":rejected").setLabel("❌ Rechazar").setStyle(ButtonStyle.Danger),new ButtonBuilder().setCustomId("molly_apply_next").setLabel("➡️ Siguiente").setStyle(ButtonStyle.Secondary));
   await i.update({embeds:[em("📨 Postulación de "+next.username,desc)],components:[row]});return true;
  }
