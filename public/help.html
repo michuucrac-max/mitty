@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#211333"><title>Ayuda y documentación — Molly</title>
+<style>
+:root{color-scheme:dark;--bg:#140d20;--panel:#21152f;--line:#ffffff20;--ink:#fff5ff;--muted:#c4b0ce;--pink:#ff9ed2;--purple:#b99aff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0,#8d55b72b,transparent 38%),var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}a{color:inherit;text-decoration:none}.wrap{width:min(1100px,calc(100% - 32px));margin:auto}header{position:sticky;top:0;background:#170f22e8;backdrop-filter:blur(14px);border-bottom:1px solid var(--line);z-index:2}nav{height:68px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:900;color:var(--pink)}.btn{display:inline-flex;padding:10px 15px;border-radius:12px;background:linear-gradient(110deg,#d96db4,#9473ec);font-weight:800}.hero{padding:42px 0 20px}.hero h1{font-size:clamp(2.2rem,6vw,3.6rem);margin:8px 0;letter-spacing:-.06em}.muted{color:var(--muted);line-height:1.7}.layout{display:grid;grid-template-columns:230px 1fr;gap:18px;padding:20px 0 70px}.side,.card{background:#ffffff08;border:1px solid var(--line);border-radius:18px;padding:18px}.side{position:sticky;top:85px;height:max-content;display:grid;gap:8px}.side a{padding:9px 10px;border-radius:10px;color:var(--muted)}.side a:hover{background:#c17ad51c;color:var(--ink)}.content{display:grid;gap:16px}.card h2{margin:0 0 10px}.card h3{margin:18px 0 8px;color:#ffc4e4}.item{padding:12px 0;border-top:1px solid var(--line)}.item:first-of-type{border-top:0}.item p{margin:6px 0;color:var(--muted);line-height:1.6}code{background:#120b1b;padding:3px 6px;border-radius:6px;color:#ffd0e9;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;margin-top:12px}td,th{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#ffc4e4}footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted)}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.side{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}.side strong{grid-column:1/-1}}
+</style></head><body>
+<header><nav class="wrap"><a class="brand" href="/">♡ MOLLY / AYUDA</a><div><a class="btn" href="/dashboard">Abrir dashboard ↗</a></div></nav></header>
+<main class="wrap"><section class="hero"><p style="color:var(--pink);font-weight:800;letter-spacing:.14em">CENTRO DE AYUDA</p><h1>Documentación de Molly</h1><p class="muted">Comandos, paneles, placeholders y ejemplos organizados por categoría. Los comandos y opciones visibles pueden depender de los módulos habilitados y de la versión desplegada.</p></section>
+<div class="layout"><aside class="side"><strong>Índice</strong><a href="#administracion">Administración</a><a href="#comunidad">Comunidad</a><a href="#economia">Economía y usuario</a><a href="#social">Perfiles y social</a><a href="#novedades">Novedades</a><a href="#placeholders">Placeholders</a><a href="#embeds">Embeds</a><a href="#dashboard">Dashboard web</a></aside>
+<div class="content">
+<section class="card" id="administracion"><h2>🛡️ Administración</h2>
+<div class="item"><strong><code>/dashboard</code></strong><p>Abre el panel privado de administración en Discord. Desde allí se configuran las funciones que el panel tenga disponibles para el servidor.</p></div>
+<div class="item"><strong><code>/tickets</code></strong><p>Abre el editor privado del sistema de tickets. Permite configurar canales, roles, tipos, embeds, responsables y valoración de atención.</p></div>
+<div class="item"><strong><code>/embed create</code></strong><p>Abre el creador de embeds. Permite diseñar un mensaje y guardar el resultado como plantilla reutilizable cuando la opción esté disponible.</p></div>
+</section>
+<section class="card" id="comunidad"><h2>🌷 Comunidad y formularios</h2>
+<div class="item"><strong><code>/apply editar</code></strong><p>Abre el editor privado de postulaciones. Permite agregar preguntas, cambiar título y descripción, quitar la última pregunta o limpiar la lista.</p></div>
+<div class="item"><strong><code>/apply publicar</code></strong><p>Publica el anuncio con el botón para iniciar el formulario. La persona responde por mensaje directo, paso a paso.</p></div>
+<div class="item"><strong><code>/apply revisar</code></strong><p>Permite revisar las postulaciones pendientes y aceptarlas o rechazarlas.</p></div>
+<div class="item"><strong><code>/invites configurar</code></strong><p>Configura el seguimiento de invitaciones y los canales/mensajes de entrada y salida. Requiere permisos e intents adecuados.</p></div>
+<div class="item"><strong><code>/invites estado</code></strong><p>Muestra estadísticas de invitaciones registradas.</p></div>
+</section>
+<section class="card" id="economia"><h2>💜 Economía y comandos de usuario</h2>
+<p class="muted">Estos ejemplos utilizan el prefijo predeterminado <code>m;</code>. Si el prefijo fue personalizado, reemplazá ese inicio por el configurado en el servidor.</p>
+<div class="item"><strong><code>m;work</code></strong><p>Inicia una actividad de trabajo interactiva.</p></div>
+<div class="item"><strong><code>m;inventory</code></strong><p>Consulta el inventario del usuario.</p></div>
+<div class="item"><strong><code>m;shop</code></strong><p>Muestra la tienda de objetos.</p></div>
+<div class="item"><strong><code>m;afk [motivo]</code></strong><p>Activa el estado AFK. El motivo es opcional.</p></div>
+<div class="item"><strong><code>m;back</code></strong><p>Quita el estado AFK.</p></div>
+<div class="item"><strong><code>m;rank [@usuario]</code></strong><p>Consulta el nivel propio o el de otro miembro.</p></div>
+<div class="item"><strong><code>m;top</code></strong><p>Muestra la clasificación de experiencia.</p></div>
+</section>
+<section class="card" id="social"><h2>🌸 Perfiles y funciones sociales</h2>
+<div class="item"><strong><code>/profile</code> y <code>m;profile</code></strong><p>Muestran el perfil con categorías de resumen, interacciones, multimedia, actividad y economía.</p></div>
+<div class="item"><strong><code>/profile-customize</code></strong><p>Permite personalizar biografía, estado, color, avatar y banner del perfil público.</p></div>
+<div class="item"><strong><code>/molly-customize</code></strong><p>Permite personalizar el apodo de Molly en el servidor; cambiar avatar o banner requiere permisos de administración.</p></div>
+</section>
+<section class="card" id="novedades"><h2>📣 Novedades</h2>
+<div class="item"><strong><code>/updates preview</code></strong><p>Muestra una vista previa privada del borrador de novedades.</p></div>
+<div class="item"><strong><code>/updates subscribe</code></strong><p>Activa la suscripción voluntaria a avisos de novedades por mensaje privado.</p></div>
+<div class="item"><strong><code>/updates unsubscribe</code></strong><p>Desactiva la suscripción a esos avisos.</p></div>
+<div class="item"><strong><code>/updates publish</code></strong><p>Publica el borrador a las personas suscritas. Está restringido a las cuentas autorizadas por el proyecto.</p></div>
+</section>
+<section class="card" id="placeholders"><h2>🏷️ Placeholders</h2><p class="muted">Se escriben entre llaves en el texto, título o descripción de los mensajes compatibles. No todos los sistemas admiten todas las variables: usá solo las que correspondan al evento.</p>
+<table><thead><tr><th>Placeholder</th><th>Contenido</th><th>Contexto conocido</th></tr></thead><tbody>
+<tr><td><code>{server}</code></td><td>Nombre del servidor</td><td>Mensajes de comunidad</td></tr>
+<tr><td><code>{member}</code>, <code>{user}</code></td><td>Mención del miembro</td><td>Mensajes de comunidad</td></tr>
+<tr><td><code>{username}</code></td><td>Nombre de usuario</td><td>Comunidad e invitaciones</td></tr>
+<tr><td><code>{userId}</code></td><td>ID del miembro</td><td>Comunidad e invitaciones</td></tr>
+<tr><td><code>{role}</code>, <code>@(rol)</code></td><td>Mención del rol configurado</td><td>Mensajes de comunidad compatibles</td></tr>
+<tr><td><code>{memberCount}</code></td><td>Cantidad de miembros</td><td>Mensajes de comunidad</td></tr>
+<tr><td><code>{channel}</code></td><td>Canal de publicación</td><td>Mensajes de comunidad</td></tr>
+<tr><td><code>{date}</code>, <code>{time}</code></td><td>Fecha y hora actuales</td><td>Mensajes de comunidad</td></tr>
+<tr><td><code>{alliance}</code>, <code>{allianceLink}</code></td><td>Nombre y enlace de alianza</td><td>Alianzas</td></tr>
+<tr><td><code>{level}</code>, <code>{xp}</code>, <code>{nextLevel}</code></td><td>Progreso de nivel y experiencia</td><td>Mensajes de subida de nivel compatibles</td></tr>
+<tr><td><code>{ticketNumber}</code>, <code>{ticketType}</code>, <code>{ticketDescription}</code></td><td>Datos del ticket</td><td>Embed inicial de ticket</td></tr>
+<tr><td><code>{inviter}</code>, <code>{inviterId}</code></td><td>Invitador y su ID</td><td>Mensajes de invitaciones</td></tr>
+<tr><td><code>{inviteCode}</code>, <code>{inviteUses}</code></td><td>Código y usos de invitación</td><td>Mensajes de invitaciones</td></tr>
+<tr><td><code>{inviterInvites}</code>, <code>{joins}</code>, <code>{leaves}</code></td><td>Estadísticas de invitaciones y miembros</td><td>Mensajes de invitaciones</td></tr>
+</tbody></table></section>
+<section class="card" id="embeds"><h2>🧩 Embeds y plantillas</h2><p class="muted">Los embeds pueden contener título, descripción, color, autor, pie, imagen, miniatura y campos, según el editor utilizado. Las plantillas guardadas se pueden reutilizar en los sistemas que ofrezcan selector de embeds guardados.</p><p class="muted">Los placeholders de la sección anterior solo se reemplazan cuando el evento o módulo correspondiente los admite. Si una variable aparece sin reemplazar, revisá que estés usando el nombre correcto y en el contexto adecuado.</p></section>
+<section class="card" id="dashboard"><h2>⚙️ Dashboard web</h2><p class="muted">Ingresá con Discord. El panel lista únicamente servidores donde Molly está instalada y donde tu cuenta tiene permiso de Administrador o Gestionar servidor. Actualmente el portal web permite configurar Chat Revival, recordatorios de bump y el perfil público de Molly Servers. Otras secciones del panel de Discord se incorporarán por etapas.</p><p><a class="btn" href="/dashboard">Ir al dashboard ↗</a></p></section>
+</div></div></main><footer><div class="wrap">♡ Molly · Centro de ayuda</div></footer></body></html>
