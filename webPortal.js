@@ -246,7 +246,7 @@ export function mountWebPortal(app, client) {
     }
     const state = randomToken();
     res.setHeader("Set-Cookie", "molly_oauth_state=" + encodeURIComponent(state) + "; Path=/auth/discord; HttpOnly; SameSite=Lax; Max-Age=600" + (secureRequest(req) ? "; Secure" : ""));
-    const params = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri, response_type: "code", scope: "identify guilds", state });
+    const params = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri, response_type: "code", scope: "identify guilds", state, prompt: "consent" });
     res.redirect("https://discord.com/oauth2/authorize?" + params.toString());
   });
 
@@ -387,13 +387,22 @@ export function mountWebPortal(app, client) {
     }
   });
 
-  app.post("/api/auth/logout", requireSession, async (req, res) => {
-    if (!requireCsrf(req, res, req.mollySession)) return;
-    const sessions = await loadSessions();
-    delete sessions[req.mollySession.key];
-    await saveSessions();
-    clearSessionCookie(res, secureRequest(req));
-    res.json({ ok: true });
+  app.post("/api/auth/logout", async (req, res) => {
+    try {
+      const session = await getSession(req);
+      if (session) {
+        if (!requireCsrf(req, res, session)) return;
+        const sessions = await loadSessions();
+        delete sessions[session.key];
+        await saveSessions();
+      }
+      clearSessionCookie(res, secureRequest(req));
+      return res.json({ ok: true });
+    } catch (error) {
+      console.error("[MOLLY][AUTH][LOGOUT][ERROR]", { name: error.name, message: error.message });
+      clearSessionCookie(res, secureRequest(req));
+      return res.status(503).json({ error: "No pudimos cerrar la sesión en el servidor. Volvé a intentarlo." });
+    }
   });
 
   app.get("/api/dashboard/guilds", requireSession, async (req, res) => {
