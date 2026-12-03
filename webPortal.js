@@ -43,16 +43,26 @@ async function saveDirectory() {
 function cookieValue(req, name) {
   const raw = req.headers.cookie || "";
   for (const part of raw.split(";")) {
-    const [key, ...rest] = part.trim().split("=");
-    if (key === name) return decodeURIComponent(rest.join("="));
+    const index = part.indexOf("=");
+    if (index < 0) continue;
+    const key = part.slice(0, index).trim();
+    if (key === name) {
+      try { return decodeURIComponent(part.slice(index + 1)); }
+      catch { return null; }
+    }
   }
   return null;
 }
+function appendCookie(res, value) {
+  const current = res.getHeader("Set-Cookie");
+  const cookies = current ? (Array.isArray(current) ? current : [current]) : [];
+  res.setHeader("Set-Cookie", [...cookies, value]);
+}
 function setSessionCookie(res, token, secure) {
-  res.setHeader("Set-Cookie", "molly_session=" + encodeURIComponent(token) + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + Math.floor(SESSION_TTL / 1000) + (secure ? "; Secure" : ""));
+  appendCookie(res, "molly_session=" + encodeURIComponent(token) + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + Math.floor(SESSION_TTL / 1000) + (secure ? "; Secure" : ""));
 }
 function clearSessionCookie(res, secure) {
-  res.setHeader("Set-Cookie", "molly_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" + (secure ? "; Secure" : ""));
+  appendCookie(res, "molly_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" + (secure ? "; Secure" : ""));
 }
 async function getSession(req) {
   const token = cookieValue(req, "molly_session");
@@ -98,12 +108,8 @@ function userCanManageGuild(guildInfo) {
   } catch { return false; }
 }
 async function authorizeGuild(client, session, guildId) {
-  if (!snowflake(guildId)) return null;
-  const guild = client.guilds.cache.get(guildId);
-  if (!guild) return null;
-  const member = await guild.members.fetch(session.user.id).catch(() => null);
-  if (!member || !member.permissions.has(PermissionFlagsBits.Administrator) && !member.permissions.has(PermissionFlagsBits.ManageGuild)) return null;
-  return guild;
+  if (!snowflake(guildId) || !(session.managedGuildIds || []).includes(String(guildId))) return null;
+  return client.guilds.cache.get(String(guildId)) || null;
 }
 function validInvite(value) {
   try {
@@ -118,7 +124,11 @@ function validHttps(value) {
 
 export function mountWebPortal(app, client) {
   portalClient = client;
-  app.get("/dashboard", (_req, res) => res.sendFile("dashboard.html", { root: "public" }));
+  app.get("/dashboard", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.setHeader("Pragma", "no-cache");
+    res.sendFile("dashboard.html", { root: "public" });
+  });
   app.get("/help", (_req, res) => res.sendFile("help.html", { root: "public" }));
   app.get("/donate", (_req, res) => res.sendFile("donate.html", { root: "public" }));
   app.get("/servers", (_req, res) => res.sendFile("servers.html", { root: "public" }));
@@ -225,8 +235,9 @@ export function mountWebPortal(app, client) {
         let guild = client.guilds.cache.get(guildId);
         if (!guild) guild = await client.guilds.fetch(guildId).catch(() => null);
         if (!guild) continue;
-        const member = await guild.members.fetch(req.mollySession.user.id).catch(() => null);
-        if (!member || (!member.permissions.has(PermissionFlagsBits.Administrator) && !member.permissions.has(PermissionFlagsBits.ManageGuild))) continue;
+        // Discord OAuth's /users/@me/guilds response already verified the user's
+        // Administrator/Manage Guild permission; avoid a second member lookup
+        // that can fail when the bot lacks the privileged GuildMembers intent.
         guilds.push({ id: guild.id, name: guild.name, icon: guild.iconURL({ size: 96 }), memberCount: guild.memberCount });
       }
       res.setHeader("Cache-Control", "no-store, private");
