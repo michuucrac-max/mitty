@@ -324,7 +324,7 @@
  const defaults={stage:0,info:0,nachi:0,ellie:0,serversAt:0};
  const read=()=>{try{const value=JSON.parse(localStorage.getItem(KEY)||"{}");return {...defaults,...value};}catch{return {...defaults};}};
  const save=value=>{try{localStorage.setItem(KEY,JSON.stringify(value));}catch{}};
- const state=read(),path=location.pathname.replace(/\\/$/,"")||"/";
+ const state=read(),path=location.pathname.replace(/\/$/,"")||"/";
  const showFound=()=>{
    let notice=document.getElementById("molly-secret-found");
    if(!notice){notice=document.createElement("div");notice.id="molly-secret-found";notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");notice.textContent="¡Has encontrado algo! Dirígete hacia abajo.";Object.assign(notice.style,{position:"fixed",left:"50%",bottom:"22px",transform:"translateX(-50%)",zIndex:"10020",width:"min(92vw,520px)",padding:"15px 20px",border:"1px solid #ff9ed288",borderRadius:"16px",background:"linear-gradient(110deg,#351b43f5,#21152ff5)",color:"#fff5ff",fontWeight:"850",textAlign:"center",boxShadow:"0 12px 38px #0009"});document.body.append(notice);}
