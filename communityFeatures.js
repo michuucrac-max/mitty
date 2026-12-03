@@ -4,7 +4,7 @@ import { socialSlashCommands } from "./socialFeatures.js";
 import path from "node:path";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { randomInt } from "node:crypto";
-import { setGuildLevel } from "./logic.js";
+import { setGuildLevel, setCommunityXpConfig } from "./logic.js";
 import { getSavedEmbeds, getSavedEmbed } from "./embedStorage.js";
 import { serverToolSlashCommands } from "./serverToolsFeatures.js";
 import { ticketsSlashCommand, ticketDashboardRows } from "./ticketFeatures.js";
@@ -60,6 +60,7 @@ config.serverTagRoles ||= {};
 config.guildEvents ||= {};
 config.security ||= {};
 config.xpSettings ||= {};
+setCommunityXpConfig(config);
 config.rankRewards ||= {};
 config.giveaways ||= {};
 const verificationChallenges = new Map();
@@ -90,7 +91,7 @@ function atomicJsonWrite(file, data, key) {
     console.error("[MOLLY] Error guardando base de datos:", error);
   }
 }
-function saveConfig() { atomicJsonWrite(CONFIG_PATH, config, "community-config.json"); }
+function saveConfig() { setCommunityXpConfig(config); atomicJsonWrite(CONFIG_PATH, config, "community-config.json"); }
 function saveState() { atomicJsonWrite(STATE_PATH, state, "community-state.json"); }
 // Legacy IDs are used only to preserve old configuration migrations. Message
 // handling is no longer restricted to an allowlist: every connected guild works.
