@@ -123,7 +123,7 @@ function dashboardEmbed(section = "general", guildId = null) {
     bump: ["Bump", `Estado: **${config.bump.enabled ? "Activado" : "Desactivado"}**\nRecordatorio: **${config.bump.reminderMinutes} minutos** después de un bump confirmado.\nBot verificado: <@${config.bump.botId}>`],
     community: ["Comunidad", (() => { const e=guildSettings("guildEvents",guildId); return "🌷 **Bienvenida:** "+(e.welcomeChannelId?"<#"+e.welcomeChannelId+">":"sin configurar")+" · Modalidad: "+({public:"Pública",private:"Privada",both:"Ambas"}[e.welcomeMode||"public"])+" · Rol: "+(e.welcomeRoleId?"<@&"+e.welcomeRoleId+">":"ninguno")+"\n**Despedida:** "+(e.goodbyeChannelId?"<#"+e.goodbyeChannelId+">":"sin configurar")+" · Rol: "+(e.goodbyeRoleId?"<@&"+e.goodbyeRoleId+">":"ninguno")+"\n**Boost:** "+(e.boostChannelId?"<#"+e.boostChannelId+">":"sin configurar")+" · Rol: "+(e.boostRoleId?"<@&"+e.boostRoleId+">":"ninguno")+"\n**Logs:** "+(e.logChannelId?"<#"+e.logChannelId+">":"sin configurar")+"\n\n**Formularios:** /apply editar · /apply publicar · /apply revisar\n**Invitaciones:** /invites configurar · /invites estado"; })()],
     xp: ["XP y rangos", (() => { const r=config.rankup?.[guildId], x=config.xpSettings?.[guildId], t=config.thoughts?.[guildId]; const active=x?.multiplierExpiresAt>Date.now(); return "**Canal rankup:** "+(r?.channelId?"<#"+r.channelId+">":"sin configurar")+"\n**Multiplicador:** x"+(active?(x.multiplier||1):1)+(active?" (temporal)":"")+"\n**Canal de consejos:** "+(t?.channelId?"<#"+t.channelId+">":"sin configurar"); })()],
-    security: ["Seguridad", (() => { const v = config.verification?.[guildId], trap=config.security?.[guildId], tag=config.serverTagRoles?.[guildId]; return "El panel está limitado a miembros con el permiso **Gestionar servidor**.\n\n**Verificación CAPTCHA**\nEstado: **" + (v?.enabled ? "Activada" : "Desactivada") + "**\nCanal: " + (v?.channelId ? "<#" + v.channelId + ">" : "Sin configurar") + "\nRol: " + (v?.roleId ? "<@&" + v.roleId + ">" : "Sin configurar") + "\n\n**Seguridad**\nCanal trampa: "+(trap?.trapChannelId?"<#"+trap.trapChannelId+">":"sin configurar")+"\nAnti-spam: "+(trap?.antiSpamEnabled===false?"desactivado":"activado")+"\nRol por etiqueta: "+(tag?"<@&"+tag+">":"sin configurar")+"\n\nEl CAPTCHA y otras opciones avanzadas también pueden configurarse con /verification y /security-config. AutoMod, contadores y estado del servidor: /automod, /counter y /serverstatus."; })()],
+    security: ["Seguridad", (() => { const v = config.verification?.[guildId], trap=config.security?.[guildId], tag=config.serverTagRoles?.[guildId]; const autoModLog=trap?.autoModLogChannelId; return "El panel está limitado a miembros con el permiso **Gestionar servidor**.\n\n**AutoMod nativo de Discord**\nRegistro de acciones: "+(autoModLog?"<#"+autoModLog+">":"sin configurar")+"\nMolly registra las acciones ejecutadas por las reglas nativas de AutoMod. Configurá las reglas desde Ajustes del servidor → AutoMod.\n\n**Verificación CAPTCHA**\nEstado: **" + (v?.enabled ? "Activada" : "Desactivada") + "**\nCanal: " + (v?.channelId ? "<#" + v.channelId + ">" : "Sin configurar") + "\nRol: " + (v?.roleId ? "<@&" + v.roleId + ">" : "Sin configurar") + "\n\n**Seguridad**\nCanal trampa: "+(trap?.trapChannelId?"<#"+trap.trapChannelId+">":"sin configurar")+"\nAnti-spam: "+(trap?.antiSpamEnabled===false?"desactivado":"activado")+"\nRol por etiqueta: "+(tag?"<@&"+tag+">":"sin configurar")+"\n\nEl CAPTCHA y otras opciones avanzadas también pueden configurarse con /verification y /security-config. AutoMod, contadores y estado del servidor: /automod, /counter y /serverstatus."; })()],
     tickets: ["Tickets", "Configura el canal del panel, la categoría donde se crearán los tickets, el canal de registros, los roles de soporte, el formato de los canales, los embeds guardados, el diseño visual de los embeds del panel y del ticket, y los tipos de solicitud."],
     economy: ["Economía", "Configura el mercado nocturno, su canal de anuncios y si puede aparecer."],
     community_plus: ["Comunidad avanzada", "Mensajes anónimos, respuestas automáticas exactas, museo comunitario, autoroles y permroles. Abrí el panel para configurar cada módulo por separado."],
@@ -217,7 +217,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       ? [{label:"Canal de bienvenida",value:"welcome"},{label:"Modalidad de bienvenida",value:"welcome_mode"},{label:"Mensaje privado de bienvenida",value:"welcome_dm"},{label:"Canal de despedida",value:"goodbye"},{label:"Canal de boosts",value:"boost"},{label:"Canal de logs",value:"logs"},{label:"Rol para bienvenida",value:"welcome_role"},{label:"Rol para despedida",value:"goodbye_role"},{label:"Rol para boosts",value:"boost_role"},{label:"Usar embed guardado en bienvenida",value:"welcome_embed"},{label:"Usar embed guardado en bienvenida privada",value:"welcome_dm_embed"},{label:"Postulaciones / Apply",value:"apply"},{label:"Invitaciones",value:"invites"},{label:"Usar embed guardado en despedida",value:"goodbye_embed"},{label:"Usar embed guardado en boosts",value:"boost_embed"}]
       : category === "xp"
         ? [{label:"Canal de rankup",value:"rankup"},{label:"Canal de consejos",value:"thoughts"},{label:"Multiplicador XP",value:"multiplier"}]
-        : [{label:"Canal trampa",value:"trap"},{label:"Acción Honeypot",value:"trap_action"},{label:"Días de historial al banear",value:"trap_days"},{label:"Ajustes CAPTCHA",value:"captcha_settings"},{label:"Canal CAPTCHA",value:"verification_channel"},{label:"Rol CAPTCHA",value:"verification_role"},{label:"Rol temporal CAPTCHA",value:"verification_temp_role"},{label:"Rol final CAPTCHA",value:"verification_final_role"},{label:"Duración del rol temporal",value:"verification_duration"},{label:"Rol por etiqueta",value:"tagrole_role"},{label:"Desactivar rol por etiqueta",value:"tagrole_disable"},{label:"Ajustes anti-spam",value:"antiSpam"}];
+        : [{label:"Canal trampa",value:"trap"},{label:"Acción Honeypot",value:"trap_action"},{label:"Días de historial al banear",value:"trap_days"},{label:"Ajustes CAPTCHA",value:"captcha_settings"},{label:"Canal CAPTCHA",value:"verification_channel"},{label:"Rol CAPTCHA",value:"verification_role"},{label:"Rol temporal CAPTCHA",value:"verification_temp_role"},{label:"Rol final CAPTCHA",value:"verification_final_role"},{label:"Duración del rol temporal",value:"verification_duration"},{label:"Rol por etiqueta",value:"tagrole_role"},{label:"Desactivar rol por etiqueta",value:"tagrole_disable"},{label:"Ajustes anti-spam",value:"antiSpam"},{label:"Registro de AutoMod nativo",value:"automod_logs"}];
     const targetRow = new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder().setCustomId("molly_dash_channel_target").setPlaceholder("3 · Qué querés configurar").addOptions(targets)
     );
@@ -248,7 +248,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       return [categorySelect, commandSelect, targetRow, row];
     }
     const channelRow = new ActionRowBuilder().addComponents(
-      new ChannelSelectMenuBuilder().setCustomId("molly_dash_channel:"+target).setPlaceholder("4 · Elegí el canal").setChannelTypes(ChannelType.GuildText).setDisabled(roleTarget || !["welcome","goodbye","boost","logs","rankup","thoughts","trap","verification_channel"].includes(target))
+      new ChannelSelectMenuBuilder().setCustomId("molly_dash_channel:"+target).setPlaceholder("4 · Elegí el canal").setChannelTypes(ChannelType.GuildText).setDisabled(roleTarget || !["welcome","goodbye","boost","logs","rankup","thoughts","trap","verification_channel","automod_logs"].includes(target))
     );
     const eventRoleRow = new ActionRowBuilder().addComponents(
       new RoleSelectMenuBuilder().setCustomId("molly_dash_event_role:"+target).setPlaceholder("4 · Elegí el rol que se mencionará").setDisabled(!roleTarget)
@@ -257,7 +257,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
     const editRow = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setCustomId("molly_dash_edit_message:"+target).setLabel(["multiplier","thoughts","antiSpam","trap_days","captcha_settings"].includes(target)?"Editar ajustes":"Editar mensaje y embed").setStyle(ButtonStyle.Primary).setDisabled(!canEditMessage)
     );
-    if (category === "security") {
+    if (category === "security") {\n      if (target === "automod_logs") return [categorySelect, commandSelect, targetRow, channelRow];
       if (target === "antiSpam") return [categorySelect, commandSelect, targetRow, channelRow, editRow];
       if (target === "verification_channel" || target === "verification_role") {
         const actionRow = new ActionRowBuilder().addComponents(
@@ -373,6 +373,30 @@ async function publishHoneypotNotice(guild, settings) {
 async function refreshHoneypotNotice(guild, settings) {
   await publishHoneypotNotice(guild, settings);
 }
+// Receive Discord-native AutoMod executions and write a concise audit entry.
+// The channel is configured independently for each guild from /dashboard.
+export async function handleAutoModerationAction(execution) {
+  const guild = execution.guild;
+  if (!guild) return;
+  const settings = guildSettings("security", guild.id);
+  if (!settings.autoModLogChannelId) return;
+  const channel = await guild.channels.fetch(settings.autoModLogChannelId).catch(() => null);
+  if (!channel?.isTextBased()) return;
+  const actionType = execution.action?.type ?? "desconocida";
+  const actionNames = { 1: "Bloqueo de mensaje", 2: "Envío de alerta", 3: "Timeout", 4: "Bloqueo de interacción" };
+  const fields = [
+    { name: "Regla", value: String(execution.ruleName || execution.ruleId || "Regla de AutoMod").slice(0, 256), inline: true },
+    { name: "Acción", value: actionNames[actionType] || String(actionType), inline: true },
+    { name: "Usuario", value: execution.userId ? "<@" + execution.userId + "> (`" + execution.userId + "`)" : "No disponible", inline: false },
+    { name: "Canal", value: execution.channelId ? "<#" + execution.channelId + ">" : "No disponible", inline: true }
+  ];
+  const embed = new EmbedBuilder().setColor(0xE8A8D8).setTitle("🛡️ AutoMod de Discord · Acción detectada")
+    .setDescription("Discord ejecutó una acción de una regla nativa de AutoMod.")
+    .addFields(fields).setTimestamp();
+  if (execution.messageId && execution.channelId) embed.addFields({ name: "Mensaje", value: "[Abrir mensaje](https://discord.com/channels/" + guild.id + "/" + execution.channelId + "/" + execution.messageId + ")" });
+  await channel.send({ embeds: [embed], allowedMentions: { parse: [] } }).catch(error => console.error("[MOLLY] No se pudo enviar el registro de AutoMod:", error.message));
+}
+
 async function sendConfiguredLog(guild, content) {
   const settings = guildSettings("guildEvents", guild.id);
   if (!settings.logChannelId) return;
@@ -1590,7 +1614,7 @@ export async function handleDashboardInteraction(interaction) {
       const previousTrapId = settings.trapChannelId || null;
       settings.trapChannelId = channelId;
       if (previousTrapId !== channelId) await publishHoneypotNotice(interaction.guild, settings);
-    } else if (target === "verification_channel") {
+    } else if (target === "automod_logs") {\n      const settings = guildSettings("security", interaction.guild.id);\n      settings.autoModLogChannelId = channelId;\n    } else if (target === "verification_channel") {
       config.verification[interaction.guild.id] ||= {enabled:false,expiresSeconds:300,maxAttempts:5};
       config.verification[interaction.guild.id].channelId = channelId;
     } else {
