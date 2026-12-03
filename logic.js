@@ -1313,7 +1313,7 @@ export async function handleCommand(
             const buffer = Buffer.from(await downloaded.arrayBuffer());
             if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("La imagen supera el límite de 7 MB.");
             const permanentUrl = await uploadImageToGitHub(buffer, contentType);
-            await message.reply({ content: "🔗 **Enlace público permanente de la imagen:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._ });
+            await message.reply({ content: "🔗 **Enlace público permanente de la imagen:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._" });
         } catch (error) {
             await message.reply("⚠️ No pude guardar la imagen: " + String(error.message || "error desconocido").slice(0, 350));
         }
@@ -1431,7 +1431,7 @@ export async function handleSlashCommand(interaction) {
             const buffer = Buffer.from(await downloaded.arrayBuffer());
             if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("La imagen supera el límite de 7 MB.");
             const permanentUrl = await uploadImageToGitHub(buffer, contentType);
-            await interaction.editReply("🔗 **Enlace público permanente de la imagen:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._);
+            await interaction.editReply("🔗 **Enlace público permanente de la imagen:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._");
         } catch (error) {
             await interaction.editReply("⚠️ No pude guardar la imagen: " + String(error.message || "error desconocido").slice(0, 350));
         }
