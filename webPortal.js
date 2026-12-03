@@ -1,0 +1,343 @@
+import crypto from "node:crypto";
+import { PermissionFlagsBits, ChannelType } from "discord.js";
+import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
+
+const SESSION_KEY = "molly-web-sessions.json";
+const DIRECTORY_KEY = "molly-server-directory.json";
+const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;
+const BUMP_COOLDOWN = 2 * 60 * 60 * 1000;
+const oauthStates = new Map();
+let sessionCache = null;
+let directoryCache = null;
+let sessionWrite = Promise.resolve();
+let directoryWrite = Promise.resolve();
+
+const snowflake = value => typeof value === "string" && /^\d{17,20}$/.test(value);
+const safeText = (value, max) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
+const hash = value => crypto.createHash("sha256").update(value).digest("hex");
+const randomToken = () => crypto.randomBytes(32).toString("base64url");
+
+async function loadSessions() {
+  if (sessionCache) return sessionCache;
+  sessionCache = isDatabaseReady() ? await getStoredJson(SESSION_KEY, {}) : {};
+  if (!sessionCache || typeof sessionCache !== "object" || Array.isArray(sessionCache)) sessionCache = {};
+  return sessionCache;
+}
+async function saveSessions() {
+  const snapshot = structuredClone(sessionCache || {});
+  sessionWrite = sessionWrite.catch(() => {}).then(() => setStoredJson(SESSION_KEY, snapshot));
+  return sessionWrite;
+}
+async function loadDirectory() {
+  if (directoryCache) return directoryCache;
+  directoryCache = isDatabaseReady() ? await getStoredJson(DIRECTORY_KEY, { servers: {} }) : { servers: {} };
+  if (!directoryCache || typeof directoryCache !== "object" || !directoryCache.servers) directoryCache = { servers: {} };
+  return directoryCache;
+}
+async function saveDirectory() {
+  const snapshot = structuredClone(directoryCache || { servers: {} });
+  directoryWrite = directoryWrite.catch(() => {}).then(() => setStoredJson(DIRECTORY_KEY, snapshot));
+  return directoryWrite;
+}
+function cookieValue(req, name) {
+  const raw = req.headers.cookie || "";
+  for (const part of raw.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return decodeURIComponent(rest.join("="));
+  }
+  return null;
+}
+function setSessionCookie(res, token, secure) {
+  res.setHeader("Set-Cookie", "molly_session=" + encodeURIComponent(token) + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" + Math.floor(SESSION_TTL / 1000) + (secure ? "; Secure" : ""));
+}
+function clearSessionCookie(res, secure) {
+  res.setHeader("Set-Cookie", "molly_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0" + (secure ? "; Secure" : ""));
+}
+async function getSession(req) {
+  const token = cookieValue(req, "molly_session");
+  if (!token || token.length > 128) return null;
+  const sessions = await loadSessions();
+  const key = hash(token);
+  const session = sessions[key];
+  if (!session || Number(session.expiresAt) < Date.now()) {
+    if (session) { delete sessions[key]; await saveSessions().catch(() => {}); }
+    return null;
+  }
+  return { ...session, token, key };
+}
+function secureRequest(req) {
+  return req.secure || String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() === "https";
+}
+function requireCsrf(req, res, session) {
+  const supplied = req.get("x-csrf-token") || req.body?.csrfToken;
+  if (!supplied || supplied.length > 128 || supplied !== session.csrfToken) {
+    res.status(403).json({ error: "Validación de seguridad fallida. Recargá la página." });
+    return false;
+  }
+  return true;
+}
+async function requireSession(req, res, next) {
+  const session = await getSession(req);
+  if (!session) return res.status(401).json({ error: "Iniciá sesión con Discord para continuar." });
+  req.mollySession = session;
+  next();
+}
+function publicUser(user) {
+  return { id: user.id, username: user.username, globalName: user.globalName || user.username, avatar: user.avatar };
+}
+function avatarUrl(user) {
+  return user.avatar
+    ? "https://cdn.discordapp.com/avatars/" + user.id + "/" + user.avatar + ".png?size=128"
+    : "https://cdn.discordapp.com/embed/avatars/0.png";
+}
+function userCanManageGuild(guildInfo) {
+  try {
+    const permissions = BigInt(guildInfo.permissions || "0");
+    return guildInfo.owner === true || (permissions & 0x8n) === 0x8n || (permissions & 0x20n) === 0x20n;
+  } catch { return false; }
+}
+async function authorizeGuild(client, session, guildId) {
+  if (!snowflake(guildId)) return null;
+  const guild = client.guilds.cache.get(guildId);
+  if (!guild) return null;
+  const member = await guild.members.fetch(session.user.id).catch(() => null);
+  if (!member || !member.permissions.has(PermissionFlagsBits.Administrator) && !member.permissions.has(PermissionFlagsBits.ManageGuild)) return null;
+  return guild;
+}
+function validInvite(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && (url.hostname === "discord.gg" || url.hostname === "www.discord.gg" || url.hostname === "discord.com" || url.hostname === "www.discord.com") && (url.hostname.includes("discord.gg") || url.pathname.startsWith("/invite/"));
+  } catch { return false; }
+}
+function validHttps(value) {
+  if (!value) return true;
+  try { return new URL(value).protocol === "https:"; } catch { return false; }
+}
+
+export function mountWebPortal(app, client) {
+  const clientId = process.env.DISCORD_CLIENT_ID;
+  const clientSecret = process.env.DISCORD_CLIENT_SECRET;
+  const redirectUri = process.env.DISCORD_REDIRECT_URI;
+  const sessionSecret = process.env.WEB_SESSION_SECRET;
+  const oauthConfigured = Boolean(clientId && clientSecret && redirectUri && sessionSecret && sessionSecret.length >= 32);
+
+  app.get("/auth/discord", (_req, res) => {
+    if (!oauthConfigured) return res.status(503).send("El inicio de sesión todavía no está configurado. Faltan variables OAuth de Discord en Render.");
+    const state = randomToken();
+    oauthStates.set(state, Date.now() + 10 * 60 * 1000);
+    for (const [key, expiry] of oauthStates) if (expiry < Date.now()) oauthStates.delete(key);
+    const params = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri, response_type: "code", scope: "identify guilds", state, prompt: "consent" });
+    res.redirect("https://discord.com/oauth2/authorize?" + params.toString());
+  });
+
+  app.get("/auth/discord/callback", async (req, res) => {
+    if (!oauthConfigured) return res.status(503).send("OAuth de Discord no configurado.");
+    const { code, state, error } = req.query;
+    const expiry = oauthStates.get(String(state || ""));
+    oauthStates.delete(String(state || ""));
+    if (error || !code || !state || !expiry || expiry < Date.now()) return res.redirect("/dashboard?login=cancelled");
+    try {
+      const tokenResponse = await fetch("https://discord.com/api/v10/oauth2/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, grant_type: "authorization_code", code: String(code), redirect_uri: redirectUri })
+      });
+      if (!tokenResponse.ok) throw new Error("No se pudo validar el código OAuth.");
+      const tokenData = await tokenResponse.json();
+      const headers = { Authorization: "Bearer " + tokenData.access_token };
+      const [userResponse, guildResponse] = await Promise.all([
+        fetch("https://discord.com/api/v10/users/@me", { headers }),
+        fetch("https://discord.com/api/v10/users/@me/guilds", { headers })
+      ]);
+      if (!userResponse.ok || !guildResponse.ok) throw new Error("Discord no devolvió la cuenta y los servidores.");
+      const user = await userResponse.json();
+      const guilds = await guildResponse.json();
+      const managedGuilds = guilds.filter(userCanManageGuild).map(g => String(g.id));
+      const rawSession = randomToken();
+      const sessions = await loadSessions();
+      sessions[hash(rawSession)] = {
+        user: publicUser(user),
+        managedGuildIds: managedGuilds,
+        csrfToken: randomToken(),
+        createdAt: Date.now(),
+        expiresAt: Date.now() + SESSION_TTL
+      };
+      for (const [key, value] of Object.entries(sessions)) if (Number(value.expiresAt) < Date.now()) delete sessions[key];
+      await saveSessions();
+      setSessionCookie(res, rawSession, secureRequest(req));
+      res.redirect("/dashboard");
+    } catch (error) {
+      console.error("[MOLLY][WEB] Error OAuth:", error.message);
+      res.redirect("/dashboard?login=error");
+    }
+  });
+
+  app.get("/api/auth/me", async (req, res) => {
+    const session = await getSession(req);
+    if (!session) return res.json({ authenticated: false });
+    res.json({ authenticated: true, user: session.user, csrfToken: session.csrfToken });
+  });
+
+  app.post("/api/auth/logout", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const sessions = await loadSessions();
+    delete sessions[req.mollySession.key];
+    await saveSessions();
+    clearSessionCookie(res, secureRequest(req));
+    res.json({ ok: true });
+  });
+
+  app.get("/api/dashboard/guilds", requireSession, async (req, res) => {
+    const allowed = new Set(req.mollySession.managedGuildIds || []);
+    const guilds = client.guilds.cache.filter(g => allowed.has(g.id)).map(g => ({
+      id: g.id, name: g.name, icon: g.iconURL({ size: 96 }), memberCount: g.memberCount
+    }));
+    res.json({ guilds });
+  });
+
+  app.get("/api/dashboard/:guildId/settings", requireSession, async (req, res) => {
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "No tenés permisos de administración o Molly no está en ese servidor." });
+    const config = await getStoredJson("community-config.json", {});
+    res.json({
+      guild: { id: guild.id, name: guild.name },
+      chatRevival: {
+        enabled: config.chatRevival?.enabled !== false,
+        channelId: config.chatRevival?.channelIds?.[guild.id] || "",
+        roleId: config.chatRevival?.roleId || "",
+        inactiveMinutes: Number(config.chatRevival?.inactiveMinutes) || 90,
+        message: config.chatRevival?.message || ""
+      },
+      bump: {
+        enabled: config.bump?.enabled !== false,
+        reminderMinutes: Number(config.bump?.reminderMinutes) || 120,
+        message: config.bump?.message || ""
+      }
+    });
+  });
+
+  app.put("/api/dashboard/:guildId/settings", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "No tenés permisos de administración o Molly no está en ese servidor." });
+    if (!isDatabaseReady()) return res.status(503).json({ error: "La base de datos no está disponible." });
+    const body = req.body || {};
+    const config = await getStoredJson("community-config.json", {});
+    config.chatRevival ||= {}; config.chatRevival.channelIds ||= {}; config.bump ||= {};
+    const channelId = String(body.chatRevival?.channelId || "");
+    const roleId = String(body.chatRevival?.roleId || "");
+    if (channelId) {
+      if (!snowflake(channelId)) return res.status(400).json({ error: "El ID del canal no es válido." });
+      const channel = await guild.channels.fetch(channelId).catch(() => null);
+      if (!channel || !channel.isTextBased() || channel.type === ChannelType.GuildVoice) return res.status(400).json({ error: "Elegí un canal de texto de este servidor." });
+    }
+    if (roleId) {
+      if (!snowflake(roleId) || !await guild.roles.fetch(roleId).catch(() => null)) return res.status(400).json({ error: "El rol no pertenece a este servidor." });
+    }
+    const revival = body.chatRevival || {};
+    const bump = body.bump || {};
+    const minutes = Number(revival.inactiveMinutes);
+    const bumpMinutes = Number(bump.reminderMinutes);
+    if (revival.inactiveMinutes !== undefined && (!Number.isInteger(minutes) || minutes < 10 || minutes > 10080)) return res.status(400).json({ error: "La inactividad debe estar entre 10 y 10080 minutos." });
+    if (bump.reminderMinutes !== undefined && (!Number.isInteger(bumpMinutes) || bumpMinutes < 15 || bumpMinutes > 10080)) return res.status(400).json({ error: "El recordatorio debe estar entre 15 y 10080 minutos." });
+    if (revival.message !== undefined) config.chatRevival.message = safeText(revival.message, 500);
+    if (revival.enabled !== undefined) config.chatRevival.enabled = Boolean(revival.enabled);
+    if (revival.inactiveMinutes !== undefined) config.chatRevival.inactiveMinutes = minutes;
+    if (channelId) config.chatRevival.channelIds[guild.id] = channelId; else if (revival.channelId === "") delete config.chatRevival.channelIds[guild.id];
+    if (roleId) config.chatRevival.roleId = roleId;
+    if (bump.enabled !== undefined) config.bump.enabled = Boolean(bump.enabled);
+    if (bump.reminderMinutes !== undefined) config.bump.reminderMinutes = bumpMinutes;
+    if (bump.message !== undefined) config.bump.message = safeText(bump.message, 500);
+    await setStoredJson("community-config.json", config);
+    res.json({ ok: true, message: "Configuración guardada." });
+  });
+
+  app.get("/api/servers", async (_req, res) => {
+    const directory = await loadDirectory();
+    const servers = Object.values(directory.servers).filter(item => item.verifiedAt && client.guilds.cache.has(item.guildId)).map(item => {
+      const guild = client.guilds.cache.get(item.guildId);
+      return {
+        id: guild.id, name: guild.name, icon: guild.iconURL({ size: 128 }),
+        memberCount: guild.memberCount, description: item.description,
+        invite: item.invite, tags: item.tags, website: item.website,
+        banner: item.banner, bumpCount: item.bumpCount || 0, lastBumpAt: item.lastBumpAt || null
+      };
+    });
+    servers.sort((a, b) => Number(b.lastBumpAt || 0) - Number(a.lastBumpAt || 0));
+    res.json({ servers });
+  });
+
+  app.post("/api/servers/register", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const guild = await authorizeGuild(client, req.mollySession, String(req.body?.guildId || ""));
+    if (!guild) return res.status(403).json({ error: "No tenés permisos para registrar ese servidor, o Molly no está allí." });
+    const directory = await loadDirectory();
+    const current = directory.servers[guild.id] || {};
+    directory.servers[guild.id] = {
+      guildId: guild.id, ownerId: current.ownerId || req.mollySession.user.id,
+      description: current.description || "¡Bienvenidos a nuestra comunidad!",
+      invite: current.invite || "", tags: current.tags || [],
+      website: current.website || "", banner: current.banner || "",
+      bumpCount: current.bumpCount || 0, lastBumpAt: current.lastBumpAt || null,
+      verifiedAt: current.verifiedAt || Date.now()
+    };
+    await saveDirectory();
+    res.json({ ok: true, server: { id: guild.id, name: guild.name } });
+  });
+
+  app.put("/api/servers/:guildId", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "No tenés permisos para editar este servidor." });
+    const directory = await loadDirectory();
+    const item = directory.servers[guild.id];
+    if (!item || String(item.ownerId) !== String(req.mollySession.user.id)) return res.status(404).json({ error: "Primero registrá este servidor en el directorio." });
+    const body = req.body || {};
+    const description = safeText(body.description, 500);
+    const invite = safeText(body.invite, 250);
+    const website = safeText(body.website, 250);
+    const banner = safeText(body.banner, 500);
+    const tags = Array.isArray(body.tags) ? body.tags.slice(0, 5).map(x => safeText(x, 24)).filter(Boolean) : [];
+    if (invite && !validInvite(invite)) return res.status(400).json({ error: "La invitación debe ser un enlace oficial de Discord." });
+    if (!validHttps(website) || !validHttps(banner)) return res.status(400).json({ error: "Los enlaces deben utilizar HTTPS." });
+    if (banner && !/^https:\/\//i.test(banner)) return res.status(400).json({ error: "El banner debe usar HTTPS." });
+    item.description = description;
+    item.invite = invite;
+    item.website = website;
+    item.banner = banner;
+    item.tags = [...new Set(tags)];
+    await saveDirectory();
+    res.json({ ok: true });
+  });
+
+  app.post("/api/servers/:guildId/bump", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const directory = await loadDirectory();
+    const item = directory.servers[req.params.guildId];
+    if (!item || !item.verifiedAt || !client.guilds.cache.has(req.params.guildId)) return res.status(404).json({ error: "Servidor no registrado." });
+    const result = await recordServerBump(req.params.guildId, req.mollySession.user.id, "web");
+    if (!result.ok) return res.status(429).json({ error: "Este servidor ya hizo bump. Podés volver a hacerlo en " + Math.ceil(result.remainingMs / 60000) + " minutos.", remainingMs: result.remainingMs });
+    res.json({ ok: true, nextBumpAt: result.nextBumpAt });
+  });
+}
+
+export async function recordServerBump(guildId, userId, source = "discord") {
+  if (!isDatabaseReady()) return { ok: false, error: "database_unavailable" };
+  if (!snowflake(String(guildId))) return { ok: false, error: "invalid_guild" };
+  const guild = globalThis.__mollyClient?.guilds?.cache?.get(String(guildId));
+  if (!guild) return { ok: false, error: "bot_not_in_server" };
+  const directory = await loadDirectory();
+  const item = directory.servers[String(guildId)];
+  if (!item || !item.verifiedAt) return { ok: false, error: "not_registered" };
+  const now = Date.now();
+  const last = Number(item.lastBumpAt) || 0;
+  const remainingMs = BUMP_COOLDOWN - (now - last);
+  if (remainingMs > 0) return { ok: false, remainingMs };
+  item.lastBumpAt = now;
+  item.bumpCount = (Number(item.bumpCount) || 0) + 1;
+  item.lastBumpSource = source === "web" ? "web" : "discord";
+  item.lastBumpedBy = String(userId || "");
+  await saveDirectory();
+  return { ok: true, nextBumpAt: now + BUMP_COOLDOWN };
+}
