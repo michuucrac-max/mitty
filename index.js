@@ -15,6 +15,7 @@ import {
 
 import express from "express";
 import { mountWebPortal, recordServerBump } from "./webPortal.js";
+import { startSpotifyPresence, getSpotifyCurrentTrack } from "./spotify.js";
 import { flushProfileToGitHub } from "./githubStorage.js";
 import { closeDatabase } from "./database.js";
 import { flushSocialStorage } from "./socialFeatures.js";
@@ -177,6 +178,15 @@ function startStatusRotation(client) {
     let currentIndex = 0;
 
     function updateStatus() {
+
+        const spotifyTrack = getSpotifyCurrentTrack();
+        if (spotifyTrack) {
+            client.user.setActivity(spotifyTrack.name + " — " + spotifyTrack.artists, {
+                type: ActivityType.Listening
+            });
+            console.log("[MOLLY][SPOTIFY] Escuchando: " + spotifyTrack.name + " — " + spotifyTrack.artists);
+            return;
+        }
 
         const rawStatus = statuses[currentIndex];
         const status = typeof rawStatus === "string" ? { text: rawStatus, type: "Watching" } : rawStatus;
@@ -384,6 +394,7 @@ client.once(
         // =====================================================
 
         startStatusRotation(readyClient);
+        startSpotifyPresence(readyClient);
 
         await detectUpdateDraft();
         await registerDashboard(readyClient);
