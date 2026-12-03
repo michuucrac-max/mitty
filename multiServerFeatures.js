@@ -13,6 +13,7 @@ import {
   TextInputBuilder, TextInputStyle, EmbedBuilder, SlashCommandBuilder,
   ChannelType, PermissionFlagsBits
 } from "discord.js";
+import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 
 // =============================================================
 // 🔧 GLOBAL SETTINGS
@@ -32,7 +33,7 @@ const DEFAULT_GUILD_CONFIG = {
   persistentMembers: {}
 };
 
-function loadStore() {
+function loadLocalStore() {
   try {
     const parsed = JSON.parse(fs.readFileSync(DATA_PATH, "utf8"));
     return parsed && typeof parsed === "object" ? parsed : { guilds: {} };
@@ -40,14 +41,21 @@ function loadStore() {
     return { guilds: {} };
   }
 }
-const store = loadStore();
+// Load the PostgreSQL snapshot before registering handlers. The local JSON file
+// remains a rollback copy and a development fallback.
+const store = isDatabaseReady()
+  ? (await getStoredJson("multi-server-community.json", null) ?? loadLocalStore())
+  : loadLocalStore();
+store.guilds ||= {};
 
 // =============================================================
 // 💾 DATABASE HELPERS
 // =============================================================
 
 // Atomic writes prevent a partial JSON file if the process stops mid-save.
-function saveStore() {
+async function saveStore() {
+  // PostgreSQL is authoritative when connected. Preserve an atomic local mirror.
+  if (isDatabaseReady()) await setStoredJson("multi-server-community.json", store);
   const temporaryPath = DATA_PATH + ".tmp";
   try {
     fs.writeFileSync(temporaryPath, JSON.stringify(store, null, 2), "utf8");
@@ -55,6 +63,7 @@ function saveStore() {
   } catch (error) {
     try { if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath); } catch {}
     console.error("[MOLLY] No se pudo guardar multi-server-community.json:", error);
+    throw error;
   }
 }
 
@@ -334,7 +343,7 @@ async function updateMuseumPost(reaction) {
   if (count < 1) {
     if (existing?.messageId) await output.messages.delete(existing.messageId).catch(() => {});
     delete museum.posts[message.id];
-    saveStore();
+    await saveStore();
     return;
   }
 
@@ -356,7 +365,7 @@ async function updateMuseumPost(reaction) {
     museumMessage = await output.send({ embeds: [card], allowedMentions: { parse: [] } }).catch(() => null);
     if (museumMessage) museum.posts[message.id] = { messageId: museumMessage.id, channelId: output.id };
   }
-  saveStore();
+  await saveStore();
 }
 
 export async function handleMuseumReactionAdd(reaction, user) {
@@ -399,16 +408,16 @@ export async function handleMultiServerMemberAdd(member) {
   const savedRoles = data.persistentMembers[member.id] || [];
   await addConfiguredRoles(member, [...data.roles.autoRoleIds, ...savedRoles], "Autoroles y permroles de Molly");
   // Keep the persistent role record after a rejoin, so another departure is safe.
-  if (savedRoles.length) saveStore();
+  if (savedRoles.length) await saveStore();
 }
 
-export function handleMultiServerMemberRemove(member) {
+export async function handleMultiServerMemberRemove(member) {
   const data = guildConfig(member.guild.id);
   const persistentSet = new Set(data.roles.persistentRoleIds);
   const rolesToRestore = member.roles.cache.filter(role => persistentSet.has(role.id)).map(role => role.id);
   if (rolesToRestore.length) data.persistentMembers[member.id] = rolesToRestore;
   else if (!data.persistentMembers[member.id]) data.persistentMembers[member.id] = [];
-  saveStore();
+  await saveStore();
 }
 
 // =============================================================
@@ -477,7 +486,7 @@ export async function handleMultiServerInteraction(interaction) {
     else if (interaction.customId === "molly_tools_museum_source") data.museum.sourceChannelId = channelId;
     else if (interaction.customId === "molly_tools_museum_output") data.museum.outputChannelId = channelId;
     else return false;
-    saveStore();
+    await saveStore();
     const page = interaction.customId.includes("museum") ? "museum" : "anonymous";
     await interaction.update(panelPayload(interaction.guild.id, page));
     return true;
@@ -488,7 +497,7 @@ export async function handleMultiServerInteraction(interaction) {
     if (interaction.customId === "molly_tools_roles_auto") data.roles.autoRoleIds = roleIds;
     else if (interaction.customId === "molly_tools_roles_persistent") data.roles.persistentRoleIds = roleIds;
     else return false;
-    saveStore();
+    await saveStore();
     await interaction.update(panelPayload(interaction.guild.id, "roles"));
     return true;
   }
@@ -503,7 +512,7 @@ export async function handleMultiServerInteraction(interaction) {
       }
       data.museum.enabled = !data.museum.enabled;
     } else return false;
-    saveStore();
+    await saveStore();
     await interaction.update(panelPayload(interaction.guild.id, feature));
     return true;
   }
@@ -525,7 +534,7 @@ export async function handleMultiServerInteraction(interaction) {
       return true;
     }
     data.autoReplies.push({ trigger, response, createdAt: Date.now() });
-    saveStore();
+    await saveStore();
     await interaction.reply({ content: "✅ Regla añadida. Molly solo responderá cuando el mensaje completo sea **" + trigger + "**.", ephemeral: true });
     return true;
   }
@@ -543,7 +552,7 @@ export async function handleMultiServerInteraction(interaction) {
       return true;
     }
     const [removed] = data.autoReplies.splice(index, 1);
-    saveStore();
+    await saveStore();
     await interaction.update({ ...panelPayload(interaction.guild.id, "autoreply"), content: "🗑️ Regla eliminada: " + removed.trigger });
     return true;
   }
@@ -562,7 +571,7 @@ export async function handleMultiServerInteraction(interaction) {
       return true;
     }
     data.museum.emoji = emoji;
-    saveStore();
+    await saveStore();
     await interaction.reply({ content: "⭐ Emoji del museo actualizado a " + emoji + ".", ephemeral: true });
     return true;
   }
