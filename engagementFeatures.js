@@ -75,7 +75,7 @@ export async function handleEngagementMemberRemove(member){
  save();
  if(cfg.enabled&&cfg.channelId){const ch=await member.guild.channels.fetch(cfg.channelId).catch(()=>null);if(ch?.isTextBased()){const inviter=record.inviterId?await member.client.users.fetch(record.inviterId).catch(()=>null):null;const text=fill(cfg.leaveMessage,member,inviter,{code:record.code},cfg.inviterStats[key]);await ch.send({content:text,allowedMentions:{users:inviter?[inviter.id]:[]}}).catch(()=>{});}}
 }
-function applicationPanel(d,guildId){return {embeds:[em("📝 "+d.title,d.description+"\n\n**"+d.questions.length+" preguntas** · Respuestas privadas por mensaje directo.\n\nPulsa el botón para iniciar el formulario. Molly te enviará las preguntas una por una.")],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_apply_start:"+guildId).setLabel(at(guildId,"start")).setStyle(ButtonStyle.Primary))]};}
+function applicationPanel(d,guildId){const base=String(process.env.PUBLIC_BASE_URL||process.env.APP_URL||"https://mitty-stoz.onrender.com").replace(/\/$/,"");const webUrl=base+"/apply/"+guildId;return {embeds:[em("📝 "+d.title,d.description+"\n\n**"+d.questions.length+" preguntas** · Respondé desde la web o por mensaje privado.\n\n[Responder en la web]("+webUrl+")")],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_apply_start:"+guildId).setLabel(at(guildId,"start")).setStyle(ButtonStyle.Primary),new ButtonBuilder().setLabel("Responder en la web").setStyle(ButtonStyle.Link).setURL(webUrl))]};}
 async function publishApplication(i,d){
  const channel=d.application.channelId?await i.guild.channels.fetch(d.application.channelId).catch(()=>null):null;
  if(!channel?.isTextBased()){await i.reply({content:"Elegí primero un canal válido en /dashboard → Comunidad → Formularios.",ephemeral:true});return;}
@@ -310,4 +310,20 @@ export async function handleEngagementDashboardInteraction(i){
   d.invites.enabled=!d.invites.enabled;save();await i.reply({content:"Seguimiento de invitaciones "+(d.invites.enabled?"activado":"desactivado")+".",ephemeral:true});return true;
  }
  return false;
+}
+
+export function getWebApplicationForm(guildId) {
+ const app=guildData(String(guildId)).application;
+ if(!app.enabled||!Array.isArray(app.questions)||!app.questions.length) return null;
+ return {guildId:String(guildId),title:safe(app.title,180),description:safe(app.description,900),questions:app.questions.map(q=>safe(q,1000)),questionCount:app.questions.length};
+}
+export function submitWebApplication(guildId, respondentId, respondentName, answers) {
+ const app=guildData(String(guildId)).application;
+ if(!app.enabled||!Array.isArray(app.questions)||!app.questions.length) return {ok:false,status:404,error:"Este cuestionario no está disponible."};
+ if(typeof respondentId!=="string"||! /^[a-zA-Z0-9_-]{12,80}$/.test(respondentId)) return {ok:false,status:400,error:"No se pudo validar esta respuesta. Recargá el formulario."};
+ if(app.submissions.some(item=>item.webRespondentId===respondentId)) return {ok:false,status:409,error:"Ya enviaste una respuesta desde este navegador."};
+ if(!Array.isArray(answers)||answers.length!==app.questions.length||answers.some(value=>typeof value!=="string"||!value.trim()||value.length>4000)) return {ok:false,status:400,error:"Completá todas las preguntas. Cada respuesta admite hasta 4.000 caracteres."};
+ const name=safe(respondentName,64)||"Participante web";
+ app.submissions.push({id:Date.now().toString(36)+crypto.randomBytes(4).toString("hex"),userId:null,username:name,respondentName:name,webRespondentId:respondentId,source:"web",answers:answers.map(value=>safe(value,4000)),questions:[...app.questions],status:"pending",createdAt:Date.now()});
+ save(); return {ok:true};
 }
