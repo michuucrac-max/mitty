@@ -261,13 +261,28 @@ app.get("/", (req, res) => {
     res.status(200).send("🐾 Molly está online.");
 });
 
-app.get("/health", (req, res) => {
-    res.status(client.isReady() ? 200 : 503).json({
+// Liveness: always returns 200 while the HTTP process is responding.
+app.get("/health", (_req, res) => {
+    res.status(200).json({
         name: "Molly",
-        status: client.isReady() ? "online" : "starting",
-        discord: client.isReady(),
-        database: isDatabaseReady() ? "connected" : "unavailable",
+        status: "alive",
+        discord: client.isReady() ? "connected" : "starting",
+        database: isDatabaseReady() ? "connected" : "starting",
         uptime: Math.floor(process.uptime())
+    });
+});
+
+// Readiness: use this endpoint when you need to verify Discord and PostgreSQL.
+app.get("/ready", (_req, res) => {
+    const discordReady = client.isReady();
+    const databaseReady = isDatabaseReady();
+    const ready = discordReady && databaseReady;
+
+    res.status(ready ? 200 : 503).json({
+        name: "Molly",
+        status: ready ? "ready" : "starting",
+        discord: discordReady,
+        database: databaseReady
     });
 });
 
