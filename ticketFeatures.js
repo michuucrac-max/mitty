@@ -294,7 +294,7 @@ export function ticketDashboardEmbed(guildId) {
       { name: "Roles de soporte", value: roles.length ? roles.map(id => "<@&" + id + ">").join(", ") : "Ninguno", inline: false },
       { name: "Formato de canal", value: format, inline: true },
       { name: "Tipos activos", value: String(Object.values(cfg.types).filter(x => x?.enabled !== false).length), inline: true },
-      { name: "Embeds", value: "Panel: " + (cfg.panelCustomEmbed?"Personalizado":template(guildId, cfg.panelEmbedKey)?.name || "Predeterminado") + "\nTicket: " + (cfg.ticketCustomEmbed?"Personalizado":template(guildId, cfg.ticketEmbedKey)?.name || "Predeterminado"), inline: false }
+      { name: "Embeds", value: "Panel: " + (cfg.panelCustomEmbed?"Personalizado":template(guildId, cfg.panelEmbedKey)?.name || "Predeterminado") + "\nTicket: " + (cfg.ticketCustomEmbed?"Personalizado":template(guildId, cfg.ticketEmbedKey)?.name || "Predeterminado"), inline: false },
       { name: "Tickets abiertos", value: String(Object.values(cfg.records).filter(x=>x?.status==="open").length), inline: true },
       { name: "Tickets cerrados", value: String(Object.values(cfg.records).filter(x=>x?.status==="closed").length), inline: true },
       { name: "Valoración media", value: (()=>{const ratings=Object.values(cfg.records).map(x=>Number(x?.rating)).filter(x=>x>=1&&x<=5);return ratings.length?(ratings.reduce((a,b)=>a+b,0)/ratings.length).toFixed(1)+"/5 ("+ratings.length+")":"Sin valoraciones todavía";})(), inline: true },
