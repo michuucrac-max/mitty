@@ -38,6 +38,16 @@ export async function loadPrefixConfig() {
 }
 export function getGuildPrefix(guildId) { return String(config.guilds?.[guildId]?.prefix || DEFAULT_PREFIX); }
 
+export async function saveGuildPrefix(guildId, requestedValue) {
+  const requested = String(requestedValue || "").trim();
+  const previous = config.guilds[guildId];
+  const reset = ["reset", "default", "predeterminado"].includes(requested.toLowerCase());
+  if (!reset && (!requested || requested.length > 5 || /\\s/.test(requested) || /[<>@]/.test(requested))) throw new Error("El prefijo debe tener entre 1 y 5 caracteres, sin espacios ni menciones.");
+  if (reset) delete config.guilds[guildId]; else config.guilds[guildId] = { prefix: requested };
+  try { const cloud = await persist(); return { prefix: getGuildPrefix(guildId), cloud }; }
+  catch (error) { if (previous) config.guilds[guildId] = previous; else delete config.guilds[guildId]; throw error; }
+}
+
 export const prefixSlashCommands = [
   new SlashCommandBuilder().setName("prefix").setDescription("Consultar o cambiar el prefijo del servidor")
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
