@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, ChannelSelectMenuBuilder, RoleSelectMenuBuilder,
-  ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle
+  ModalBuilder, PermissionFlagsBits, StringSelectMenuBuilder, TextInputBuilder, TextInputStyle, SlashCommandBuilder
 } from "discord.js";
 import { getSavedEmbed, getSavedEmbeds } from "./embedStorage.js";
 
@@ -27,6 +27,12 @@ try {
   data = { guilds: stored?.guilds && typeof stored.guilds === "object" ? stored.guilds : {} };
 } catch { data = { guilds: {} }; }
 const opening = new Set();
+
+export const ticketsSlashCommand = new SlashCommandBuilder()
+  .setName("tickets")
+  .setDescription("Abrir el editor privado del sistema de tickets")
+  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+  .toJSON();
 
 function save() {
   const temp = FILE + ".tmp";
@@ -332,10 +338,10 @@ function ticketDashboardRows(guildId, target = "panel", standalone = false) {
       .addOptions(Object.entries(cfg.types).map(([key, x]) => ({ label: String(x.label || key).slice(0,100), value: key, description: String(x.description || "Tipo de ticket").slice(0,100) })))));
   }
   rows.push(new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("molly_ticket_dash_publish").setLabel("Publicar / actualizar panel").setEmoji("📨").setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId("molly_ticket_dash_refresh").setLabel("Actualizar vista").setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId("molly_ticket_dash_builder:panel").setLabel("Diseñar panel").setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId("molly_ticket_dash_builder:ticket").setLabel("Diseñar ticket").setStyle(ButtonStyle.Primary)
+    new ButtonBuilder().setCustomId("molly_ticket_dash_publish").setLabel("📨").setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId("molly_ticket_dash_refresh").setLabel("🔄").setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId("molly_ticket_dash_builder:panel").setLabel("🎨").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId("molly_ticket_dash_builder:ticket").setLabel("🎟️").setStyle(ButtonStyle.Primary)
   ));
   return rows;
 }
@@ -357,23 +363,14 @@ async function publishTicketPanel(interaction) {
 
 
 
-export async function handleTicketsPrefixCommand(message) {
-  if (!message.guild || message.author.bot) return false;
-  if (!message.member?.permissions?.has(PermissionFlagsBits.ManageGuild)) {
-    await message.reply("Necesitas el permiso **Gestionar servidor** para configurar los tickets.");
+export async function handleTicketsInteraction(interaction) {
+  if (interaction.isChatInputCommand() && interaction.commandName === "tickets") {
+    if (!interaction.guild) { await interaction.reply({ content: "Este comando solo funciona dentro de un servidor.", ephemeral: true }); return true; }
+    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) { await interaction.reply({ content: "Necesitas el permiso Gestionar servidor.", ephemeral: true }); return true; }
+    const payload = { embeds: [ticketDashboardEmbed(interaction.guild.id)], components: ticketDashboardRows(interaction.guild.id, "panel", true) };
+    await interaction.reply({ content: "🎟️ **Molly · Editor de tickets**\\nEsta configuración es privada y solo tú puedes interactuar con ella.", ...payload, ephemeral: true });
     return true;
   }
-  const cfg = cfgFor(message.guild.id);
-  const payload = { embeds: [ticketDashboardEmbed(message.guild.id)], components: ticketDashboardRows(message.guild.id, "panel", true) };
-  try {
-    await message.reply({ content: "🎟️ **Molly · Administración de tickets**\nPanel interactivo de configuración para **" + message.guild.name + "**. Solo los miembros con permiso Gestionar servidor pueden modificarlo.", ...payload });
-  } catch {
-    await message.reply("No pude publicar el panel. Comprueba mis permisos para enviar mensajes y embeds.");
-  }
-  return true;
-}
-
-export async function handleTicketsInteraction(interaction) {
   const standalone = interaction.message?.components?.[0]?.components?.[0]?.customId === "molly_ticket_prefix_target";
   if (interaction.guild && (interaction.customId?.startsWith("molly_ticket_dash_") || interaction.customId === "molly_ticket_prefix_target")) {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
