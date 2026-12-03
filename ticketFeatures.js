@@ -116,6 +116,53 @@ function panelEmbed(guildId, cfg, guild = null) {
   if (saved?.description) embed.setDescription(applyTicketPlaceholders(saved.description, guild).slice(0,4096));
   return embed.setFooter({ text: saved ? "Molly • " + saved.name : "Molly • Sistema de tickets" });
 }
+export function getTicketDashboardSettings(guildId) {
+  const cfg = cfgFor(String(guildId));
+  return {
+    panelChannelId: cfg.panelChannelId || "",
+    categoryId: cfg.categoryId || "",
+    logsChannelId: cfg.logsChannelId || "",
+    supportRoleIds: rolesOf(cfg),
+    nameFormat: cfg.nameFormat || "number_username",
+    panelEmbedKey: cfg.panelEmbedKey || "",
+    ticketEmbedKey: cfg.ticketEmbedKey || "",
+    types: Object.fromEntries(Object.entries(cfg.types).map(([key, value]) => [key, { label: value.label, description: value.description, enabled: value.enabled !== false }]))
+  };
+}
+
+export async function updateTicketDashboardSettings(guildId, patch = {}) {
+  const cfg = cfgFor(String(guildId));
+  for (const key of ["panelChannelId", "categoryId", "logsChannelId"]) if (patch[key] !== undefined) cfg[key] = patch[key] || null;
+  if (patch.supportRoleIds !== undefined) cfg.supportRoleIds = [...new Set(patch.supportRoleIds.map(String))].slice(0, 5);
+  if (patch.nameFormat !== undefined) cfg.nameFormat = patch.nameFormat;
+  if (patch.panelEmbedKey !== undefined) cfg.panelEmbedKey = patch.panelEmbedKey || null;
+  if (patch.ticketEmbedKey !== undefined) cfg.ticketEmbedKey = patch.ticketEmbedKey || null;
+  if (patch.types && typeof patch.types === "object") {
+    for (const [key, value] of Object.entries(patch.types)) {
+      if (!cfg.types[key] || !value || typeof value !== "object") continue;
+      if (value.label !== undefined) cfg.types[key].label = String(value.label).slice(0, 80);
+      if (value.description !== undefined) cfg.types[key].description = String(value.description).slice(0, 100);
+      if (value.enabled !== undefined) cfg.types[key].enabled = Boolean(value.enabled);
+    }
+  }
+  if (!await save()) throw new Error("No se pudo guardar la configuración de tickets.");
+  return getTicketDashboardSettings(guildId);
+}
+
+export async function publishTicketDashboardPanel(guild) {
+  const cfg = cfgFor(String(guild.id));
+  if (!cfg.panelChannelId) throw new Error("Primero elegí el canal donde se publicará el panel.");
+  const channel = await guild.channels.fetch(cfg.panelChannelId).catch(() => null);
+  if (!channel?.isTextBased() || channel.type === ChannelType.GuildVoice) throw new Error("El canal del panel no es válido.");
+  const bot = await guild.members.fetchMe();
+  if (!channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) throw new Error("Molly necesita ver el canal, enviar mensajes e insertar enlaces.");
+  const payload = { embeds: [panelEmbed(guild.id, cfg, guild)], components: [panelRow(cfg)] };
+  let message = cfg.panelMessageId ? await channel.messages.fetch(cfg.panelMessageId).catch(() => null) : null;
+  if (message) await message.edit(payload);
+  else { message = await channel.send(payload); cfg.panelMessageId = message.id; }
+  if (!await save()) throw new Error("El panel se publicó, pero no pude guardar su referencia.");
+  return { channelId: channel.id, messageId: message.id };
+}
 function panelRow(cfg) {
   const options = Object.entries(cfg.types).filter(([, v]) => v?.enabled !== false).slice(0, 25).map(([key, v]) => ({
     label: String(v.label || key).slice(0, 100), value: key,
