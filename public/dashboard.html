@@ -10,7 +10,7 @@ a{color:inherit;text-decoration:none}button,input,textarea,select{font:inherit}b
 @media(max-width:850px){.layout{grid-template-columns:1fr}.server-list{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.wrap{width:calc(100% - 22px);margin-top:16px}.top{width:calc(100% - 22px)}.account summary span{display:none}.placeholder-list{grid-template-columns:1fr}.server-list,.tiles,.form-grid{grid-template-columns:1fr}.panel{padding:15px}.page-head{display:block}.type-row{grid-template-columns:24px 1fr}.type-row input[type=text]{grid-column:2}}
 </style>
-<link rel="stylesheet" href="/seasonal.css">
+<link rel="stylesheet" href="/seasonal.css?v=0.25.1">
 </head>
 <body>
 <header><div class="top"><a class="brand" href="/">♡ MOLLY</a><div class="nav"><a class="icon-link" href="/" aria-label="Inicio" title="Inicio">🏠</a><a class="icon-link" href="/terms" aria-label="Términos" title="Términos">📜</a><details class="account hidden" id="account"><summary><img id="avatar" alt=""><span id="username"></span><span aria-hidden="true">⌄</span></summary><div class="profile-menu"><button id="logout" type="button">↪ Cerrar sesión</button></div></details></div></div></header>
@@ -125,5 +125,5 @@ $("register-server").addEventListener("click",async()=>{try{await api("/api/serv
 $("save-profile").addEventListener("click",async()=>{try{await api("/api/servers/"+selected,{method:"PUT",body:JSON.stringify({description:$("server-description").value,invite:$("server-invite").value,website:$("server-website").value,banner:$("server-banner").value,tags:$("server-tags").value.split(",").map(x=>x.trim()).filter(Boolean)})});msg("profile-message","✓ Perfil actualizado.");}catch(e){msg("profile-message",friendly,true);}});
 boot();
 </script><script defer src="/site-effects.js"></script>
-  <script src="/seasonal.js" defer></script>
+  <script src="/seasonal.js?v=0.25.1" defer></script>
 </body></html>
