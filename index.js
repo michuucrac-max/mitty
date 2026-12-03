@@ -14,7 +14,7 @@ import {
 
 import express from "express";
 import { flushProfileToGitHub } from "./githubStorage.js";
-import { loadPrefixConfig, getGuildPrefix, handlePrefixCommand } from "./prefixConfig.js";
+import { loadPrefixConfig, getGuildPrefix, handlePrefixSlash } from "./prefixConfig.js";
 import { handleSocialInteraction, detectUpdateDraft } from "./socialFeatures.js";
 import fs from "fs";
 import path from "path";
@@ -51,7 +51,7 @@ import {
     sendRankupMessage,
     handleInteractionRoleReaction
 } from "./communityFeatures.js";
-import { handleTicketsInteraction, handleTicketsPrefixCommand } from "./ticketFeatures.js";
+import { handleTicketsInteraction } from "./ticketFeatures.js";
 import { handleEngagementDashboardInteraction } from "./engagementFeatures.js";
 import { startEngagementTracking, handleEngagementInteraction, handleEngagementMemberAdd, handleEngagementMemberRemove, recordEngagement } from "./engagementFeatures.js";
 import { handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, handleServerToolsBanChange, startServerTools } from "./serverToolsFeatures.js";
@@ -395,22 +395,11 @@ client.on(
             }
         }
 
-        // Panel de tickets independiente del dashboard y de comandos Slash.
-        if (!message.author.bot && message.guild) {
-            const ticketPrefix = getGuildPrefix(message.guild.id);
-            const ticketCommand = message.content.startsWith(ticketPrefix) ? message.content.slice(ticketPrefix.length).trim().split(/\\s+/)[0]?.toLowerCase() : "";
-            if (ticketCommand === "tickets" || ticketCommand === "ticket") {
-                try { await handleTicketsPrefixCommand(message); }
-                catch (error) { console.error("[MOLLY] Error abriendo panel de tickets:", error); await message.reply("No pude abrir el panel de tickets.").catch(() => {}); }
-                return;
-            }
-        }
-
         // Economía: comandos propios, separados del sistema de lógica general.
         if (!message.author.bot && message.guild && message.content.startsWith(getGuildPrefix(message.guild.id))) {
             const economyContent = message.content.slice(getGuildPrefix(message.guild.id).length).trim().split(/\s+/);
             const economyCommand = (economyContent.shift() || "").toLowerCase();
-            if (["prefix","prefijo"].includes(economyCommand)) { await handlePrefixCommand(message, economyContent); return; }
+            if (["prefix","prefijo"].includes(economyCommand)) { await message.reply("⚙️ Para cambiar el prefijo usa **/prefix**."); return; }
             try { if (await handleEconomyPrefix(message, economyCommand, economyContent)) return; }
             catch (error) { console.error("[MOLLY] Error en economía con prefijo:", error); await message.reply("❌ No pude completar esa acción económica.").catch(() => {}); return; }
         }
@@ -515,6 +504,8 @@ client.on(
             if (serverToolsHandled) return;
             const ticketsHandled = await handleTicketsInteraction(interaction);
             if (ticketsHandled) return;
+            const prefixHandled = await handlePrefixSlash(interaction);
+            if (prefixHandled) return;
             const economyDashboardHandled = await handleEconomyDashboardInteraction(interaction);
             if (economyDashboardHandled) return;
             const socialHandled = await handleSocialInteraction(interaction);
