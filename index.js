@@ -39,10 +39,11 @@ import {
     clearAfkStatus,
     getAfkStatus,
     handleEmbedModalSubmit,
-    recordExternalInteraction
+    recordExternalInteraction,
+    stopLogicBackgroundTasks
 } from "./logic.js";
 
-import { handleEconomyPrefix, handleEconomySlash, handleEconomyComponent, handleEconomyDashboardInteraction, startEconomyEvents } from "./economyFeatures.js";
+import { handleEconomyPrefix, handleEconomySlash, handleEconomyComponent, handleEconomyDashboardInteraction, startEconomyEvents, stopEconomyEvents } from "./economyFeatures.js";
 
 import {
     registerDashboard,
@@ -58,12 +59,13 @@ import {
     handleGuildMemberUpdate,
     sendRankupMessage,
     handleInteractionRoleReaction,
-    handleAutoModerationAction
+    handleAutoModerationAction,
+    stopCommunityFeatures
 } from "./communityFeatures.js";
 import { handleTicketsInteraction, flushTicketStorage } from "./ticketFeatures.js";
 import { handleEngagementDashboardInteraction } from "./engagementFeatures.js";
 import { startEngagementTracking, handleEngagementInteraction, handleEngagementMemberAdd, handleEngagementMemberRemove, recordEngagement } from "./engagementFeatures.js";
-import { handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, handleServerToolsBanChange, startServerTools } from "./serverToolsFeatures.js";
+import { handleServerToolsSlash, handleServerToolsMessage, handleServerToolsMemberAdd, handleServerToolsMemberRemove, handleServerToolsMemberUpdate, handleServerToolsBanChange, startServerTools, stopServerTools } from "./serverToolsFeatures.js";
 // Multi-server community systems: anonymous messages, exact auto replies, museum and persistent roles.
 import { handleMultiServerInteraction, handleMultiServerMessage, handleMultiServerMemberAdd, handleMultiServerMemberRemove, handleMuseumReactionAdd, handleMuseumReactionRemove } from "./multiServerFeatures.js";
 
@@ -382,6 +384,10 @@ client.once(
         }
 
         if (voiceXpInterval) clearInterval(voiceXpInterval);
+    stopLogicBackgroundTasks();
+    stopEconomyEvents();
+    stopCommunityFeatures();
+    stopServerTools();
         voiceXpInterval = setInterval(async () => {
             for (const guild of readyClient.guilds.cache.values()) {
                 for (const member of guild.members.cache.values()) {
