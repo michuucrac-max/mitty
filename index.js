@@ -15,7 +15,6 @@ import {
 
 import express from "express";
 import { mountWebPortal, recordServerBump } from "./webPortal.js";
-import { startSpotifyPresence, getSpotifyCurrentTrack, getSpotifyConnectionStatus } from "./spotify.js";
 import { flushProfileToGitHub } from "./githubStorage.js";
 import { closeDatabase } from "./database.js";
 import { flushSocialStorage } from "./socialFeatures.js";
@@ -181,15 +180,6 @@ function startStatusRotation(client) {
 
     function updateStatus() {
 
-        const spotifyTrack = getSpotifyCurrentTrack();
-        if (spotifyTrack) {
-            client.user.setActivity(spotifyTrack.name + " — " + spotifyTrack.artists, {
-                type: ActivityType.Listening
-            });
-            console.log("[MOLLY][SPOTIFY] Escuchando: " + spotifyTrack.name + " — " + spotifyTrack.artists);
-            return;
-        }
-
         const rawStatus = statuses[currentIndex];
         const status = typeof rawStatus === "string" ? { text: rawStatus, type: "Watching" } : rawStatus;
         const guildCount = client.guilds.cache.size;
@@ -290,19 +280,32 @@ mountWebPortal(app, client);
 // Public status exposes only service availability, never secrets or internal diagnostics.
 app.get("/api/public-status", (_req, res) => {
     const online = client.isReady() && isDatabaseReady();
-    res.status(online ? 200 : 503).json({ name: "Molly", status: online ? "online" : "starting" });
+    const latencyMs = client.isReady() && Number.isFinite(client.ws.ping) ? Math.max(0, Math.round(client.ws.ping)) : null;
+    res.status(online ? 200 : 503).json({
+        name: "Molly",
+        status: online ? "online" : "starting",
+        latencyMs,
+        guildCount: client.guilds.cache.size,
+        uptimeSeconds: Math.floor(process.uptime())
+    });
 });
 
-// Public Spotify card: expose only the current public track and connection state.
-app.get("/api/public-spotify-status", async (_req, res) => {
+// Public release information drives the one-time update announcement in the website.
+app.get("/api/public-release", (_req, res) => {
     try {
-        const connection = await getSpotifyConnectionStatus();
-        const track = getSpotifyCurrentTrack();
+        const packageData = JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8"));
+        const releases = JSON.parse(fs.readFileSync(path.join(__dirname, "release-notes.json"), "utf8"));
+        const version = String(packageData.version || "0.0.0");
+        const release = releases[version] || {};
         res.setHeader("Cache-Control", "no-store, public");
-        res.json({ configured: Boolean(connection.configured), connected: Boolean(connection.connected), playing: Boolean(track), track: track?.name || null, artists: track?.artists || null, message: !connection.configured ? "La integración todavía no está configurada." : !connection.connected ? "Spotify aún no está vinculado." : track ? "Molly está escuchando música." : "Spotify está conectado, pero no hay reproducción activa." });
+        res.json({
+            version,
+            title: String(release.title || "Molly se ha actualizado"),
+            description: String(release.description || "Hay mejoras nuevas disponibles en Molly.")
+        });
     } catch (error) {
-        console.error("[MOLLY][SPOTIFY][PUBLIC_STATUS]", error.message);
-        res.status(503).json({ configured: false, connected: false, playing: false, track: null, artists: null, message: "No se pudo consultar Spotify." });
+        console.error("[MOLLY][RELEASE][PUBLIC]", error.message);
+        res.status(503).json({ error: "Novedades no disponibles." });
     }
 });
 
@@ -409,7 +412,6 @@ client.once(
         // =====================================================
 
         startStatusRotation(readyClient);
-        startSpotifyPresence(readyClient);
 
         await detectUpdateDraft();
         await registerDashboard(readyClient);
