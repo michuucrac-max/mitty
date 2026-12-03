@@ -36,6 +36,19 @@ const EXTERNAL_INTERACTIONS_PATH = "./external-interactions.json";
 const PROFILE_PATH = "./profile.json";
 const UTILITY_PATH = "./utility.json";
 const embedDrafts = new Map();
+const imageUrlCooldowns = new Map();
+const IMAGE_URL_MAX_BYTES = 7 * 1024 * 1024;
+
+function checkImageUrlCooldown(userId) {
+    const now = Date.now();
+    const previous = imageUrlCooldowns.get(String(userId)) || 0;
+    if (now - previous < 30000) return Math.ceil((30000 - (now - previous)) / 1000);
+    imageUrlCooldowns.set(String(userId), now);
+    if (imageUrlCooldowns.size > 5000) {
+        for (const [id, timestamp] of imageUrlCooldowns) if (now - timestamp > 60000) imageUrlCooldowns.delete(id);
+    }
+    return 0;
+}
 
 
 
@@ -56,7 +69,7 @@ function applyInteractionPlaceholders(template, guild, channel, member, target) 
 }
 
 const HELP_PAGES = [
-{title:"Inicio y perfiles",description:"**/help** — Abre esta guía interactiva. Elegí una sección con el menú y avanzá con Anterior/Siguiente.\n**/dashboard** — Panel privado para configurar los sistemas del servidor; requiere Gestionar servidor.\n**/profile [usuario]** — Muestra el perfil por categorías: resumen, interacciones, multimedia, actividad y economía.\n**/profile-customize** — Personaliza tu biografía, estado, color, avatar y banner.\n**/molly-customize** — Permite al equipo autorizado cambiar el apodo, avatar o banner de Molly en este servidor.\n**/ping** — Muestra la latencia.\n**/invite [permisos]** — Genera el enlace de invitación.\n**/imageurl [archivo]** — Obtiene el enlace directo de una imagen adjunta."},
+{title:"Inicio y perfiles",description:"**/help** — Abre esta guía interactiva. Elegí una sección con el menú y avanzá con Anterior/Siguiente.\n**/dashboard** — Panel privado para configurar los sistemas del servidor; requiere Gestionar servidor.\n**/profile [usuario]** — Muestra el perfil por categorías: resumen, interacciones, multimedia, actividad y economía.\n**/profile-customize** — Personaliza tu biografía, estado, color, avatar y banner.\n**/molly-customize** — Permite al equipo autorizado cambiar el apodo, avatar o banner de Molly en este servidor.\n**/ping** — Muestra la latencia.\n**/invite [permisos]** — Genera el enlace de invitación.\n**/imageurl [archivo]** — Guarda una imagen adjunta en el alojamiento público de Molly y devuelve un enlace permanente."},
 {title:"Dashboard y configuración",description:"El comando **/dashboard** es el punto principal para configurar Molly. Sus secciones incluyen Comunidad, XP y rangos, Seguridad y moderación, Herramientas, Tickets, Economía y disponibilidad de comandos Slash.\n\nLos selectores sirven para elegir canales, roles, embeds guardados y opciones; los botones abren formularios o aplican acciones. Los cambios se guardan por servidor. AutoMod, contadores, conteo matemático y mensajes automáticos se administran desde sus herramientas del servidor.\n\nLos comandos de administración se usan mediante Slash (/); los comandos con prefijo quedan reservados para funciones de usuario. Los comandos esenciales /dashboard, /help, /ping e /invite no se pueden desactivar."},
 {title:"Comunidad y mensajes",description:"**/community set** — Configura mensajes y canales de bienvenida, despedida, boosts y registros. También podés usar embeds guardados.\n**/community status** — Consulta la configuración de comunidad. **/automessage bienvenida|desactivar** — Mensajes automáticos con embeds.\n**/community thoughts** — Configura los consejos automáticos.\n**Chat Revival** — Envía un aviso tras el periodo de inactividad configurado.\n**/bump** o **m;bump** — Destaca el servidor en Molly Servers con un enfriamiento compartido de una hora.\n**/recordatorio** o **m;recordatorio** — Consulta el próximo aviso automático del bump.\n**/apply setup|publicar|revisar** — Crea cuestionarios y revisa postulaciones.\n**/invites configurar|estado** — Configura mensajes y consulta estadísticas de invitaciones.\n**Logros y mascotas** — Se desbloquean al participar y aparecen en el perfil.\n**/alliance add|remove|list|announce** — Administra alianzas y publica sus invitaciones.\n**/giveaway start|end** — Crea y finaliza sorteos.\n**/interactionrole add|remove|list** — Vincula reacciones de mensajes con roles.\n\nLa mayoría de ajustes de comunidad también se gestionan desde **/dashboard → Comunidad**."},
 {title:"XP y rangos",description:"**/leaderboard** — Clasificación de experiencia del servidor.\n**/rankup set** — Define el canal y el mensaje de subida de nivel.\n**/rankup disable** — Desactiva los anuncios sin borrar las recompensas.\n**/rankup reward-add / reward-remove** — Administra roles por nivel.\n**/rankup multiplier / multiplier-off** — Configura un multiplicador temporal de XP.\n**/rankup recover** — Importa niveles a partir de anuncios del bot anterior.\n**m;rank [@usuario]** — Consulta un nivel. **m;top** — Clasificación de XP.\n\nCanal, mensaje, recompensas y multiplicadores también se pueden administrar desde **/dashboard → XP y rangos**."},
@@ -1285,6 +1298,8 @@ export async function handleCommand(
             await message.reply("📷 Adjuntá una imagen o respondé a un mensaje que tenga una imagen adjunta y volvé a usar `m;imageurl`.");
             return;
         }
+        const cooldown = checkImageUrlCooldown(message.author.id);
+        if (cooldown) { await message.reply("⏳ Esperá " + cooldown + " segundos antes de guardar otra imagen."); return; }
         try {
             const source = new URL(attachment.url);
             if (!["cdn.discordapp.com", "media.discordapp.net"].includes(source.hostname)) {
@@ -1292,10 +1307,13 @@ export async function handleCommand(
             }
             const downloaded = await fetch(source, { signal: AbortSignal.timeout(20000) });
             if (!downloaded.ok) throw new Error("Discord ya no permite descargar ese adjunto. Volvé a adjuntar la imagen.");
+            const contentLength = Number(downloaded.headers.get("content-length") || 0);
+            if (contentLength > IMAGE_URL_MAX_BYTES) throw new Error("La imagen supera el límite de 7 MB.");
             const contentType = downloaded.headers.get("content-type") || attachment.contentType;
             const buffer = Buffer.from(await downloaded.arrayBuffer());
+            if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("La imagen supera el límite de 7 MB.");
             const permanentUrl = await uploadImageToGitHub(buffer, contentType);
-            await message.reply({ content: "🔗 **Enlace permanente de la imagen:**\n" + permanentUrl });
+            await message.reply({ content: "🔗 **Enlace público permanente de la imagen:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._ });
         } catch (error) {
             await message.reply("⚠️ No pude guardar la imagen: " + String(error.message || "error desconocido").slice(0, 350));
         }
@@ -1397,6 +1415,8 @@ export async function handleSlashCommand(interaction) {
             await interaction.reply({ content: "Adjuntá una imagen para obtener su enlace permanente.", ephemeral: false });
             return true;
         }
+        const cooldown = checkImageUrlCooldown(user.id);
+        if (cooldown) { await interaction.reply({ content: "⏳ Esperá " + cooldown + " segundos antes de guardar otra imagen.", ephemeral: false }); return true; }
         await interaction.deferReply({ ephemeral: false });
         try {
             const source = new URL(attachment.url);
@@ -1405,10 +1425,13 @@ export async function handleSlashCommand(interaction) {
             }
             const downloaded = await fetch(source, { signal: AbortSignal.timeout(20000) });
             if (!downloaded.ok) throw new Error("Discord ya no permite descargar ese adjunto. Adjuntá la imagen nuevamente.");
+            const contentLength = Number(downloaded.headers.get("content-length") || 0);
+            if (contentLength > IMAGE_URL_MAX_BYTES) throw new Error("La imagen supera el límite de 7 MB.");
             const contentType = downloaded.headers.get("content-type") || attachment.contentType;
             const buffer = Buffer.from(await downloaded.arrayBuffer());
+            if (buffer.length > IMAGE_URL_MAX_BYTES) throw new Error("La imagen supera el límite de 7 MB.");
             const permanentUrl = await uploadImageToGitHub(buffer, contentType);
-            await interaction.editReply("🔗 **Enlace permanente de la imagen:**\n" + permanentUrl);
+            await interaction.editReply("🔗 **Enlace público permanente de la imagen:**\n" + permanentUrl + "\n_El archivo queda visible públicamente._);
         } catch (error) {
             await interaction.editReply("⚠️ No pude guardar la imagen: " + String(error.message || "error desconocido").slice(0, 350));
         }
