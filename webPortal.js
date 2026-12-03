@@ -195,11 +195,23 @@ export function mountWebPortal(app, client) {
   });
 
   app.get("/api/dashboard/guilds", requireSession, async (req, res) => {
-    const allowed = new Set(req.mollySession.managedGuildIds || []);
-    const guilds = client.guilds.cache.filter(g => allowed.has(g.id)).map(g => ({
-      id: g.id, name: g.name, icon: g.iconURL({ size: 96 }), memberCount: g.memberCount
-    }));
-    res.json({ guilds });
+    try {
+      const allowed = [...new Set(req.mollySession.managedGuildIds || [])];
+      const guilds = [];
+      for (const guildId of allowed) {
+        let guild = client.guilds.cache.get(guildId);
+        if (!guild) guild = await client.guilds.fetch(guildId).catch(() => null);
+        if (!guild) continue;
+        const member = await guild.members.fetch(req.mollySession.user.id).catch(() => null);
+        if (!member || (!member.permissions.has(PermissionFlagsBits.Administrator) && !member.permissions.has(PermissionFlagsBits.ManageGuild))) continue;
+        guilds.push({ id: guild.id, name: guild.name, icon: guild.iconURL({ size: 96 }), memberCount: guild.memberCount });
+      }
+      res.setHeader("Cache-Control", "no-store, private");
+      res.json({ guilds });
+    } catch (error) {
+      console.error("[MOLLY][WEB] Error cargando servidores del dashboard:", error.message);
+      res.status(500).json({ error: "No se pudieron cargar tus servidores. Revisá que Molly esté conectada y volvé a intentarlo." });
+    }
   });
 
   app.get("/api/dashboard/:guildId/settings", requireSession, async (req, res) => {
@@ -280,6 +292,7 @@ export function mountWebPortal(app, client) {
     if (!guild) return res.status(403).json({ error: "No tenés permisos para registrar ese servidor, o Molly no está allí." });
     const directory = await loadDirectory();
     const current = directory.servers[guild.id] || {};
+    const alreadyRegistered = Boolean(current.verifiedAt);
     directory.servers[guild.id] = {
       guildId: guild.id, ownerId: guild.ownerId,
       description: current.description || "¡Bienvenidos a nuestra comunidad!",
@@ -289,7 +302,7 @@ export function mountWebPortal(app, client) {
       verifiedAt: current.verifiedAt || Date.now()
     };
     await saveDirectory();
-    res.json({ ok: true, server: { id: guild.id, name: guild.name } });
+    res.json({ ok: true, alreadyRegistered, server: { id: guild.id, name: guild.name } });
   });
 
   app.get("/api/servers/:guildId/manage", requireSession, async (req, res) => {
