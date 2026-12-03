@@ -226,7 +226,7 @@ export function mountWebPortal(app, client) {
     res.setHeader("Pragma", "no-cache");
     res.sendFile("preferences.html", { root: "public" });
   });
-  app.get("/help", (_req, res) => res.redirect("/info#comandos"));
+  app.get("/help", (_req, res) => res.redirect("/info#administracion"));
   app.get("/info", (_req, res) => res.sendFile("help.html", { root: "public" }));
   app.get("/terms", (_req, res) => res.sendFile("terms.html", { root: "public" }));
   app.get("/donate", (_req, res) => res.sendFile("donate.html", { root: "public" }));
