@@ -6,7 +6,7 @@ import { randomInt } from "node:crypto";
 import { setGuildLevel } from "./logic.js";
 import { getSavedEmbeds, getSavedEmbed } from "./embedStorage.js";
 import { serverToolSlashCommands } from "./serverToolsFeatures.js";
-import { ticketsSlashCommand } from "./ticketFeatures.js";
+import { ticketsSlashCommand, ticketDashboardRows } from "./ticketFeatures.js";
 import { prefixSlashCommands } from "./prefixConfig.js";
 import { engagementSlashCommands, engagementDashboardRows } from "./engagementFeatures.js";
 import {
@@ -194,18 +194,8 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       .addOptions([{label:"Canal de anuncios del mercado",value:"market_channel"},{label:"Activar o desactivar mercado",value:"market_toggle"}]))];
   }
   if (category === "tickets") {
-    return [
-      categorySelect,
-      new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
-        .setCustomId("molly_ticket_dash_target").setPlaceholder("2 · Configurar el sistema de tickets")
-        .addOptions([
-          {label:"Canal del panel",value:"panel"},{label:"Categoría de tickets",value:"category"},
-          {label:"Canal de registros",value:"logs"},
-          ...[1,2,3,4,5].map(n=>({label:"Rol de soporte "+n,value:"role_"+n})),
-          {label:"Formato del nombre",value:"format"},{label:"Embed del panel",value:"panel_embed"},
-          {label:"Embed dentro del ticket",value:"ticket_embed"},{label:"Editar tipos de ticket",value:"types"}
-        ]))
-    ];
+    // El dashboard y /tickets usan el mismo editor y los mismos controles.
+    return [categorySelect, ...ticketDashboardRows(guildId, target === "welcome" ? "panel" : target, "dashboard")];
   }
   if (category === "community" || category === "xp" || category === "security") {
     const targets = category === "community"
