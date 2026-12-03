@@ -349,8 +349,23 @@ export function mountWebPortal(app, client) {
     if (!["default","compact","wide","centered","classic"].includes(layout)) return res.status(400).json({ error: "La organización seleccionada no es válida." });
     if (!["seasonal","special","solid"].includes(background)) return res.status(400).json({ error: "El fondo seleccionado no es válido." });
     if (!["seasonal","soft","rgb","none"].includes(particles)) return res.status(400).json({ error: "El estilo de partículas no es válido." });
-    await setStoredJson("molly-web-preferences-" + req.mollySession.user.id, { accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, secretReward, updatedAt: Date.now() });
-    res.json({ ok: true, accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, secretReward });
+    const preferenceKey = "molly-web-preferences-" + req.mollySession.user.id;
+    const existingPreferences = await getStoredJson(preferenceKey, {});
+    const hasSecretReward = existingPreferences.secretReward === true;
+    if ((layout === "secret" || background === "special" || particles === "rgb") && !hasSecretReward) return res.status(403).json({ error: "Esta opción todavía no está desbloqueada." });
+    await setStoredJson(preferenceKey, { accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, secretReward: hasSecretReward, updatedAt: Date.now() });
+    res.json({ ok: true, accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, secretReward: hasSecretReward });
+  });
+
+  app.post("/api/preferences/claim-secret-reward", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    if (!isDatabaseReady()) return res.status(503).json({ error: "La base de datos no está disponible." });
+    const score = Number(req.body?.score || 0);
+    if (!Number.isFinite(score) || score < 100) return res.status(400).json({ error: "La puntuación no alcanza el objetivo." });
+    const key = "molly-web-preferences-" + req.mollySession.user.id;
+    const preferences = await getStoredJson(key, {});
+    await setStoredJson(key, { ...preferences, secretReward: true, updatedAt: Date.now() });
+    res.json({ ok: true, secretReward: true });
   });
 
   app.get("/api/auth/me", async (req, res) => {
