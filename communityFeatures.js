@@ -7,7 +7,7 @@ import { setGuildLevel } from "./logic.js";
 import { getSavedEmbeds, getSavedEmbed } from "./embedStorage.js";
 import { serverToolSlashCommands } from "./serverToolsFeatures.js";
 import { ticketsSlashCommand, ticketDashboardRows } from "./ticketFeatures.js";
-import { prefixSlashCommands } from "./prefixConfig.js";
+import { prefixSlashCommands, getGuildPrefix, saveGuildPrefix } from "./prefixConfig.js";
 import { engagementSlashCommands, engagementDashboardRows } from "./engagementFeatures.js";
 import {
   ActionRowBuilder,
@@ -175,7 +175,7 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
   }
   if (category === "general") {
     const targetRow=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("molly_dash_general_target")
-      .setPlaceholder("2 · Ajustes generales").addOptions([{label:"Chat Revival",value:"revival",description:"Aviso por inactividad y rol de notificación"},{label:"Recordatorio de Bump",value:"bump",description:"Tiempo y mensaje del recordatorio"}]));
+      .setPlaceholder("2 · Ajustes generales").addOptions([{label:"Chat Revival",value:"revival",description:"Aviso por inactividad y rol de notificación"},{label:"Recordatorio de Bump",value:"bump",description:"Tiempo y mensaje del recordatorio"},{label:"Prefijo del servidor",value:"prefix",description:"Cambiar el prefijo de los comandos de usuario"}]));
     if(target==="revival"){
       const channelRow=new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("molly_dash_revival_channel").setPlaceholder("3 · Canal fijo para revivir el chat").setChannelTypes(ChannelType.GuildText));
       const roleRow=new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("molly_dash_general_role:revival").setPlaceholder("4 · Rol que recibirá el aviso"));
@@ -183,8 +183,12 @@ function dashboardRows(guildId = null, category = "general", target = "welcome")
       return [categorySelect,targetRow,channelRow,roleRow,editRow];
     }
     if(target==="bump"){
-      const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_general_edit:bump").setLabel("Editar recordatorio").setStyle(ButtonStyle.Primary));
+      const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_general_edit:bump").setLabel("✏️ Editar recordatorio").setStyle(ButtonStyle.Primary));
       return [categorySelect,commandSelect,targetRow,editRow,toggles];
+    }
+    if(target==="prefix"){
+      const editRow=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_dash_prefix_edit").setLabel("✏️ Cambiar prefijo").setStyle(ButtonStyle.Primary));
+      return [categorySelect,targetRow,editRow];
     }
     return [categorySelect,commandSelect,targetRow,toggles];
   }
@@ -1393,6 +1397,20 @@ export async function handleDashboardInteraction(interaction) {
     return true;
   }
 
+  if (interaction.isButton() && interaction.customId === "molly_dash_prefix_edit") {
+    if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({ content: "Necesitas Gestionar servidor.", ephemeral: true }); return true; }
+    const modal = new ModalBuilder().setCustomId("molly_dash_prefix_save").setTitle("Cambiar prefijo del servidor");
+    modal.addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("prefix").setLabel("Nuevo prefijo (1 a 5 caracteres)").setStyle(TextInputStyle.Short).setMaxLength(5).setRequired(true).setValue(getGuildPrefix(interaction.guild.id))));
+    await interaction.showModal(modal); return true;
+  }
+  if (interaction.isModalSubmit() && interaction.customId === "molly_dash_prefix_save") {
+    if (!interaction.guild || !isAdmin(interaction.member)) { await interaction.reply({ content: "Necesitas Gestionar servidor.", ephemeral: true }); return true; }
+    try {
+      const result = await saveGuildPrefix(interaction.guild.id, interaction.fields.getTextInputValue("prefix"));
+      await interaction.reply({ content: "✅ Prefijo actualizado a **" + result.prefix + "**." + (result.cloud ? " Guardado en GitHub." : " Guardado localmente."), ephemeral: true });
+    } catch (error) { await interaction.reply({ content: "❌ " + error.message, ephemeral: true }); }
+    return true;
+  }
   if (interaction.isStringSelectMenu() && interaction.customId === "molly_dash_general_target") {
     const target=interaction.values[0];
     await interaction.update({embeds:[dashboardEmbed("general",interaction.guild.id)],components:dashboardRows(interaction.guild.id,"general",target)});return true;
