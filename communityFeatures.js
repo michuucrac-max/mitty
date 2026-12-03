@@ -556,7 +556,7 @@ function fillEventText(template, guild, channel, member, roleId = null) {
   });
 }
 export async function handleGuildMemberAdd(member) {
-  if (!configuredGuildIds().includes(member.guild.id)) return;
+
   const primaryGuild = member.user?.primaryGuild || member.user?.primary_guild || null;
   const tagRoleId = config.serverTagRoles?.[member.guild.id];
   if (tagRoleId && primaryGuild?.identity_guild_id === member.guild.id && primaryGuild.identity_enabled === true) {
@@ -596,7 +596,7 @@ export async function handleGuildMemberAdd(member) {
   await sendConfiguredLog(member.guild, "📥 Entró " + member.user.tag + " (" + member.id + ").");
 }
 export async function handleGuildMemberRemove(member) {
-  if (!configuredGuildIds().includes(member.guild.id)) return;
+
   const settings = guildSettings("guildEvents", member.guild.id);
   if (settings.goodbyeChannelId) {
     const channel = await member.guild.channels.fetch(settings.goodbyeChannelId).catch(() => null);
@@ -605,7 +605,7 @@ export async function handleGuildMemberRemove(member) {
   await sendConfiguredLog(member.guild, "📤 Salió " + member.user.tag + " (" + member.id + ").");
 }
 export async function handleGuildMemberUpdate(oldMember, newMember) {
-  if (!configuredGuildIds().includes(newMember.guild.id)) return;
+
   const before = oldMember.user?.primaryGuild || oldMember.user?.primary_guild || null;
   const after = newMember.user?.primaryGuild || newMember.user?.primary_guild || null;
   const roleId = config.serverTagRoles?.[newMember.guild.id];
@@ -1302,10 +1302,10 @@ export async function handleDashboardInteraction(interaction) {
           String(item.name).trim().toLocaleLowerCase("es") === normalized
         );
         if (!template) {
-          const available = saved.slice(0,10).map(item => "• " + item.name).join("\\n");
+          const available = saved.slice(0,10).map(item => "• " + item.name).join("\n");
           await interaction.reply({
             content: "No encontré la plantilla **" + requested.slice(0,80) + "**. Escribí el nombre exacto o el ID de un embed guardado." +
-              (available ? "\\n\\n**Plantillas disponibles:**\\n" + available : "\\n\\nTodavía no hay embeds guardados en este servidor."),
+              (available ? "\n\n**Plantillas disponibles:**\n" + available : "\n\nTodavía no hay embeds guardados en este servidor."),
             ephemeral: true
           });
           return true;
@@ -1314,7 +1314,7 @@ export async function handleDashboardInteraction(interaction) {
         selectedTemplates.push(option.replaceAll("_"," ") + ": **" + template.name + "**");
       }
       saveConfig();
-      const selectedInfo = selectedTemplates.length ? "\\n\\n**Plantillas vinculadas:**\\n" + selectedTemplates.join("\\n") : "";
+      const selectedInfo = selectedTemplates.length ? "\n\n**Plantillas vinculadas:**\n" + selectedTemplates.join("\n") : "";
       await interaction.reply({content:"✅ Configuración de comunidad guardada. Los embeds seleccionados se utilizarán en los próximos eventos. Placeholders: {server}, {member}, {username}, {userId}, {memberCount}, {channel}, {date}, {time}." + selectedInfo,ephemeral:true});
     } else {
       await interaction.reply({content:"Bienvenida: "+(settings.welcomeChannelId?"<#"+settings.welcomeChannelId+">":"sin configurar")+"\nDespedida: "+(settings.goodbyeChannelId?"<#"+settings.goodbyeChannelId+">":"sin configurar")+"\nBoost: "+(settings.boostChannelId?"<#"+settings.boostChannelId+">":"sin configurar")+"\nLogs: "+(settings.logChannelId?"<#"+settings.logChannelId+">":"sin configurar"),ephemeral:true});
