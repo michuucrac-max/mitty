@@ -22,7 +22,7 @@ import { flushLogicStorage } from "./logic.js";
 import { flushEmbedStorage } from "./embedStorage.js";
 import { flushEngagementStorage } from "./engagementFeatures.js";
 import { flushCommunityStorage } from "./communityFeatures.js";
-import { initializeDatabase, isDatabaseReady, getStoredJson } from "./database.js";
+import { initializeDatabase, isDatabaseReady, getStoredJson, setStoredJson } from "./database.js";
 import { loadPrefixConfig, getGuildPrefix, handlePrefixSlash } from "./prefixConfig.js";
 import { handleSocialInteraction, detectUpdateDraft } from "./socialFeatures.js";
 import fs from "fs";
@@ -384,6 +384,8 @@ client.once(
 
         // Initialize persistent PostgreSQL storage before starting feature services.
         await initializeDatabase();
+        // Retire any old encrypted Spotify credentials left by the removed integration.
+        await setStoredJson("molly-spotify-connection", null).catch(error => console.warn("[MOLLY] No se pudo limpiar la antigua conexión Spotify:", error.message));
 
         // =====================================================
         // 💾 CARGAR PERFILES
