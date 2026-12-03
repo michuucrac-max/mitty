@@ -15,6 +15,12 @@ import {
 
 import express from "express";
 import { flushProfileToGitHub } from "./githubStorage.js";
+import { closeDatabase } from "./database.js";
+import { flushSocialStorage } from "./socialFeatures.js";
+import { flushLogicStorage } from "./logic.js";
+import { flushEmbedStorage } from "./embedStorage.js";
+import { flushEngagementStorage } from "./engagementFeatures.js";
+import { flushCommunityStorage } from "./communityFeatures.js";
 import { initializeDatabase, isDatabaseReady } from "./database.js";
 import { loadPrefixConfig, getGuildPrefix, handlePrefixSlash } from "./prefixConfig.js";
 import { handleSocialInteraction, detectUpdateDraft } from "./socialFeatures.js";
@@ -306,7 +312,7 @@ app.get("/ready", (_req, res) => {
     });
 });
 
-app.listen(PORT, () => {
+const httpServer = app.listen(PORT, () => {
 
     console.log(
         `[MOLLY] 🌐 Servidor activo en puerto ${PORT}`
@@ -518,7 +524,7 @@ client.on(Events.GuildMemberAdd, async member => {
     catch (error) { console.error("[MOLLY] Error en bienvenida:", error); }
 });
 client.on(Events.GuildMemberRemove, async member => {
-    try { await handleServerToolsMemberRemove(member); await handleGuildMemberRemove(member); await handleEngagementMemberRemove(member); handleMultiServerMemberRemove(member); }
+    try { await handleServerToolsMemberRemove(member); await handleGuildMemberRemove(member); await handleEngagementMemberRemove(member); await handleMultiServerMemberRemove(member); }
     catch (error) { console.error("[MOLLY] Error en despedida:", error); }
 });
 client.on(Events.GuildBanAdd, async ban => {
@@ -674,6 +680,60 @@ client.on(
 // =========================================================
 // 🔐 INICIAR SESIÓN
 // =========================================================
+
+let shutdownStarted = false;
+
+async function gracefulShutdown(signal) {
+    if (shutdownStarted) return;
+    shutdownStarted = true;
+    console.log(`[MOLLY] 🧹 Apagado ${signal}: guardando datos pendientes...`);
+
+    if (profileSyncInterval) clearInterval(profileSyncInterval);
+    if (voiceXpInterval) clearInterval(voiceXpInterval);
+
+    try { client.destroy(); } catch (error) {
+        console.error("[MOLLY] Error cerrando Discord:", error);
+    }
+
+    const flushTasks = [
+        ["perfiles e interacciones", flushLogicStorage],
+        ["perfiles sociales y borradores", flushSocialStorage],
+        ["embeds guardados", flushEmbedStorage],
+        ["actividad de comunidad", flushEngagementStorage],
+        ["configuración y estado de comunidad", flushCommunityStorage],
+        ["sincronización de perfil en GitHub", flushProfileToGitHub]
+    ];
+
+    const results = await Promise.allSettled(
+        flushTasks.map(async ([name, flush]) => {
+            await flush();
+            console.log(`[MOLLY] 💾 ${name}: guardado finalizado.`);
+        })
+    );
+
+    for (let i = 0; i < results.length; i++) {
+        if (results[i].status === "rejected") {
+            console.error(`[MOLLY] ❌ Error guardando ${flushTasks[i][0]}:`, results[i].reason);
+        }
+    }
+
+    await new Promise(resolve => {
+        if (!httpServer.listening) return resolve();
+        httpServer.close(() => resolve());
+    }).catch(() => {});
+
+    try {
+        await closeDatabase();
+        console.log("[MOLLY] 🐾 PostgreSQL cerrado correctamente.");
+    } catch (error) {
+        console.error("[MOLLY] Error cerrando PostgreSQL:", error);
+    }
+
+    process.exit(results.some(result => result.status === "rejected") ? 1 : 0);
+}
+
+process.once("SIGTERM", () => gracefulShutdown("SIGTERM"));
+process.once("SIGINT", () => gracefulShutdown("SIGINT"));
 
 client.login(TOKEN);
 
