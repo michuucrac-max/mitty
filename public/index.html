@@ -53,7 +53,7 @@
     .float-tag{position:absolute;padding:12px 15px;border-radius:16px;background:#281b38e8;border:1px solid #ffffff24;box-shadow:var(--shadow);font-size:.86rem;font-weight:800;animation:float 4s ease-in-out infinite}
     
 
-    .molly-mini-game{padding:72px 0;background:#130d1f;border-top:1px solid #ffffff1a}.block-game-card{max-width:520px;margin:auto;padding:18px;border:1px solid #ffffff25;border-radius:24px;background:#21152f;box-shadow:0 20px 60px #0005}.block-game-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#d9c6e7}.block-game-top strong{color:#ff9ed2;font-size:1.15rem;margin-left:4px}.block-game-top button{border:1px solid #ffffff2b;border-radius:10px;background:#ffffff12;color:white;padding:9px 13px;font:inherit;font-weight:800}.block-board{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:18px auto;max-width:410px;aspect-ratio:1;padding:8px;border-radius:16px;background:#120b1b}.block-cell{border:1px solid #ffffff12;border-radius:5px;background:#ffffff0b;min-width:0;aspect-ratio:1;padding:0}.block-cell.filled{background:linear-gradient(145deg,#ff9ed2,#9473ec);border-color:#ffd4ed;box-shadow:inset 0 1px 5px #fff5}.block-cell.hint{outline:2px solid #ffffffaa}.block-status{text-align:center;color:#f5d7ef;min-height:24px}.block-pieces{display:flex;justify-content:space-around;gap:12px;flex-wrap:wrap}.block-piece{display:grid;grid-template-columns:repeat(4,18px);grid-template-rows:repeat(4,18px);gap:3px;padding:9px;border:1px solid #ffffff22;border-radius:13px;background:#ffffff09;cursor:pointer}.block-piece[aria-pressed=true]{border-color:#ff9ed2;background:#ff9ed21a;box-shadow:0 0 0 2px #ff9ed233}.block-piece span{border-radius:4px;background:transparent}.block-piece span.on{background:linear-gradient(145deg,#ff9ed2,#9473ec)}.block-help{color:#bfaecb;text-align:center;font-size:.82rem;line-height:1.6}.molly-home-ticker{position:fixed;z-index:40;top:var(--molly-ticker-top,58px);left:0;width:100%;overflow:hidden;pointer-events:none;padding:7px 0;background:#1c1029d9;border-block:1px solid #ffffff20;backdrop-filter:blur(8px)}.molly-home-ticker span{display:inline-block;white-space:nowrap;padding-left:100%;color:#ffe2f4;font-weight:800;font-size:.82rem;animation:molly-ticker-run 19s linear infinite;text-shadow:0 0 12px #ff8ad5aa}@keyframes molly-ticker-run{to{transform:translateX(-100%)}}html[data-layout="compact"] section{padding-top:54px;padding-bottom:54px}html[data-layout="wide"] .wrap{width:min(1320px,calc(100% - 40px))}html[data-layout="centered"] .features{grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px;margin:auto}html[data-layout="classic"] .feature{border-radius:14px;background:#21152f}
+    .molly-home-ticker{position:fixed;z-index:40;top:var(--molly-ticker-top,58px);left:0;width:100%;overflow:hidden;pointer-events:none;padding:7px 0;background:#1c1029d9;border-block:1px solid #ffffff20;backdrop-filter:blur(8px)}.molly-home-ticker span{display:inline-block;white-space:nowrap;padding-left:100%;color:#ffe2f4;font-weight:800;font-size:.82rem;animation:molly-ticker-run 19s linear infinite;text-shadow:0 0 12px #ff8ad5aa}@keyframes molly-ticker-run{to{transform:translateX(-100%)}}html[data-layout="compact"] section{padding-top:54px;padding-bottom:54px}html[data-layout="wide"] .wrap{width:min(1320px,calc(100% - 40px))}html[data-layout="centered"] .features{grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px;margin:auto}html[data-layout="classic"] .feature{border-radius:14px;background:#21152f}
     html[data-rgb="true"] #molly-season-particles .molly-season-particle{filter:drop-shadow(0 0 5px #ff4bd8);animation-name:molly-season-fall,molly-rgb-hue;animation-duration:var(--duration),5s;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite,infinite}@keyframes molly-rgb-hue{0%,100%{color:#ff4bd8;text-shadow:0 0 9px #ff4bd8}33%{color:#48e8ff;text-shadow:0 0 9px #48e8ff}66%{color:#8bff69;text-shadow:0 0 9px #8bff69}}
 
     .tag-one{top:35px;left:0}.tag-two{bottom:35px;right:0;animation-delay:-2s}
@@ -127,7 +127,7 @@
 .molly-profile-menu a:hover,.molly-profile-menu button:hover{background:#ffffff12}
 @media(max-width:560px){.molly-global-nav{gap:6px;padding:0 10px}.molly-global-brand{font-size:.95rem}.molly-global-links{gap:4px}.molly-global-links>a{min-width:34px;width:36px;padding:0;font-size:.76rem}.molly-profile-trigger{padding:4px 7px}.molly-profile-trigger span.name{display:none}}
 </style>
-<link rel="stylesheet" href="/seasonal.css?v=0.30.7">
+<link rel="stylesheet" href="/seasonal.css?v=0.30.8">
 </head>
 <body>
 <header>
@@ -219,21 +219,8 @@
     <div class="wrap"><div class="closing-card reveal"><div class="kicker">Gracias por estar acá</div><h2>Hagamos crecer tu comunidad <span class="gradient-text">juntos.</span></h2><p>Molly sigue evolucionando. Gracias a todas las personas que forman parte de este proyecto y ayudan a hacerlo posible.</p><a class="btn primary" href="#inicio">Volver al inicio ↑</a></div></div>
   </section>
 
-  <button type="button" id="molly-game-entry" class="btn primary molly-game-entry" hidden>🎮 Jugar Tetris</button>
-  <section id="molly-mini-game" class="molly-mini-game molly-game-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="molly-game-title">
-    <div class="wrap">
-      <div class="section-head"><div class="kicker">Desafío secreto</div><h2 id="molly-game-title">Tetris de Molly</h2><p>Encajá las piezas, completá líneas y superá tu récord.</p></div>
-      <div class="block-game-card tetris-card">
-        <div class="block-game-top"><span>Puntuación <strong id="block-score">0</strong></span><span>Récord <strong id="block-best">0</strong></span><span>Nivel <strong id="tetris-level">1</strong></span><button type="button" id="block-restart">Reiniciar</button><button type="button" id="tetris-pause">Pausar</button><button type="button" id="block-close">Cerrar ✕</button></div>
-        <div class="tetris-stage"><canvas id="tetris-canvas" width="300" height="600" aria-label="Tablero de Tetris de diez columnas y veinte filas"></canvas><aside class="tetris-next"><strong>Siguiente</strong><canvas id="tetris-next" width="120" height="120" aria-label="Vista previa de la próxima pieza"></canvas><span id="tetris-queue-count">3 piezas en cola</span></aside></div>
-        <p id="block-status" class="block-status" aria-live="polite">Usá las flechas o los controles para mover las piezas.</p>
-        <div class="tetris-controls" aria-label="Controles táctiles de Tetris">
-          <button type="button" data-tetris="left" aria-label="Mover a la izquierda">←</button><button type="button" data-tetris="rotate" aria-label="Girar pieza">↻</button><button type="button" data-tetris="right" aria-label="Mover a la derecha">→</button><button type="button" data-tetris="down" aria-label="Bajar pieza">↓</button><button type="button" data-tetris="drop" aria-label="Caída rápida">⤓</button>
-        </div>
-        <p class="block-help">Teclado: ← → mover · ↑ girar · ↓ bajar · Espacio caída rápida · P pausar.</p><div id="secret-reward-earned" class="block-status" hidden>♡ Recompensa especial desbloqueada. Revisá Personalización para aplicar tu estilo.</div>
-      </div>
-    </div>
-  </section>
+  <section id="molly-secret-customization" class="closing" hidden><div class="wrap"><div class="closing-card"><div class="kicker">Un detalle especial</div><h2>Tu estilo, a tu manera <span class="gradient-text">♡</span></h2><p>Desbloqueaste nuevas opciones para personalizar tu página.</p><a class="btn primary" href="/preferences">Abrir personalización especial ↗</a></div></div></section>
+
 </main>
 <footer><div class="wrap foot"><span>♡ <strong>Molly</strong> · Un mundo mejor para tu comunidad.</span><span><a href="/help">Ayuda</a> · <a href="/donate">Donaciones</a></span><span>© <span id="year"></span> Molly. Hecha con dedicación.</span></div></footer>
 <script>
@@ -322,87 +309,6 @@
   refreshStatus();loadDevelopers();observeReveals();
   
 
-(function(){
- const KEY="molly_web_secret_route_v3";
- const defaults={stage:0,info:0,nachi:0,ellie:0,serversAt:0};
- const read=()=>{try{const value=JSON.parse(localStorage.getItem(KEY)||"{}");return {...defaults,...value};}catch{return {...defaults};}};
- const save=value=>{try{localStorage.setItem(KEY,JSON.stringify(value));}catch{}};
- const state=read(),path=location.pathname.replace(/\/$/,"")||"/";
- const showFound=()=>{
-   let notice=document.getElementById("molly-secret-found");
-   if(!notice){notice=document.createElement("div");notice.id="molly-secret-found";notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");notice.textContent="¡Has encontrado algo! Dirígete hacia abajo.";Object.assign(notice.style,{position:"fixed",left:"50%",bottom:"22px",transform:"translateX(-50%)",zIndex:"10020",width:"min(92vw,520px)",padding:"15px 20px",border:"1px solid #ff9ed288",borderRadius:"16px",background:"linear-gradient(110deg,#351b43f5,#21152ff5)",color:"#fff5ff",fontWeight:"850",textAlign:"center",boxShadow:"0 12px 38px #0009"});document.body.append(notice);}
-   notice.hidden=false;
-   clearTimeout(notice._hideTimer);
-   notice._hideTimer=setTimeout(()=>{notice.hidden=true;},4200);
- };
- function game(){
-   const section=document.getElementById("molly-mini-game"),entry=document.getElementById("molly-game-entry");
-   if(!section||!entry)return;
-   entry.hidden=false;
-   if(section.dataset.openBound!=="1"){
-     section.dataset.openBound="1";
-     entry.addEventListener("click",()=>{section.hidden=false;document.body.classList.add("molly-game-open");document.getElementById("tetris-canvas")?.focus();});
-     document.getElementById("block-close")?.addEventListener("click",()=>{paused=true;stop();section.hidden=true;document.body.classList.remove("molly-game-open");entry.focus();});
-   }
-   if(section.dataset.started==="1"){showFound();return;}
-   section.dataset.started="1";showFound();
-   const canvas=document.getElementById("tetris-canvas"),ctx=canvas.getContext("2d");
-   const scoreEl=document.getElementById("block-score"),bestEl=document.getElementById("block-best"),levelEl=document.getElementById("tetris-level"),status=document.getElementById("block-status"),pauseButton=document.getElementById("tetris-pause");
-   const COLS=10,ROWS=20,SIZE=30;
-   const colors=["#ff75c8","#a78bfa","#55d6ff","#ffd166","#7ee787","#ff9878","#b6a0ff"];
-   const shapes=[
-     [[1,1,1,1]],
-     [[1,0,0],[1,1,1]],
-     [[0,0,1],[1,1,1]],
-     [[1,1],[1,1]],
-     [[0,1,1],[1,1,0]],
-     [[0,1,0],[1,1,1]],
-     [[1,1,0],[0,1,1]]
-   ];
-   let grid,active,queue=[],score=0,best=0,level=1,lines=0,combo=0,over=false,paused=true,loop=null,lastDrop=0,dropInterval=850,rewarded=false;
-   try{best=Number(localStorage.getItem("molly_tetris_best")||0)}catch{}bestEl.textContent=best;
-   const clone=shape=>shape.map(row=>row.slice());
-   function randomPiece(){const index=Math.floor(Math.random()*shapes.length);return {shape:clone(shapes[index]),x:Math.floor((COLS-shapes[index][0].length)/2),y:0,color:colors[index]};}
-   function refillQueue(){while(queue.length<3)queue.push(randomPiece());}
-   function nextPiece(){refillQueue();const piece=queue.shift();refillQueue();return piece;}
-   function drawNext(){const preview=document.getElementById("tetris-next"),pctx=preview?.getContext("2d");if(!pctx)return;pctx.clearRect(0,0,preview.width,preview.height);pctx.fillStyle="#100a18";pctx.fillRect(0,0,preview.width,preview.height);const piece=queue[0];if(!piece)return;const cell=22,w=piece.shape[0].length*cell,h=piece.shape.length*cell,ox=(preview.width-w)/2,oy=(preview.height-h)/2;for(let y=0;y<piece.shape.length;y++)for(let x=0;x<piece.shape[y].length;x++)if(piece.shape[y][x]){pctx.fillStyle=piece.color;pctx.fillRect(ox+x*cell+1,oy+y*cell+1,cell-2,cell-2);pctx.strokeStyle="#ffffff88";pctx.strokeRect(ox+x*cell+2,oy+y*cell+2,cell-4,cell-4);}}
-
-   function collide(piece,dx=0,dy=0,shape=piece.shape){for(let y=0;y<shape.length;y++)for(let x=0;x<shape[y].length;x++)if(shape[y][x]){const nx=piece.x+x+dx,ny=piece.y+y+dy;if(nx<0||nx>=COLS||ny>=ROWS)return true;if(ny>=0&&grid[ny][nx])return true;}return false;}
-   function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#100a18";ctx.fillRect(0,0,canvas.width,canvas.height);for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){if(grid[y][x]){ctx.fillStyle=grid[y][x];ctx.fillRect(x*SIZE+1,y*SIZE+1,SIZE-2,SIZE-2);ctx.strokeStyle="#ffffff66";ctx.strokeRect(x*SIZE+2,y*SIZE+2,SIZE-4,SIZE-4);}else{ctx.strokeStyle="#ffffff0d";ctx.strokeRect(x*SIZE,y*SIZE,SIZE,SIZE);}}
-     if(active){for(let y=0;y<active.shape.length;y++)for(let x=0;x<active.shape[y].length;x++)if(active.shape[y][x]){const px=(active.x+x)*SIZE,py=(active.y+y)*SIZE;if(py>=0){ctx.fillStyle=active.color;ctx.fillRect(px+1,py+1,SIZE-2,SIZE-2);ctx.strokeStyle="#ffffff88";ctx.strokeRect(px+2,py+2,SIZE-4,SIZE-4);}}}drawNext();
-     if(paused&&!over){ctx.fillStyle="#100a18b8";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff5ff";ctx.textAlign="center";ctx.font="bold 24px system-ui";ctx.fillText("TETRIS",150,280);ctx.font="14px system-ui";ctx.fillText("Pulsa Jugar para comenzar",150,310);}
-     if(over){ctx.fillStyle="#100a18c9";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff5ff";ctx.textAlign="center";ctx.font="bold 25px system-ui";ctx.fillText("FIN DE PARTIDA",150,285);ctx.font="15px system-ui";ctx.fillText("Puntuación: "+score,150,315);}
-   }
-   function updateStats(){scoreEl.textContent=score;best=Math.max(best,score);bestEl.textContent=best;levelEl.textContent=level;try{localStorage.setItem("molly_tetris_best",String(best));}catch{}if(score>=100)reward();}
-   function reward(){if(rewarded)return;rewarded=true;try{localStorage.setItem("molly_secret_reward_pending","1");}catch{}status.textContent="¡Recompensa especial conseguida! Iniciá sesión o registrate para guardarla.";fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(me=>fetch("/api/preferences/claim-secret-reward",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","x-csrf-token":me.csrfToken||""},body:JSON.stringify({score})})).then(async r=>{const d=await r.json().catch(()=>({}));if(r.ok&&d.ok){try{localStorage.removeItem("molly_secret_reward_pending")}catch{}status.textContent="¡Recompensa guardada! Revisá Personalización.";}else status.textContent="¡Objetivo conseguido! La recompensa quedó pendiente para tu próxima sesión."}).catch(()=>{status.textContent="¡Objetivo conseguido! La recompensa quedó pendiente para tu próxima sesión."});}
-   function spawn(){active=nextPiece();drawNext();if(collide(active)){over=true;paused=false;stop();status.textContent="Fin de la partida. Reiniciá para volver a jugar.";}}
-   function lock(){for(let y=0;y<active.shape.length;y++)for(let x=0;x<active.shape[y].length;x++)if(active.shape[y][x]){const gy=active.y+y,gx=active.x+x;if(gy<0){over=true;stop();return;}grid[gy][gx]=active.color;}
-     let cleared=0;for(let y=ROWS-1;y>=0;){if(grid[y].every(Boolean)){grid.splice(y,1);grid.unshift(Array(COLS).fill(null));cleared++;}else y++;}
-     if(cleared){combo++;lines+=cleared;const points=[0,100,300,500,800][Math.min(cleared,4)]*level;score+=points+(combo>1?(combo-1)*50*level:0);level=1+Math.floor(lines/10);dropInterval=Math.max(110,850-(level-1)*65);status.textContent=combo>1?"✨ ¡COMBO x"+combo+"! +"+points+" puntos":"¡"+cleared+" línea"+(cleared>1?"s":"")+" completada"+(cleared>1?"s":"")+"!";canvas.classList.remove("tetris-clear");void canvas.offsetWidth;canvas.classList.add("tetris-clear");}else{combo=0;status.textContent="Seguí encajando piezas.";}
-     updateStats();spawn();draw();
-   }
-   function move(dx,dy=0){if(over||paused)return false;if(!collide(active,dx,dy)){active.x+=dx;active.y+=dy;draw();return true;}if(dy>0){lock();}return false;}
-   function rotate(){if(over||paused)return;const rotated=active.shape[0].map((_,i)=>active.shape.map(row=>row[i]).reverse());for(const kick of [0,-1,1,-2,2])if(!collide(active,kick,0,rotated)){active.shape=rotated;active.x+=kick;draw();return;}}
-   function hardDrop(){if(over||paused)return;let distance=0;while(!collide(active,0,1)){active.y++;distance++;}score+=distance*2;updateStats();lock();}
-   function tick(now){if(paused||over)return;if(now-lastDrop>dropInterval){lastDrop=now;if(!move(0,1)&&!over){} }if(!over){draw();loop=requestAnimationFrame(tick);}else stop();}
-   function stop(){if(loop)cancelAnimationFrame(loop);loop=null;}
-   function start(){if(over)return;paused=false;lastDrop=performance.now();pauseButton.textContent="Pausar";status.textContent="¡A jugar!";if(!loop)loop=requestAnimationFrame(tick);draw();}
-   function togglePause(){if(over)return;paused=!paused;pauseButton.textContent=paused?"Continuar":"Pausar";status.textContent=paused?"Juego pausado.":"¡A jugar!";if(paused)stop();else start();draw();}
-   function restart(){stop();grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));score=0;level=1;lines=0;combo=0;over=false;paused=true;rewarded=false;dropInterval=850;queue=[];refillQueue();active=nextPiece();scoreEl.textContent="0";levelEl.textContent="1";pauseButton.textContent="Jugar";status.textContent="Pulsa Jugar o una tecla para comenzar.";draw();}
-   function action(name){if(name==="pause"){togglePause();return;}if(paused&&!over)start();if(name==="left")move(-1);if(name==="right")move(1);if(name==="down"){if(move(0,1)){score++;updateStats();}}if(name==="rotate")rotate();if(name==="drop")hardDrop();if(name==="pause")togglePause();}
-   document.addEventListener("keydown",event=>{if(section.hidden)return;const keys={ArrowLeft:"left",ArrowRight:"right",ArrowDown:"down",ArrowUp:"rotate"," ":"drop",p:"pause",P:"pause"};const name=keys[event.key];if(name){event.preventDefault();action(name);}});
-   section.querySelectorAll("[data-tetris]").forEach(button=>button.addEventListener("click",()=>action(button.dataset.tetris)));
-   document.getElementById("block-restart")?.addEventListener("click",restart);pauseButton?.addEventListener("click",()=>{if(paused&&!over)start();else togglePause();});
-   restart();
- }
-
- if(path==="/"&&state.stage>=4){
-   const bind=()=>{const team=document.getElementById("developers");if(!team)return;[...team.querySelectorAll(".dev")].forEach((card,index)=>{if(card.dataset.secretBound)return;const name=card.querySelector(".dev-name")?.textContent?.toLowerCase()||"";const who=name.includes("nachi")?"nachi":name.includes("ellie")?"ellie":index===0?"nachi":index===1?"ellie":"";if(!who)return;card.dataset.secretBound="1";card.style.cursor="pointer";card.setAttribute("title","");card.addEventListener("click",()=>{const current=read();current[who]=Math.min((current[who]||0)+1,who==="nachi"?6:7);save(current);if(current.nachi>=6&&current.ellie>=7){current.stage=5;save(current);game();}});});};
-   const team=document.getElementById("developers");if(team){new MutationObserver(bind).observe(team,{childList:true,subtree:true});bind();}
-   if(state.stage===5||state.nachi>=6&&state.ellie>=7){state.stage=5;save(state);game();}
- }
- if(path==="/"&&state.stage===0){let bottom=false;addEventListener("scroll",()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-35)bottom=true;},{passive:true});document.addEventListener("click",event=>{const link=event.target.closest(".molly-global-brand,.molly-global-links a[href=\"/\"]");if(link&&bottom){const current=read();if(current.stage===0){current.stage=1;save(current);}}},true);}
-})();
 
   setInterval(refreshStatus,30000);
 </script>
@@ -426,6 +332,6 @@
 })();
 </script>
 <script defer src="/site-effects.js?v=0.30.4"></script>
-<script src="/seasonal.js?v=0.30.4" defer></script>
+<script src="/seasonal.js?v=0.30.8" defer></script>
 </body>
 </html>
