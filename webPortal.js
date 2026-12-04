@@ -302,8 +302,11 @@ export function mountWebPortal(app, client) {
         achievements: [...achievements.values()],
         pets: [...pets]
       };
+      const community = await loadCommunity();
+      const publicBadges = [...(isVerifiedDeveloperProfile(user.id)?.badges || [])];
+      if (community.moderatorIds.includes(String(user.id))) publicBadges.push("moderator");
       return res.json({
-        user: { id: user.id, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 256, extension: "png" }), badges: (isVerifiedDeveloperProfile(user.id)?.badges || []) },
+        user: { id: user.id, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 256, extension: "png" }), badges: [...new Set(publicBadges)] },
         profile, profileStats, engagement, economy: getGlobalEconomyProfile(userId),
         updates: getSocialUpdates(userId), authenticated: Boolean(viewerId), isOwner: viewerId === userId,
         following: Boolean(viewerId && viewerId !== userId && isFollowing(viewerId, userId))
@@ -1024,10 +1027,11 @@ export function mountWebPortal(app, client) {
   const communityRate = new Map();
   async function loadCommunity() {
     if (communityCache) return communityCache;
-    const stored = await getStoredJson(COMMUNITY_KEY, { posts: {}, reports: [], moderationLog: [] });
-    communityCache = stored && typeof stored === "object" && stored.posts && typeof stored.posts === "object" ? stored : { posts: {}, reports: [], moderationLog: [] };
+    const stored = await getStoredJson(COMMUNITY_KEY, { posts: {}, reports: [], moderationLog: [], moderatorIds: [] });
+    communityCache = stored && typeof stored === "object" && stored.posts && typeof stored.posts === "object" ? stored : { posts: {}, reports: [], moderationLog: [], moderatorIds: [] };
     communityCache.reports = Array.isArray(communityCache.reports) ? communityCache.reports : [];
     communityCache.moderationLog = Array.isArray(communityCache.moderationLog) ? communityCache.moderationLog : [];
+    communityCache.moderatorIds = [...new Set((Array.isArray(communityCache.moderatorIds) ? communityCache.moderatorIds : []).map(String).filter(snowflake))];
     return communityCache;
   }
   async function saveCommunity() {
@@ -1036,8 +1040,12 @@ export function mountWebPortal(app, client) {
     communityWrite = communityWrite.catch(() => {}).then(() => setStoredJson(COMMUNITY_KEY, snapshot));
     await communityWrite;
   }
-  function isCommunityModerator(userId) {
-    return Boolean(userId && (isMollyDeveloper(userId) || String(userId) === String(process.env.OWNER_ID || "")));
+  async function isCommunityModerator(userId) {
+    if (!userId) return false;
+    const id = String(userId);
+    if (isMollyDeveloper(id) || id === String(process.env.OWNER_ID || "")) return true;
+    const data = await loadCommunity();
+    return data.moderatorIds.includes(id);
   }
   function recordCommunityModeration(data, moderatorId, action, targetId, details = {}) {
     data.moderationLog ||= [];
@@ -1073,7 +1081,7 @@ export function mountWebPortal(app, client) {
         .sort((a,b) => Number(b.pinned)-Number(a.pinned) || Number(b.createdAt)-Number(a.createdAt))
         .slice(0, 80).map(post => publicCommunityPost(post, viewerId));
       res.setHeader("Cache-Control", "no-store");
-      return res.json({ posts, authenticated: Boolean(viewerId), viewerId, canModerate: isCommunityModerator(viewerId) });
+      return res.json({ posts, authenticated: Boolean(viewerId), viewerId, canModerate: await isCommunityModerator(viewerId), canManageModerators: isMollyDeveloper(viewerId) });
     } catch (error) {
       console.error("[MOLLY][COMMUNITY][READ]", error.message);
       return res.status(503).json({ error: "No se pudo cargar Comunidad. Intentá nuevamente." });
@@ -1147,7 +1155,7 @@ export function mountWebPortal(app, client) {
     }
   });
   app.get("/api/community/moderation/reports", requireSession, async (req, res) => {
-    if (!isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "No tenés permisos de moderación." });
+    if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "No tenés permisos de moderación." });
     try {
       const data = await loadCommunity();
       const reports = (data.reports || []).filter(item => !item.resolvedAt).sort((a,b) => Number(b.createdAt)-Number(a.createdAt)).slice(0,100).map(item => {
@@ -1160,10 +1168,60 @@ export function mountWebPortal(app, client) {
       return res.status(503).json({ error: "No se pudieron cargar los reportes." });
     }
   });
+  app.get("/api/community/moderation/moderators", requireSession, async (req, res) => {
+    if (!isMollyDeveloper(req.mollySession.user.id)) return res.status(403).json({ error: "Solo los desarrolladores de Molly pueden administrar los moderadores." });
+    try {
+      const data = await loadCommunity();
+      const moderators = await Promise.all(data.moderatorIds.map(async id => {
+        try {
+          const user = await client.users.fetch(id);
+          return { id, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 64, extension: "png" }) };
+        } catch { return { id, username: "Usuario de Discord", globalName: "Usuario de Discord", avatarUrl: null }; }
+      }));
+      return res.json({ moderators });
+    } catch (error) {
+      console.error("[MOLLY][COMMUNITY][MODERATORS][READ]", error.message);
+      return res.status(503).json({ error: "No se pudo cargar la lista de moderadores." });
+    }
+  });
+  app.post("/api/community/moderation/moderators", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const developerId = String(req.mollySession.user.id);
+    if (!isMollyDeveloper(developerId)) return res.status(403).json({ error: "Solo los desarrolladores de Molly pueden asignar insignias de moderador." });
+    const targetId = String(req.body?.userId || "").trim();
+    const action = String(req.body?.action || "");
+    if (!snowflake(targetId)) return res.status(400).json({ error: "Ingresá un ID de usuario de Discord válido." });
+    if (!["add", "remove"].includes(action)) return res.status(400).json({ error: "La acción de moderación no es válida." });
+    if (isMollyDeveloper(targetId) || targetId === String(process.env.OWNER_ID || "")) {
+      return res.status(400).json({ error: "Esta cuenta ya tiene permisos superiores y no necesita la insignia de moderador." });
+    }
+    if (action === "add" && !await client.users.fetch(targetId).catch(() => null)) {
+      return res.status(404).json({ error: "No encontramos esa cuenta de Discord. Revisá el ID." });
+    }
+    try {
+      const data = await loadCommunity();
+      const current = new Set(data.moderatorIds);
+      if (action === "add") {
+        if (current.has(targetId)) return res.status(409).json({ error: "Esa persona ya tiene la insignia de moderador." });
+        if (current.size >= 100) return res.status(400).json({ error: "Se alcanzó el máximo de 100 moderadores." });
+        current.add(targetId);
+      } else {
+        if (!current.has(targetId)) return res.status(404).json({ error: "Ese usuario no tiene la insignia de moderador." });
+        current.delete(targetId);
+      }
+      data.moderatorIds = [...current];
+      recordCommunityModeration(data, developerId, action === "add" ? "grant_moderator" : "revoke_moderator", targetId);
+      await saveCommunity();
+      return res.json({ ok: true, action, moderatorIds: data.moderatorIds });
+    } catch (error) {
+      console.error("[MOLLY][COMMUNITY][MODERATORS][WRITE]", error.message);
+      return res.status(503).json({ error: "No se pudo actualizar el equipo de moderación." });
+    }
+  });
   app.post("/api/community/moderation/reports/:id/resolve", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const moderatorId = String(req.mollySession.user.id);
-    if (!isCommunityModerator(moderatorId)) return res.status(403).json({ error: "No tenés permisos de moderación." });
+    if (!await isCommunityModerator(moderatorId)) return res.status(403).json({ error: "No tenés permisos de moderación." });
     try {
       const data = await loadCommunity();
       const report = (data.reports || []).find(item => item.id === String(req.params.id) && !item.resolvedAt);
@@ -1193,7 +1251,7 @@ export function mountWebPortal(app, client) {
       if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación no está disponible." });
       const comment = (post.comments || []).find(item => item.id === String(req.params.commentId));
       if (!comment) return res.status(404).json({ error: "El comentario no existe." });
-      if (String(comment.authorId) !== moderatorId && !isCommunityModerator(moderatorId)) return res.status(403).json({ error: "Solo quien escribió el comentario o el equipo de moderación puede eliminarlo." });
+      if (String(comment.authorId) !== moderatorId && !(await isCommunityModerator(moderatorId))) return res.status(403).json({ error: "Solo quien escribió el comentario o el equipo de moderación puede eliminarlo." });
       comment.deletedAt = Date.now();
       comment.deletedBy = moderatorId;
       recordCommunityModeration(data, moderatorId, "delete_comment", comment.id, { postId: post.id });
@@ -1225,7 +1283,7 @@ export function mountWebPortal(app, client) {
     const data = await loadCommunity();
     const post = data.posts[String(req.params.id)];
     if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación no existe." });
-    const moderator = isCommunityModerator(req.mollySession.user.id);
+    const moderator = await isCommunityModerator(req.mollySession.user.id);
     if (post.authorId !== req.mollySession.user.id && !moderator) return res.status(403).json({ error: "Solo quien publicó o el equipo de Molly puede eliminar esto." });
     post.deletedAt = Date.now();
     post.deletedBy = req.mollySession.user.id;
@@ -1235,7 +1293,7 @@ export function mountWebPortal(app, client) {
   });
   app.post("/api/community/posts/:id/pin", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
-    if (!isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "Solo el equipo de moderación puede destacar anuncios." });
+    if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "Solo el equipo de moderación puede destacar anuncios." });
     const data = await loadCommunity();
     const post = data.posts[String(req.params.id)];
     if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación no existe." });
