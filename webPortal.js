@@ -201,7 +201,7 @@ export function mountWebPortal(app, client) {
   app.get("/api/public-release", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     return res.json({
-      version: "0.34.2",
+      version: "0.34.3",
       title: "¡Molly tiene novedades!",
       description: "Ahora podés personalizar todas las páginas con estilos minimalista, RGB, programador y simbólico; elegir tamaños y distribución; activar sonidos de botones y teclado; y disfrutar música instrumental original que cambia según la estación. También mejoramos la aplicación global de tus preferencias."
     });
