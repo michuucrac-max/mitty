@@ -1,17 +1,17 @@
 # Molly
 
-**Molly** es un bot de Discord con dashboard web para administrar comunidades: reúne moderación, herramientas sociales, tickets, experiencia, economía interactiva y personalización estacional.
+**Molly** es un bot de Discord con sitio web y dashboard para administrar comunidades: reúne moderación, herramientas sociales, tickets, formularios, experiencia por servidor, economía interactiva, perfiles públicos y Radio Molly.
 
 > Una compañera para tu servidor: configurable, práctica y con personalidad propia.
 
 ## ✨ Funciones principales
 
 - **Comunidad:** mensajes de bienvenida, despedida y boosts, registros, recordatorios de bump y reactivación del chat.
-- **Experiencia y niveles:** XP por mensajes y actividad en voz, rangos, recompensas por nivel, multiplicadores temporales y clasificación.
+- **Experiencia y niveles:** XP independiente por servidor, rangos, recompensas por nivel, multiplicadores temporales y clasificación dentro de cada comunidad.
 - **Herramientas de administración:** panel de configuración, embeds, autorreacciones, verificación CAPTCHA, anti-spam, canal trampa, moderación, sorteos y roles por reacción.
 - **Economía:** trabajos interactivos, minería, pesca, recolección, tienda, inventario, venta de objetos, recompensas especiales y mercado nocturno.
 - **Comandos de usuario:** sistema de prefijo `m;` para las funciones que corresponden a los miembros.
-- **Formularios y postulaciones:** editor interactivo estilo Bot-Apply, preguntas sin límite práctico, publicación con botón para iniciar y respuestas privadas paso a paso; revisión desde `/apply`.
+- **Formularios y postulaciones:** creador desde el dashboard con hasta 40 preguntas y dos modalidades: formulario por mensajes privados de Discord o formulario web independiente estilo Google Forms. Las respuestas se guardan por servidor y pueden revisarse desde `/apply`.
 - **Invitaciones:** atribución de invitaciones cuando Discord permite identificar el código usado, estadísticas de entradas/salidas y mensajes con placeholders mediante `/invites`.
 - **Logros y mascotas:** recompensas por participación que aparecen en la categoría «Logros y mascotas» del perfil.
 
@@ -22,6 +22,30 @@ Abrí `/dashboard` en tu servidor para acceder al panel privado de Molly. Es la 
 La configuración de comandos se aplica por servidor. Los comandos esenciales del panel y de ayuda permanecen disponibles para que no pierdas el acceso a la administración.
 
 El panel requiere el permiso **Gestionar servidor**.
+
+## 📝 Creador de formularios
+
+Desde `/dashboard → Comunidad → Creador de formularios` podés definir el título, la descripción, hasta 40 preguntas y el canal donde se publica el panel.
+
+- **Formulario en Discord:** la persona inicia desde el botón del panel y Molly le envía las preguntas por mensaje privado.
+- **Formulario web:** se abre una página independiente para completar y enviar las respuestas, con una experiencia inspirada en Google Forms.
+- **Ambos:** el panel ofrece las dos formas de responder. El formulario web se publica en `/apply/<ID del servidor>`.
+- Las respuestas se almacenan asociadas al servidor y se pueden gestionar con las herramientas de postulaciones de Molly. El envío por DM requiere que la persona permita mensajes directos de Molly.
+
+## 🏅 Insignias oficiales del equipo
+
+Los perfiles autorizados del equipo pueden mostrar cuatro insignias: **Verificado**, **Desarrollador**, **Seguridad** y **Trabajador de Molly**. Las insignias se asignan desde `developers.json`; no se pueden autoasignar desde la web.
+
+## 🔊 Sonidos y Radio Molly
+
+Los sonidos de botones, cambios de controles y avisos de estado se reproducen mediante Web Audio. Las preferencias de sonido y música se pueden ajustar desde la personalización del sitio. La ganancia de los efectos de interfaz está reforzada para que se distingan mejor de la música ambiental.
+
+## 📄 Términos, privacidad y cookies
+
+- [Términos de servicio](https://mitty-stoz.onrender.com/terms)
+- [Política de privacidad y cookies](https://mitty-stoz.onrender.com/privacy)
+
+La política explica las cookies técnicas de sesión, el almacenamiento local de preferencias, el inicio de sesión con Discord, los datos de las funciones y los servicios externos. El aviso de cookies del sitio enlaza ambos documentos.
 
 ## 💬 Sistemas de comandos
 
@@ -219,7 +243,7 @@ Este proyecto se distribuye bajo la licencia MIT. Consultá el archivo de licenc
 
 ---
 
-**Molly** · Hecha para comunidades.s que quieren compartir, jugar y crecer juntas.
+**Molly** · Hecha para comunidades que quieren compartir, jugar y crecer juntas.
 
 ## Biblioteca de embeds y perfiles interactivos
 
@@ -239,6 +263,8 @@ Este proyecto se distribuye bajo la licencia MIT. Consultá el archivo de licenc
 Los datos sociales se guardan en `social-profiles.json`. Conservá este archivo en el almacenamiento persistente del hosting.
 
 ## Novedades y borradores automáticos
+
+La ventana de novedades mantiene fijado el aviso histórico **«Mitty ahora es Molly»** en cada actualización, para que el cambio de identidad siga visible como parte de la historia del proyecto.
 
 - Cuando Molly inicia con una versión nueva de `package.json`, crea automáticamente un borrador en `updates-state.json`.
 - El texto público de cada versión se prepara en `release-notes.json`, con resumen y lista de cambios; si las notas se agregan después de crear el borrador, Molly actualiza el borrador pendiente sin duplicarlo.
