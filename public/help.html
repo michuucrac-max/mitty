@@ -31,6 +31,7 @@
 @media(max-width:560px){.molly-global-nav{gap:6px;padding:0 10px}.molly-global-brand{font-size:.95rem}.molly-global-links{gap:4px}.molly-global-links>a{min-width:34px;width:36px;padding:0;font-size:.76rem}.molly-profile-trigger{padding:4px 7px}.molly-profile-trigger span.name{display:none}}
 </style>
 <link rel="stylesheet" href="/seasonal.css?v=0.32.0">
+  <link rel="stylesheet" href="/molly-design.css?v=0.40.0">
 </head><body>
 <header><nav class="wrap"><a class="molly-global-brand" href="/">♡ Molly</a></nav></header>
 <main class="wrap"><section class="hero"><p style="color:var(--pink);font-weight:800;letter-spacing:.14em">CENTRO DE AYUDA</p><h1>Documentación de Molly</h1><p class="muted">Comandos, paneles, placeholders y ejemplos organizados por categoría. Los comandos y opciones visibles pueden depender de los módulos habilitados y de la versión desplegada.</p></section>
@@ -114,4 +115,5 @@
 <div id="help-section-wheel" aria-label="Navegar entre secciones del índice"><button type="button" id="help-wheel-up" aria-label="Sección anterior" title="Sección anterior">⌃</button><span id="help-wheel-label">Índice</span><button type="button" id="help-wheel-down" aria-label="Siguiente sección" title="Siguiente sección">⌄</button></div>
 <script>
 (()=>{const sections=[...document.querySelectorAll(".content>section[id]")];const label=document.getElementById("help-wheel-label");let current=0;function update(){const threshold=innerHeight*.42;let best=0;sections.forEach((section,index)=>{if(section.getBoundingClientRect().top<=threshold)best=index;});current=best;const heading=sections[current]?.querySelector("h2")?.textContent||"Índice";label.textContent=(current+1)+"/"+sections.length+" · "+heading;}function move(step){current=Math.max(0,Math.min(sections.length-1,current+step));sections[current]?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});update();}document.getElementById("help-wheel-up").addEventListener("click",()=>move(-1));document.getElementById("help-wheel-down").addEventListener("click",()=>move(1));addEventListener("scroll",update,{passive:true});addEventListener("resize",update);update();})();
-</script></body></html>
+</script>  <script defer src="/molly-design.js?v=0.40.0"></script>
+</body></html>
