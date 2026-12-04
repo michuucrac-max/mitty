@@ -127,5 +127,9 @@
   "0.38.18": {
     "title": "Radio Molly: corrección final de caché y reproducción",
     "description": "• Se ajustó el encabezado de caché en la propia respuesta de Express Static, para que no vuelva a sobrescribir la política no-store del reproductor.\\n• La ventana emergente abre siempre la página versionada de Radio Molly y no reutiliza la antigua página estacional.\\n• Se mantienen las 100 rutas MP3 exactas del catálogo oficial, el control de audio nativo y el reproductor personalizado."
+  },
+  "0.38.19": {
+    "title": "Radio Molly: catálogo de audio corregido",
+    "description": "• Se reemplazaron los enlaces MP3 inválidos por enlaces directos a los 100 archivos Audionautix alojados en Wikimedia Commons.\\n• Los nombres de archivo se tomaron del catálogo de archivos y se usan con su identificador exacto.\\n• La licencia y atribución se ajustaron a CC BY 3.0 según las fichas de los archivos.\\n• Se corrigió el salto automático para que un error de una pista no provoque una cascada descontrolada ni confunda los eventos de audio de una canción anterior."
   }
 }
