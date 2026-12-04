@@ -171,5 +171,9 @@
   "0.38.28": {
     "title": "Arranque sin publicaciones repetidas y perfiles multimedia",
     "description": "• Se eliminó la creación automática de roles, categorías, canales y embeds al iniciar Molly; la configuración del servidor queda bajo control de la administración.\n• Los perfiles públicos ahora muestran banners y fondos animados GIF y admiten vídeos MP4, WebM y MOV mediante enlaces HTTPS directos.\n• En los perfiles de Discord, los vídeos se comparten como enlaces para que Discord genere su vista previa nativa cuando sea compatible.\n• Se actualizaron /help, la documentación web y el README con los formatos multimedia admitidos y la configuración de Prisma Postgres."
+  },
+  "0.39.0": {
+    "title": "Gran actualización",
+    "description": "Molly recibió una gran actualización."
   }
 }
