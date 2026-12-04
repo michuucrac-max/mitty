@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-const VERSION="0.40.0";
+const VERSION="0.40.1";
 const KEY="molly_release_seen_"+VERSION;
 let latestData={version:VERSION,title:"Gran actualización",description:"Molly presenta una renovación integral de su experiencia web."};
 function show(data,force=false){
