@@ -59,7 +59,7 @@ function voice(freq,duration,level,type){
   overtone.connect(og);og.connect(master);overtone.start(now);overtone.stop(now+duration*.6);
  }
 }
-function currentTrack(){const meta=seasons[season],index=order[orderIndex];return {index,name:meta.names[index],instrument:meta.instruments[index],arr:arrangements[index%10],motif:motifs[(index+(season==="spring"?2:season==="summer"?4:season==="autumn"?6:0))%motifs.length],meta};}
+function currentTrack(){const meta=seasons[season],index=order[orderIndex],offset=season==="spring"?2:season==="summer"?4:season==="autumn"?6:0,base=motifs[(index+offset)%motifs.length],motif=index<10?[...base]:base.map((value,i)=>(base[(i+3)%base.length]+2+(i%4===0?1:0)+(season==="summer"?2:season==="autumn"?1:0))%12);return {index,name:meta.names[index],instrument:meta.instruments[index],arr:arrangements[index%10],motif,meta};}
 function startTrack(index){
  stopTimer();if(index!==undefined)orderIndex=(index+20)%20;
  if(!order.length)buildOrder();
