@@ -422,7 +422,7 @@ export function mountWebPortal(app, client) {
     const preferenceKey = "molly-web-preferences-" + req.mollySession.user.id;
     const existingPreferences = await getStoredJson(preferenceKey, {});
     const hasSecretReward = existingPreferences.secretReward === true;
-    if ((layout === "secret" || background === "special" || particles === "rgb" || visualStyle === "rgb") && !hasSecretReward) return res.status(403).json({ error: "Esta opción todavía no está desbloqueada." });
+    if ((layout === "secret" || background === "special" || particles === "rgb") && !hasSecretReward) return res.status(403).json({ error: "Esta opción todavía no está desbloqueada." });
     await setStoredJson(preferenceKey, { accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, visualStyle, programLanguage, keySounds, seasonMusic, secretReward: hasSecretReward, updatedAt: Date.now() });
     res.json({ ok: true, accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, visualStyle, programLanguage, keySounds, seasonMusic, secretReward: hasSecretReward });
   });
