@@ -345,6 +345,7 @@ export function mountWebPortal(app, client) {
     } catch { return res.status(503).json({ error: "No se pudo cargar la actividad de seguimiento." }); }
   });
   app.get("/api/profiles/:userId/connections", async (req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     const userId = String(req.params.userId), kind = String(req.query.kind || "");
     if (!snowflake(userId) || !["followers", "following"].includes(kind)) return res.status(400).json({ error: "Lista de perfiles no válida." });
     try {
