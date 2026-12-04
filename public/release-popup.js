@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-const VERSION="0.38.22";
+const VERSION="0.38.23";
 const KEY="molly_release_seen_"+VERSION;
 let latestData={version:VERSION,title:"Novedades de Molly",description:"Hay mejoras nuevas disponibles."};
 function show(data,force=false){
@@ -24,7 +24,14 @@ function show(data,force=false){
 async function init(){
  let data={version:VERSION,title:"Molly se ha actualizado",description:"• Se agregaron las cuatro insignias oficiales del equipo.\n• Se reforzaron los sonidos de los botones.\n• Se publicaron las políticas de privacidad y cookies.\n• Se actualizó la documentación del proyecto."};
  try{const r=await fetch("/api/public-release?v="+VERSION,{cache:"no-store",headers:{"Cache-Control":"no-cache"}});if(r.ok){const d=await r.json();if(d&&d.version===VERSION)data=d;}}catch{}
- latestData=data;show(data);
+ latestData=data;show(data);installNewsLauncher();
+}
+function installNewsLauncher(){
+ if(document.getElementById("molly-news-launcher"))return;
+ const style=document.createElement("style");
+ style.textContent="#molly-news-launcher{position:fixed;right:18px;bottom:86px;z-index:2147482000;display:flex;align-items:center;gap:8px;padding:11px 15px;border:1px solid #ff9ed288;border-radius:999px;background:linear-gradient(120deg,#392348f5,#171020f5);color:#fff5ff;box-shadow:0 8px 28px #0008;font:800 13px system-ui;cursor:pointer;backdrop-filter:blur(12px)}#molly-news-launcher:hover{transform:translateY(-2px);box-shadow:0 12px 32px #c66cba55}#molly-news-launcher .dot{width:8px;height:8px;border-radius:50%;background:#ff9ed2;box-shadow:0 0 12px #ff9ed2}@media(max-width:600px){#molly-news-launcher{right:12px;bottom:76px;padding:10px 12px}}";
+ document.head.append(style);
+ const button=document.createElement("button");button.id="molly-news-launcher";button.type="button";button.innerHTML='<span class="dot"></span><span>📌 Novedades</span>';button.setAttribute("aria-label","Abrir novedades de Molly");button.addEventListener("click",()=>show(latestData,true));document.body.append(button);
 }
 window.MollyReleaseNews={open(){show(latestData,true);}};
 document.addEventListener("click",event=>{const trigger=event.target instanceof Element?event.target.closest("#molly-open-news"):null;if(trigger){event.preventDefault();window.MollyReleaseNews.open();}});
