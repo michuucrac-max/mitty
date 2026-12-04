@@ -201,7 +201,7 @@ export function mountWebPortal(app, client) {
   app.get("/api/public-release", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     return res.json({
-      version: "0.35.4",
+      version: "0.35.5",
       title: "¡Molly tiene nueva imagen y música!",
       description: "Molly ahora saluda, respira, parpadea, sigue tu mirada y reacciona a la música."
     });
