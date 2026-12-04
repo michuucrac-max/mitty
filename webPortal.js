@@ -450,6 +450,7 @@ export function mountWebPortal(app, client) {
         buttonSounds: preferences.buttonSounds !== false,
         keySounds: preferences.keySounds === true,
         seasonMusic: preferences.seasonMusic === true,
+        soundVolume: Math.max(0, Math.min(1, Number(preferences.soundVolume ?? 0.55))),
         secretReward: preferences.secretReward === true
       });
     } catch (error) {
@@ -479,6 +480,7 @@ export function mountWebPortal(app, client) {
     const buttonSounds = req.body?.buttonSounds !== false;
     const keySounds = req.body?.keySounds === true;
     const seasonMusic = req.body?.seasonMusic === true;
+    const soundVolume = Math.max(0, Math.min(1, Number(req.body?.soundVolume ?? 0.55)));
     const secretReward = req.body?.secretReward === true;
     if (!["default","compact","wide","centered","classic","small","large","secret"].includes(layout)) return res.status(400).json({ error: "La organización seleccionada no es válida." });
     if (!["seasonal","special","solid"].includes(background)) return res.status(400).json({ error: "El fondo seleccionado no es válido." });
@@ -489,8 +491,8 @@ export function mountWebPortal(app, client) {
     const existingPreferences = await getStoredJson(preferenceKey, {});
     const hasSecretReward = existingPreferences.secretReward === true;
     if ((layout === "secret" || background === "special" || particles === "rgb") && !hasSecretReward) return res.status(403).json({ error: "Esta opción todavía no está desbloqueada." });
-    await setStoredJson(preferenceKey, { accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, visualStyle, programLanguage, buttonSounds, keySounds, seasonMusic, secretReward: hasSecretReward, updatedAt: Date.now() });
-    res.json({ ok: true, accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, visualStyle, programLanguage, buttonSounds, keySounds, seasonMusic, secretReward: hasSecretReward });
+    await setStoredJson(preferenceKey, { accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, visualStyle, programLanguage, buttonSounds, keySounds, seasonMusic, soundVolume, secretReward: hasSecretReward, updatedAt: Date.now() });
+    res.json({ ok: true, accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, visualStyle, programLanguage, buttonSounds, keySounds, seasonMusic, soundVolume, secretReward: hasSecretReward });
   });
 
   app.post("/api/preferences/claim-secret-reward", requireSession, async (req, res) => {
