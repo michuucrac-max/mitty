@@ -49,14 +49,11 @@ updates.drafts ||= [];
 updates.subscribers ||= [];
 
 function ensureSocial(userId) {
-  social.users[userId] ||= { bio: "", status: "Disponible", color: "E8A8D8", backgroundColor: "120D1B", avatarUrl: "", bannerUrl: "", backgroundUrl: "", followers: [], following: [] };
+  social.users[userId] ||= { bio: "", status: "Disponible", color: "E8A8D8", avatarUrl: "", bannerUrl: "", followers: [], following: [] };
   const p = social.users[userId];
   p.bio = String(p.bio || "").slice(0, 190);
   p.status = String(p.status || "Disponible").slice(0, 60);
   p.color = /^#[0-9a-f]{6}$/i.test(p.color) ? p.color.slice(1) : (/^[0-9a-f]{6}$/i.test(p.color) ? p.color : "E8A8D8");
-  p.backgroundColor = String(p.backgroundColor || "120D1B").replace(/^#/, "");
-  if (!/^[0-9a-f]{6}$/i.test(p.backgroundColor)) p.backgroundColor = "120D1B";
-  p.backgroundUrl = String(p.backgroundUrl || "").trim();
   p.followers = Array.isArray(p.followers) ? p.followers : [];
   p.following = Array.isArray(p.following) ? p.following : [];
   p.updates = Array.isArray(p.updates) ? p.updates.slice(-20) : [];
@@ -64,7 +61,7 @@ function ensureSocial(userId) {
 }
 export function getSocialProfile(userId) {
   const p = ensureSocial(userId);
-  return { bio: p.bio, status: p.status, color: p.color, backgroundColor: p.backgroundColor, backgroundUrl: p.backgroundUrl, avatarUrl: p.avatarUrl, bannerUrl: p.bannerUrl, theme: p.theme || "rose", layout: p.layout || "classic",
+  return { bio: p.bio, status: p.status, color: p.color, avatarUrl: p.avatarUrl, bannerUrl: p.bannerUrl, theme: p.theme || "rose", layout: p.layout || "classic",
     followers: p.followers.length, following: p.following.length };
 }
 export function updateSocialProfile(userId, fields = {}) {
@@ -75,13 +72,11 @@ export function updateSocialProfile(userId, fields = {}) {
   const color = String(fields.color ?? p.color).trim().replace(/^#/, "");
   const avatarUrl = String(fields.avatarUrl ?? p.avatarUrl ?? "").trim();
   const bannerUrl = String(fields.bannerUrl ?? p.bannerUrl ?? "").trim();
-  const backgroundUrl = String(fields.backgroundUrl ?? p.backgroundUrl ?? "").trim();
-  const backgroundColor = String(fields.backgroundColor ?? p.backgroundColor ?? "120D1B").trim().replace(/^#/, "");
   const theme = ["rose","lavender","midnight","mint"].includes(String(fields.theme ?? p.theme ?? "rose")) ? String(fields.theme ?? p.theme ?? "rose") : "rose";
   const layout = ["classic","centered","compact"].includes(String(fields.layout ?? p.layout ?? "classic")) ? String(fields.layout ?? p.layout ?? "classic") : "classic";
-  if (!/^[0-9a-f]{6}$/i.test(color) || !/^[0-9a-f]{6}$/i.test(backgroundColor)) throw new Error("Los colores deben ser códigos hexadecimales de seis caracteres.");
-  for (const url of [avatarUrl, bannerUrl, backgroundUrl]) { if (url) { let parsed; try { parsed = new URL(url); } catch { throw new Error("Las imágenes deben usar enlaces HTTPS válidos."); } if (parsed.protocol !== "https:") throw new Error("Las imágenes deben usar enlaces HTTPS válidos."); } }
-  Object.assign(p, { bio, status, color: color.toUpperCase(), backgroundColor: backgroundColor.toUpperCase(), backgroundUrl, avatarUrl, bannerUrl, theme, layout });
+  if (!/^[0-9a-f]{6}$/i.test(color)) throw new Error("El color debe tener seis caracteres hexadecimales.");
+  for (const url of [avatarUrl, bannerUrl]) { if (url) { let parsed; try { parsed = new URL(url); } catch { throw new Error("Las imágenes deben usar enlaces HTTPS válidos."); } if (parsed.protocol !== "https:") throw new Error("Las imágenes deben usar enlaces HTTPS válidos."); } }
+  Object.assign(p, { bio, status, color: color.toUpperCase(), avatarUrl, bannerUrl, theme, layout });
   writeJson(SOCIAL_PATH, social);
   return getSocialProfile(userId);
 }
@@ -146,7 +141,7 @@ function socialEditModal(userId) {
     ["status", "Estado (máx. 60 caracteres)", TextInputStyle.Short, p.status, false, 60],
     ["color", "Color hexadecimal (ej. E8A8D8)", TextInputStyle.Short, p.color, false, 6],
     ["avatar", "URL HTTPS de imagen de perfil", TextInputStyle.Short, p.avatarUrl || "", false, 500],
-    ["banner", "URL HTTPS de banner (GIF/MP4/WebM/MOV)", TextInputStyle.Short, p.bannerUrl || "", false, 500]
+    ["banner", "URL HTTPS de banner", TextInputStyle.Short, p.bannerUrl || "", false, 500]
   ];
   for (const [id, label, style, value, required, max] of fields) {
     const input = new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(required).setMaxLength(max);
