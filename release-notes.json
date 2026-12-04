@@ -91,5 +91,9 @@
   "0.38.9": {
     "title": "Música clásica pública y ajustes visuales",
     "description": "• Se amplió la biblioteca con diez grabaciones clásicas de compositores como Beethoven, Bach y Mozart, consultadas desde Wikimedia Commons.\n• Las listas se mezclan y avanzan automáticamente sin repetir una pista hasta terminar la ronda.\n• Se ajustó el recorte de la ilustración principal y se corrigió la capa visual del banner.\n• Se añadió un módulo independiente para mostrar las novedades de esta versión aunque falle la API."
+  },
+  "0.38.10": {
+    "title": "Ilustración actualizada y servicios automáticos corregidos",
+    "description": "• La ilustración junto a «Más que una bot, una compañera» usa la imagen solicitada y un recorte más compacto.\n• Se corrigió el arranque de servicios periódicos: Chat Revival, recordatorios, economía y contadores ya no se detienen inmediatamente al iniciar.\n• Se eliminó una ruta duplicada de novedades que servía información antigua.\n• La validación automática ahora revisa también los JavaScript públicos y los scripts insertados en las páginas HTML."
   }
 }
