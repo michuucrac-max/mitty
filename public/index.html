@@ -34,7 +34,7 @@
     .nav-cta,.btn.primary{background:linear-gradient(110deg,#d96db4,#9473ec);color:white;box-shadow:0 9px 28px #b66be33a}
     .btn.secondary{border:1px solid #ffffff28;background:#ffffff0b;color:var(--ink)}
     .nav-cta:hover,.btn:hover{transform:translateY(-3px);filter:brightness(1.08);box-shadow:0 14px 34px #b66be34a}
-    .status-metrics{gap:10px}.status-metrics strong{font-size:.85rem}}
+    .status-metrics{gap:10px}.status-metrics strong{font-size:.85rem}
     .hero{position:relative;padding:62px 0 88px;isolation:isolate}
     .banner{position:absolute;inset:0 0 0;z-index:-1;overflow:hidden;opacity:.28}
     .banner img{width:100%;height:100%;object-fit:cover;object-position:center 42%;filter:saturate(.85)}
@@ -53,7 +53,7 @@
     .float-tag{position:absolute;padding:12px 15px;border-radius:16px;background:#281b38e8;border:1px solid #ffffff24;box-shadow:var(--shadow);font-size:.86rem;font-weight:800;animation:float 4s ease-in-out infinite}
     
 
-    }html[data-layout="compact"] section{padding-top:54px;padding-bottom:54px}html[data-layout="wide"] .wrap{width:min(1320px,calc(100% - 40px))}html[data-layout="centered"] .features{grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px;margin:auto}html[data-layout="classic"] .feature{border-radius:14px;background:#21152f}
+    html[data-layout="compact"] section{padding-top:54px;padding-bottom:54px}html[data-layout="wide"] .wrap{width:min(1320px,calc(100% - 40px))}html[data-layout="centered"] .features{grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px;margin:auto}html[data-layout="classic"] .feature{border-radius:14px;background:#21152f}
     html[data-rgb="true"] #molly-season-particles .molly-season-particle{filter:drop-shadow(0 0 5px #ff4bd8);animation-name:molly-season-fall,molly-rgb-hue;animation-duration:var(--duration),5s;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite,infinite}@keyframes molly-rgb-hue{0%,100%{color:#ff4bd8;text-shadow:0 0 9px #ff4bd8}33%{color:#48e8ff;text-shadow:0 0 9px #48e8ff}66%{color:#8bff69;text-shadow:0 0 9px #8bff69}}
 
     .tag-one{top:35px;left:0}.tag-two{bottom:35px;right:0;animation-delay:-2s}
@@ -146,7 +146,7 @@
       </div>
       <div class="showcase reveal">
         <div class="orb"></div>
-        <img class="bot-art" src="https://cdn.discordapp.com/attachments/1578097808995782769/1578103654827696301/molly-image-1796319630563.webp?ex=6b12fb0f&is=6b11a98f&hm=350ab220ad444e0cb7712065a47932a4eeffc5286842e63bb843d715382b88be&" alt="Molly, mascota 3D chibi animada">
+        <img class="bot-art" src="/assets/molly-transparent.webp?v=0.35.5" alt="Molly, mascota 3D chibi animada">
         <div class="float-tag tag-one">🌸 Siempre creciendo</div><div class="float-tag tag-two">✨ Hecha con cariño</div>
       </div>
     </div>
@@ -299,7 +299,7 @@
   }
 
   document.getElementById("refresh").addEventListener("click",refreshStatus);
-  document.getElementById("random-command")?.addEventListener("click",async()=>{try{const r=await fetch("/api/public-status",{cache:"no-store"});const data=await r.json();renderFeaturedCommand(data.featuredCommand);}catch{}});try{localStorage.setItem("molly_rename_notice_dismissed","1");}catch{}});
+  document.getElementById("random-command")?.addEventListener("click",async()=>{try{const r=await fetch("/api/public-status",{cache:"no-store"});const data=await r.json();renderFeaturedCommand(data.featuredCommand);}catch{}});
   refreshStatus();loadDevelopers();observeReveals();
   
 
