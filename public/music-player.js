@@ -18,5 +18,5 @@ $("toggle").addEventListener("click",()=>playing?pause():play());$("next").addEv
 $("volume").addEventListener("input",e=>{audio.volume=Number(e.target.value)/100;$("volumeValue").textContent=e.target.value+"%";});
 audio.addEventListener("timeupdate",update);audio.addEventListener("loadedmetadata",update);audio.addEventListener("ended",next);
 audio.addEventListener("error",()=>{const failedTrack=playlist[order[index]];if(failedTrack)failed.add(failedTrack.url);setStatus("Esta pista no respondió; pasando a la siguiente.");build();if(playlist.length)load(0,true);else setStatus("No se pudieron cargar las pistas. Comprueba tu conexión.");});
-window.addEventListener("beforeunload",pause);build();load(0,false);
+window.addEventListener("beforeunload",pause);build();const autoplayRequested=new URLSearchParams(location.search).get("autoplay")==="1";load(0,autoplayRequested);
 })();
