@@ -220,7 +220,7 @@
   <section id="molly-secret-customization" class="closing" hidden><div class="wrap"><div class="closing-card"><div class="kicker">Un detalle especial</div><h2>Tu estilo, a tu manera <span class="gradient-text">♡</span></h2><p>Desbloqueaste nuevas opciones para personalizar tu página.</p><a class="btn primary" href="/preferences">Abrir personalización especial ↗</a></div></div></section>
 
 <section class="molly-ad-slot" data-molly-ad="home" aria-label="Espacio publicitario" hidden><div class="molly-ad-label">Publicidad</div><p>Espacio reservado para anuncios aprobados.</p></section></main>
-<footer><div class="wrap foot"><span>♡ <strong>Molly</strong> · Un mundo mejor para tu comunidad.</span><span><a href="/help">Ayuda</a> · <a href="/donate">Donaciones</a></span><span>© <span id="year"></span> Molly. Hecha con dedicación.</span></div></footer>
+<footer><div class="wrap foot"><span>♡ <strong>Molly</strong> · Un mundo mejor para tu comunidad.</span><span><a href="/help">Ayuda</a> · <a href="/donate">Donaciones</a> · <a href="/terms">Términos</a> · <a href="/privacy">Privacidad y cookies</a></span><span>© <span id="year"></span> Molly. Hecha con dedicación.</span></div></footer>
 <script>
   document.getElementById("year").textContent = new Date().getFullYear();
 
@@ -306,7 +306,7 @@
 
   setInterval(refreshStatus,30000);
 </script>
-<div id="molly-cookie-backdrop" role="dialog" aria-modal="true" aria-labelledby="molly-cookie-title" hidden><section id="molly-cookie-card"><h2 id="molly-cookie-title">♡ Tu privacidad importa</h2><p>Molly utiliza cookies necesarias para mantener tu sesión e iniciar sesión con Discord. No usamos cookies publicitarias ni de seguimiento en esta web.</p><div id="molly-cookie-actions"><button type="button" id="molly-cookie-essential">Solo necesarias</button><button type="button" class="primary" id="molly-cookie-accept">Aceptar</button></div></section></div>
+<div id="molly-cookie-backdrop" role="dialog" aria-modal="true" aria-labelledby="molly-cookie-title" hidden><section id="molly-cookie-card"><h2 id="molly-cookie-title">♡ Tu privacidad importa</h2><p>Molly utiliza cookies técnicas para iniciar sesión con Discord y proteger tu sesión. También guarda preferencias de interfaz en el almacenamiento local del navegador. Si se activan anuncios de terceros, sus proveedores pueden utilizar tecnologías propias; consultá sus políticas.</p><p style="margin-top:10px"><a href="/terms">Términos de servicio</a> · <a href="/privacy#cookies">Política de cookies</a> · <a href="/privacy">Política de privacidad</a></p><div id="molly-cookie-actions"><button type="button" class="primary" id="molly-cookie-accept">Entendido</button></div></section></div>
 <script>(function(){const key="molly_cookie_notice_v1";const box=document.getElementById("molly-cookie-backdrop");if(!box)return;let seen=false;try{seen=localStorage.getItem(key)==="accepted";}catch(_){}if(!seen){box.hidden=false;box.style.removeProperty("display");}function closeNotice(event){if(event){event.preventDefault();event.stopPropagation();}try{localStorage.setItem(key,"accepted");}catch(_){}box.hidden=true;box.style.setProperty("display","none","important");box.setAttribute("aria-hidden","true");box.removeAttribute("aria-modal");}document.getElementById("molly-cookie-accept")?.addEventListener("click",closeNotice,true);document.getElementById("molly-cookie-essential")?.addEventListener("click",closeNotice,true);})();</script><script id="molly-global-nav-script">
 (function(){
  const nav=document.querySelector("header nav");if(!nav||nav.dataset.mollyGlobal==="1")return;
@@ -326,8 +326,8 @@
  }).catch(()=>{});
 })();
 </script>
-<script defer src="/site-effects.js?v=0.38.21"></script>
- <script defer src="/release-popup.js?v=0.38.21"></script>
+<script defer src="/site-effects.js?v=0.38.22"></script>
+ <script defer src="/release-popup.js?v=0.38.22"></script>
 <script src="/seasonal.js?v=0.38.3" defer></script>
 <script defer src="/ads-config.js"></script>
 <script defer src="/ads.js"></script>
