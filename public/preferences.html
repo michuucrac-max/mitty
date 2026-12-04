@@ -32,7 +32,8 @@ const $=id=>document.getElementById(id);let csrf="";
 function apply(p){
   $("button-sounds").checked=p.buttonSounds!==false;
   $("key-sounds").checked=p.keySounds===true;
-  $("season-music").checked=p.seasonMusic===true;\n  $("sound-volume").value=Math.round((p.soundVolume??.55)*100);$("sound-volume-value").textContent=$("sound-volume").value+"%";
+  $("season-music").checked=p.seasonMusic===true;
+  $("sound-volume").value=Math.round((p.soundVolume??.55)*100);$("sound-volume-value").textContent=$("sound-volume").value+"%";
   $("visual-style").value=p.visualStyle||"default";
   $("program-language").value=p.programLanguage||"javascript";
   $("language-wrap").hidden=$("visual-style").value!=="programmer";
