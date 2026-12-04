@@ -2,14 +2,14 @@ import crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 import { getProfile } from "./logic.js";
 import { getGlobalEconomyProfile, getGlobalEconomyLeaderboard } from "./economyFeatures.js";
-import { getSocialProfile, getSocialUpdates, getSocialFeed, getSocialSuggestions, getSocialConnections, updateSocialProfile, isFollowing, toggleFollow, publishSocialUpdate, flushSocialStorage } from "./socialFeatures.js";
+import { getSocialProfile, getSocialUpdates, getSocialFeed, getSocialSuggestions, updateSocialProfile, isFollowing, toggleFollow, publishSocialUpdate, flushSocialStorage } from "./socialFeatures.js";
 import { getEngagementProfile } from "./engagementFeatures.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders } from "./communityFeatures.js";
 import { getSavedEmbeds, saveEmbedTemplate } from "./embedStorage.js";
 import { getTicketDashboardSettings, updateTicketDashboardSettings, publishTicketDashboardPanel } from "./ticketFeatures.js";
-import { getWebApplicationForm, getWebApplicationSettings, updateWebApplicationForm, publishWebApplicationPanel, flushEngagementStorage, submitWebApplication } from "./engagementFeatures.js";
+import { getWebApplicationForm, submitWebApplication } from "./engagementFeatures.js";
 
 const SESSION_KEY = "molly-web-sessions.json";
 const DIRECTORY_KEY = "molly-server-directory.json";
@@ -26,13 +26,6 @@ let directoryWrite = Promise.resolve();
 let portalClient = null;
 const publicFormRate = new Map();
 const socialUpdateRate = new Map();
-
-function isVerifiedDeveloperProfile(userId) {
-  try {
-    const config = JSON.parse(readFileSync(new URL("./developers.json", import.meta.url), "utf8"));
-    return (config.developers || []).find(item => String(item.id) === String(userId) && item.verified === true) || null;
-  } catch { return false; }
-}
 
 const snowflake = value => typeof value === "string" && /^\d{17,20}$/.test(value);
 const safeText = (value, max) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
@@ -206,7 +199,15 @@ function validHttps(value) {
 
 export function mountWebPortal(app, client) {
   portalClient = client;
-  // /api/public-release se sirve desde index.js y lee package.json + release-notes.json.
+  // Datos de la ventana pública de novedades. Cambiar la versión cuando se publique otra actualización.
+  app.get("/api/public-release", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    return res.json({
+      version: "0.38.3",
+      title: "¡Social y perfiles mejorados!",
+      description: "Social reúne publicaciones, comunidad y perfiles en una sola sección. Los perfiles ahora permiten elegir tema y distribución, y Molly ajusta sus animaciones a los siete fotogramas de cada sprite."
+    });
+  });
   app.get("/my-profile", async (req, res) => {
     try {
       const session = await getSession(req);
@@ -238,14 +239,6 @@ export function mountWebPortal(app, client) {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     res.sendFile("social.html", { root: "public" });
   });
-  app.get("/social/admin/updates", async (req, res) => {
-    try {
-      const session = await getSession(req);
-      if (!session?.user?.id || !await isCommunityModerator(session.user.id)) return res.status(403).send("No tenés permiso para acceder a esta pantalla.");
-      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
-      return res.sendFile("social-admin.html", { root: "public" });
-    } catch { return res.status(503).send("No se pudo verificar tu acceso."); }
-  });
   app.get("/api/social/feed", requireSession, async (req, res) => {
     try {
       const userId = String(req.mollySession.user.id);
@@ -253,7 +246,7 @@ export function mountWebPortal(app, client) {
       const suggestions = getSocialSuggestions(userId, 12);
       const ids = [...new Set([...entries.map(item => item.userId), ...suggestions.map(item => item.userId)])];
       const users = new Map();
-      await Promise.all(ids.map(async id => { try { const user = await client.users.fetch(id); users.set(id, { id, name: user.globalName || user.username, username: user.username, avatarUrl: getSocialProfile(id).avatarUrl || user.displayAvatarURL({ size: 128, extension: "png" }) }); } catch {} }));
+      await Promise.all(ids.map(async id => { try { const user = await client.users.fetch(id); users.set(id, { id, name: user.globalName || user.username, username: user.username, avatarUrl: user.displayAvatarURL({ size: 128, extension: "png" }) }); } catch {} }));
       const feed = entries.filter(item => users.has(item.userId)).map(item => ({ ...item, author: users.get(item.userId) }));
       const discover = suggestions.filter(item => users.has(item.userId)).map(item => ({ ...item, ...users.get(item.userId) }));
       res.setHeader("Cache-Control", "no-store, private");
@@ -265,7 +258,7 @@ export function mountWebPortal(app, client) {
     const userId = String(req.params.userId);
     if (!snowflake(userId) || userId !== String(req.mollySession.user.id)) return res.status(403).json({ error: "Solo podés editar tu propio perfil." });
     try {
-      const profile = updateSocialProfile(userId, { bio: safeMultilineText(req.body?.bio, 190), status: safeText(req.body?.status, 60), color: safeText(req.body?.color, 7), avatarUrl: safeText(req.body?.avatarUrl, 500), bannerUrl: safeText(req.body?.bannerUrl, 500), backgroundColor: safeText(req.body?.backgroundColor, 7), backgroundUrl: safeText(req.body?.backgroundUrl, 500), theme: safeText(req.body?.theme, 20), layout: safeText(req.body?.layout, 20) });
+      const profile = updateSocialProfile(userId, { bio: safeMultilineText(req.body?.bio, 190), status: safeText(req.body?.status, 60), color: safeText(req.body?.color, 7), avatarUrl: safeText(req.body?.avatarUrl, 500), bannerUrl: safeText(req.body?.bannerUrl, 500), theme: safeText(req.body?.theme, 20), layout: safeText(req.body?.layout, 20) });
       await flushSocialStorage();
       return res.json({ ok: true, profile });
     } catch (error) { return res.status(400).json({ error: error.message || "No se pudo guardar el perfil." }); }
@@ -284,6 +277,7 @@ export function mountWebPortal(app, client) {
       try { viewerId = (await getSession(req))?.user?.id || ""; } catch {}
       const profile = getSocialProfile(userId);
       const legacy = getProfile(userId);
+      const guildStats = Object.values(legacy.guildStats || {});
       const profileStats = {
         stars: Number(legacy.stars) || 0,
         interactions: {
@@ -295,6 +289,11 @@ export function mountWebPortal(app, client) {
           messages: Number(legacy.stats?.messages) || 0,
           commands: Number(legacy.stats?.commands) || 0,
           summaries: Number(legacy.stats?.summaries) || 0
+        },
+        ranks: {
+          serversTracked: guildStats.length,
+          highestLevel: guildStats.reduce((max, item) => Math.max(max, Number(item?.level) || 0), 0),
+          totalXp: guildStats.reduce((sum, item) => sum + (Number(item?.xp) || 0), 0)
         }
       };
       const engagementRows = [...client.guilds.cache.keys()].map(guildId => getEngagementProfile(guildId, userId));
@@ -310,11 +309,8 @@ export function mountWebPortal(app, client) {
         achievements: [...achievements.values()],
         pets: [...pets]
       };
-      const community = await loadCommunity();
-      const publicBadges = [...(isVerifiedDeveloperProfile(user.id)?.badges || [])];
-      if (community.moderatorIds.includes(String(user.id))) publicBadges.push("moderator");
       return res.json({
-        user: { id: user.id, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 256, extension: "png" }), badges: [...new Set(publicBadges)] },
+        user: { id: user.id, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 256, extension: "png" }) },
         profile, profileStats, engagement, economy: getGlobalEconomyProfile(userId),
         updates: getSocialUpdates(userId), authenticated: Boolean(viewerId), isOwner: viewerId === userId,
         following: Boolean(viewerId && viewerId !== userId && isFollowing(viewerId, userId))
@@ -329,18 +325,6 @@ export function mountWebPortal(app, client) {
     const following = toggleFollow(followerId, userId);
     await flushSocialStorage();
     return res.json({ ok: true, following, profile: getSocialProfile(userId) });
-  });
-  app.get("/api/profiles/:userId/connections", async (req, res) => {
-    const userId = String(req.params.userId), kind = String(req.query.kind || "");
-    if (!snowflake(userId) || !["followers", "following"].includes(kind)) return res.status(400).json({ error: "Lista de perfiles no válida." });
-    try {
-      const ids = getSocialConnections(userId, kind).slice().reverse().slice(0, 100);
-      const users = await Promise.all(ids.map(async id => {
-        try { const user = await client.users.fetch(id); return { id, username: user.username, globalName: user.globalName || user.username, avatarUrl: getSocialProfile(id).avatarUrl || user.displayAvatarURL({ size: 96, extension: "png" }) }; }
-        catch { return null; }
-      }));
-      return res.json({ kind, users: users.filter(Boolean), total: getSocialConnections(userId, kind).length });
-    } catch { return res.status(503).json({ error: "No se pudo cargar la lista de perfiles." }); }
   });
   app.post("/api/profiles/:userId/updates", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
@@ -369,43 +353,6 @@ export function mountWebPortal(app, client) {
       sent += results.filter(Boolean).length; failed += results.length - results.filter(Boolean).length;
     }
     return res.status(201).json({ ok: true, update: { id: update.id, text: update.text, createdAt: update.createdAt }, notifications: { sent, failed } });
-  });
-  app.get("/api/dashboard/:guildId/forms", requireSession, async (req, res) => {
-    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor." });
-    return res.json({ form: getWebApplicationSettings(guild.id) });
-  });
-  app.put("/api/dashboard/:guildId/forms", requireSession, async (req, res) => {
-    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor." });
-    if (!requireCsrf(req, res, req.mollySession)) return;
-    const channelId = safeText(req.body?.channelId, 20);
-    if (channelId) {
-      if (!snowflake(channelId)) return res.status(400).json({ error: "El ID del canal no es válido." });
-      const channel = await guild.channels.fetch(channelId).catch(() => null);
-      if (!channel?.isTextBased() || channel.guildId !== guild.id) return res.status(400).json({ error: "Elegí un canal de texto de este servidor." });
-    }
-    try {
-      const form = updateWebApplicationForm(guild.id, {
-        title: req.body?.title,
-        description: req.body?.description,
-        questions: req.body?.questions,
-        channelId,
-        mode: req.body?.mode,
-        enabled: Array.isArray(req.body?.questions) ? req.body.questions.length > 0 : undefined
-      });
-      await flushEngagementStorage();
-      return res.json({ ok: true, form });
-    } catch (error) { return res.status(400).json({ error: error.message || "No se pudo guardar el formulario." }); }
-  });
-  app.post("/api/dashboard/:guildId/forms/publish", requireSession, async (req, res) => {
-    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
-    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor." });
-    if (!requireCsrf(req, res, req.mollySession)) return;
-    try {
-      const published = await publishWebApplicationPanel(client, guild.id);
-      return res.json({ ok: true, ...published });
-    } catch (error) { return res.status(400).json({ error: error.message || "No se pudo publicar el formulario." }); }
   });
   app.get("/apply/:guildId", (req, res) => {
     if (!snowflake(String(req.params.guildId))) return res.status(404).send("Cuestionario no encontrado.");
@@ -447,7 +394,6 @@ export function mountWebPortal(app, client) {
   app.get("/help", (_req, res) => res.redirect("/info#administracion"));
   app.get("/info", (_req, res) => res.sendFile("help.html", { root: "public" }));
   app.get("/terms", (_req, res) => res.sendFile("terms.html", { root: "public" }));
-  app.get("/privacy", (_req, res) => res.sendFile("privacy.html", { root: "public" }));
   app.get("/donate", (_req, res) => res.sendFile("donate.html", { root: "public" }));
   app.get("/servers", (_req, res) => res.sendFile("servers.html", { root: "public" }));
   app.get("/fanarts", (_req, res) => res.sendFile("fanarts.html", { root: "public" }));
@@ -1047,11 +993,8 @@ export function mountWebPortal(app, client) {
   const communityRate = new Map();
   async function loadCommunity() {
     if (communityCache) return communityCache;
-    const stored = await getStoredJson(COMMUNITY_KEY, { posts: {}, reports: [], moderationLog: [], moderatorIds: [] });
-    communityCache = stored && typeof stored === "object" && stored.posts && typeof stored.posts === "object" ? stored : { posts: {}, reports: [], moderationLog: [], moderatorIds: [] };
-    communityCache.reports = Array.isArray(communityCache.reports) ? communityCache.reports : [];
-    communityCache.moderationLog = Array.isArray(communityCache.moderationLog) ? communityCache.moderationLog : [];
-    communityCache.moderatorIds = [...new Set((Array.isArray(communityCache.moderatorIds) ? communityCache.moderatorIds : []).map(String).filter(snowflake))];
+    const stored = await getStoredJson(COMMUNITY_KEY, { posts: {} });
+    communityCache = stored && typeof stored === "object" && stored.posts && typeof stored.posts === "object" ? stored : { posts: {} };
     return communityCache;
   }
   async function saveCommunity() {
@@ -1059,50 +1002,6 @@ export function mountWebPortal(app, client) {
     const snapshot = structuredClone(communityCache || { posts: {} });
     communityWrite = communityWrite.catch(() => {}).then(() => setStoredJson(COMMUNITY_KEY, snapshot));
     await communityWrite;
-  }
-  async function isCommunityModerator(userId) {
-    if (!userId) return false;
-    const id = String(userId);
-    if (isMollyDeveloper(id) || id === String(process.env.OWNER_ID || "")) return true;
-    const data = await loadCommunity();
-    return data.moderatorIds.includes(id);
-  }
-  function purgeExpiredCommunity(data) {
-    const now = Date.now();
-    let changed = false;
-    for (const [id, post] of Object.entries(data.posts || {})) {
-      if (post.deletedAt || now >= (Number(post.expiresAt) || Number(post.createdAt) + 86400000)) { delete data.posts[id]; changed = true; continue; }
-      const before = (post.comments || []).length;
-      post.comments = (post.comments || []).filter(comment => !comment.deletedAt && now < (Number(comment.expiresAt) || Number(comment.createdAt) + 86400000));
-      if (post.comments.length !== before) changed = true;
-    }
-    return changed;
-  }
-  const communityExpiryTimer = setInterval(async () => {
-    try { const data = await loadCommunity(); if (purgeExpiredCommunity(data)) await saveCommunity(); }
-    catch (error) { console.error("[MOLLY][COMMUNITY][EXPIRY]", error.message); }
-  }, 10 * 60 * 1000);
-  communityExpiryTimer.unref?.();
-  function socialAttachments(raw) {
-    if (!Array.isArray(raw)) return [];
-    if (raw.length > 5) throw new Error("Podés adjuntar hasta 5 archivos por publicación.");
-    let total = 0;
-    return raw.map(item => {
-      const name = safeText(item?.name || "archivo", 100);
-      const type = String(item?.type || "").toLowerCase();
-      const data = String(item?.data || "");
-      if (!/^(image\/(png|jpeg|webp|gif)|audio\/(mpeg|mp4|ogg|wav|webm)|video\/(mp4|webm)|application\/pdf|text\/plain)$/.test(type)) throw new Error("Tipo de archivo no compatible.");
-      const match = data.match(/^data:([a-z0-9.+/-]+);base64,([a-z0-9+/=]+)$/i);
-      if (!match || match[1].toLowerCase() !== type) throw new Error("Uno de los archivos adjuntos no es válido.");
-      total += match[2].length;
-      if (total > 7 * 1024 * 1024) throw new Error("El total de archivos no puede superar 5 MB.");
-      return { name, type, data, size: Math.floor(match[2].length * 0.75) };
-    });
-  }
-  function recordCommunityModeration(data, moderatorId, action, targetId, details = {}) {
-    data.moderationLog ||= [];
-    data.moderationLog.push({ id: crypto.randomUUID(), moderatorId: String(moderatorId), action, targetId: String(targetId), details, createdAt: Date.now() });
-    if (data.moderationLog.length > 500) data.moderationLog.splice(0, data.moderationLog.length - 500);
   }
   function communityLimit(userId, action, max, windowMs) {
     const key = String(userId) + ":" + action;
@@ -1118,25 +1017,22 @@ export function mountWebPortal(app, client) {
     const reactions = post.reactions && typeof post.reactions === "object" ? post.reactions : {};
     return {
       id: post.id, text: post.text, category: post.category, pinned: post.pinned === true,
-      attachments: Array.isArray(post.attachments) ? post.attachments : [], expiresAt: Number(post.expiresAt) || (Number(post.createdAt) + 86400000),
-      author: post.author ? { ...post.author, id: post.authorId, avatarUrl: getSocialProfile(post.authorId).avatarUrl || post.author.avatarUrl } : null, authorId: post.authorId, createdAt: post.createdAt,
+      author: post.author, authorId: post.authorId, createdAt: post.createdAt,
       reactionCount: Object.keys(reactions).length, reacted: Boolean(viewerId && reactions[viewerId]),
-      comments: comments.filter(comment => !comment.deletedAt && Date.now() < (Number(comment.expiresAt) || (Number(comment.createdAt) + 86400000))).slice(-30).map(comment => ({ id: comment.id, text: comment.text, attachments: Array.isArray(comment.attachments) ? comment.attachments : [], author: comment.author ? { ...comment.author, id: comment.authorId, avatarUrl: getSocialProfile(comment.authorId).avatarUrl || comment.author.avatarUrl } : null, authorId: comment.authorId, createdAt: comment.createdAt }))
+      comments: comments.slice(-30).map(comment => ({ id: comment.id, text: comment.text, author: comment.author, authorId: comment.authorId, createdAt: comment.createdAt }))
     };
   }
   app.get("/community", (_req, res) => res.redirect(301, "/social"));
   app.get("/api/community/posts", async (req, res) => {
     try {
       const data = await loadCommunity();
-      if (purgeExpiredCommunity(data)) await saveCommunity();
       let viewerId = "";
       try { viewerId = (await getSession(req))?.user?.id || ""; } catch {}
-      const posts = Object.values(data.posts).filter(post => !post.deletedAt && Date.now() < (Number(post.expiresAt) || (Number(post.createdAt) + 86400000)))
+      const posts = Object.values(data.posts).filter(post => !post.deletedAt)
         .sort((a,b) => Number(b.pinned)-Number(a.pinned) || Number(b.createdAt)-Number(a.createdAt))
         .slice(0, 80).map(post => publicCommunityPost(post, viewerId));
       res.setHeader("Cache-Control", "no-store");
-      const restriction = viewerId ? (data.socialRestrictions || []).find(item => item.userId === String(viewerId) && (item.type === "ban" || Number(item.until) > Date.now())) : null;
-      return res.json({ posts, authenticated: Boolean(viewerId), viewerId, canModerate: await isCommunityModerator(viewerId), canManageModerators: isMollyDeveloper(viewerId), restriction: restriction ? { type: restriction.type, reason: restriction.reason, until: restriction.until || null } : null });
+      return res.json({ posts, authenticated: Boolean(viewerId), canModerate: Boolean(viewerId && isMollyDeveloper(viewerId)) });
     } catch (error) {
       console.error("[MOLLY][COMMUNITY][READ]", error.message);
       return res.status(503).json({ error: "No se pudo cargar Comunidad. Intentá nuevamente." });
@@ -1147,14 +1043,9 @@ export function mountWebPortal(app, client) {
     if (!isDatabaseReady()) return res.status(503).json({ error: "La base de datos no está disponible." });
     const text = safeText(req.body?.text, 1200);
     const category = String(req.body?.category || "general");
-    let attachments = [];
-    try { attachments = socialAttachments(req.body?.attachments); } catch (error) { return res.status(400).json({ error: error.message }); }
-    if (text.length < 2 && !attachments.length) return res.status(400).json({ error: "Escribí un mensaje o adjuntá un archivo." });
+    if (text.length < 2) return res.status(400).json({ error: "Escribí un mensaje un poco más largo." });
     if (!["general","updates","help","ideas"].includes(category)) return res.status(400).json({ error: "Elegí una categoría válida." });
     const userId = req.mollySession.user.id;
-    const communityState = await loadCommunity();
-    const restriction = (communityState.socialRestrictions || []).find(item => item.userId === String(userId) && (item.type === "ban" || Number(item.until) > Date.now()));
-    if (restriction) return res.status(403).json({ error: restriction.type === "ban" ? "No tenés permitido usar Social por ahora." : "Tu acceso a Social está suspendido hasta " + new Date(restriction.until).toLocaleString("es-CO") + "." });
     if (!communityLimit(userId, "post", 8, 60 * 60 * 1000)) return res.status(429).json({ error: "Llegaste al límite temporal de publicaciones. Probá más tarde." });
     try {
       const data = await loadCommunity();
@@ -1162,7 +1053,7 @@ export function mountWebPortal(app, client) {
       data.posts[id] = {
         id, text, category, authorId: userId,
         author: { ...publicUser(req.mollySession.user), avatarUrl: avatarUrl(req.mollySession.user) },
-        createdAt: Date.now(), expiresAt: Date.now() + 86400000, attachments, pinned: false, comments: [], reactions: {}
+        createdAt: Date.now(), pinned: false, comments: [], reactions: {}
       };
       await saveCommunity();
       return res.status(201).json({ ok: true, post: publicCommunityPost(data.posts[id], userId) });
@@ -1176,17 +1067,14 @@ export function mountWebPortal(app, client) {
     const text = safeText(req.body?.text, 500);
     if (text.length < 1) return res.status(400).json({ error: "Escribí un comentario." });
     const userId = req.mollySession.user.id;
-    const communityState = await loadCommunity();
-    const restriction = (communityState.socialRestrictions || []).find(item => item.userId === String(userId) && (item.type === "ban" || Number(item.until) > Date.now()));
-    if (restriction) return res.status(403).json({ error: restriction.type === "ban" ? "No tenés permitido usar Social por ahora." : "Tu acceso a Social está suspendido hasta " + new Date(restriction.until).toLocaleString("es-CO") + "." });
     if (!communityLimit(userId, "comment", 30, 60 * 60 * 1000)) return res.status(429).json({ error: "Estás comentando muy rápido. Probá más tarde." });
     try {
       const data = await loadCommunity();
       const post = data.posts[String(req.params.id)];
-      if (!post || post.deletedAt || Date.now() >= (Number(post.expiresAt) || Number(post.createdAt) + 86400000)) return res.status(404).json({ error: "La publicación ya no está disponible." });
+      if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación ya no está disponible." });
       post.comments ||= [];
       if (post.comments.length >= 300) return res.status(400).json({ error: "Esta publicación alcanzó el límite de comentarios." });
-      const comment = { id: crypto.randomUUID(), text, expiresAt: Date.now() + 86400000, authorId: userId, author: { ...publicUser(req.mollySession.user), avatarUrl: avatarUrl(req.mollySession.user) }, createdAt: Date.now() };
+      const comment = { id: crypto.randomUUID(), text, authorId: userId, author: { ...publicUser(req.mollySession.user), avatarUrl: avatarUrl(req.mollySession.user) }, createdAt: Date.now() };
       post.comments.push(comment);
       await saveCommunity();
       return res.status(201).json({ ok: true, comment: { ...comment } });
@@ -1195,194 +1083,14 @@ export function mountWebPortal(app, client) {
       return res.status(503).json({ error: "No se pudo guardar el comentario." });
     }
   });
-  app.post("/api/community/posts/:id/report", requireSession, async (req, res) => {
-    if (!requireCsrf(req, res, req.mollySession)) return;
-    const userId = String(req.mollySession.user.id);
-    const reason = safeText(req.body?.reason, 240);
-    if (reason.length < 3) return res.status(400).json({ error: "Contanos brevemente qué debería revisar el equipo." });
-    if (!communityLimit(userId, "report", 5, 60 * 60 * 1000)) return res.status(429).json({ error: "Alcanzaste el límite temporal de reportes." });
-    try {
-      const data = await loadCommunity();
-      const restriction = (data.socialRestrictions || []).find(item => item.userId === userId && (item.type === "ban" || Number(item.until) > Date.now()));
-      if (restriction) return res.status(403).json({ error: "No tenés permitido participar en Social por ahora." });
-      const post = data.posts[String(req.params.id)];
-      if (!post || post.deletedAt || Date.now() >= (Number(post.expiresAt) || Number(post.createdAt) + 86400000)) return res.status(404).json({ error: "La publicación ya no está disponible." });
-      if (String(post.authorId) === userId) return res.status(400).json({ error: "No podés reportar tu propia publicación." });
-      data.reports ||= [];
-      if (data.reports.some(item => item.postId === post.id && item.reporterId === userId && !item.resolvedAt)) return res.status(409).json({ error: "Ya enviaste un reporte sobre esta publicación." });
-      const report = { id: crypto.randomUUID(), postId: post.id, reporterId: userId, reason, status: "open", createdAt: Date.now() };
-      data.reports.push(report);
-      await saveCommunity();
-      return res.status(201).json({ ok: true, message: "Reporte enviado al equipo de moderación." });
-    } catch (error) {
-      console.error("[MOLLY][COMMUNITY][REPORT]", error.message);
-      return res.status(503).json({ error: "No se pudo enviar el reporte." });
-    }
-  });
-  app.get("/api/community/moderation/reports", requireSession, async (req, res) => {
-    if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "No tenés permisos de moderación." });
-    try {
-      const data = await loadCommunity();
-      const reports = (data.reports || []).filter(item => !item.resolvedAt).sort((a,b) => Number(b.createdAt)-Number(a.createdAt)).slice(0,100).map(item => {
-        const post = data.posts[item.postId];
-        return { ...item, postText: post?.text || "Publicación eliminada", postAuthorId: post?.authorId || "", postDeleted: Boolean(post?.deletedAt) };
-      });
-      return res.json({ reports, moderationLog: (data.moderationLog || []).slice(-50).reverse() });
-    } catch (error) {
-      console.error("[MOLLY][COMMUNITY][MODERATION][READ]", error.message);
-      return res.status(503).json({ error: "No se pudieron cargar los reportes." });
-    }
-  });
-  app.get("/api/community/moderation/moderators", requireSession, async (req, res) => {
-    if (!isMollyDeveloper(req.mollySession.user.id)) return res.status(403).json({ error: "Solo los desarrolladores de Molly pueden administrar los moderadores." });
-    try {
-      const data = await loadCommunity();
-      const moderators = await Promise.all(data.moderatorIds.map(async id => {
-        try {
-          const user = await client.users.fetch(id);
-          return { id, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 64, extension: "png" }) };
-        } catch { return { id, username: "Usuario de Discord", globalName: "Usuario de Discord", avatarUrl: null }; }
-      }));
-      return res.json({ moderators });
-    } catch (error) {
-      console.error("[MOLLY][COMMUNITY][MODERATORS][READ]", error.message);
-      return res.status(503).json({ error: "No se pudo cargar la lista de moderadores." });
-    }
-  });
-  app.post("/api/community/moderation/moderators", requireSession, async (req, res) => {
-    if (!requireCsrf(req, res, req.mollySession)) return;
-    const developerId = String(req.mollySession.user.id);
-    if (!isMollyDeveloper(developerId)) return res.status(403).json({ error: "Solo los desarrolladores de Molly pueden asignar insignias de moderador." });
-    const targetId = String(req.body?.userId || "").trim();
-    const action = String(req.body?.action || "");
-    if (!snowflake(targetId)) return res.status(400).json({ error: "Ingresá un ID de usuario de Discord válido." });
-    if (!["add", "remove"].includes(action)) return res.status(400).json({ error: "La acción de moderación no es válida." });
-    if (isMollyDeveloper(targetId) || targetId === String(process.env.OWNER_ID || "")) {
-      return res.status(400).json({ error: "Esta cuenta ya tiene permisos superiores y no necesita la insignia de moderador." });
-    }
-    if (action === "add" && !await client.users.fetch(targetId).catch(() => null)) {
-      return res.status(404).json({ error: "No encontramos esa cuenta de Discord. Revisá el ID." });
-    }
-    try {
-      const data = await loadCommunity();
-      const current = new Set(data.moderatorIds);
-      if (action === "add") {
-        if (current.has(targetId)) return res.status(409).json({ error: "Esa persona ya tiene la insignia de moderador." });
-        if (current.size >= 100) return res.status(400).json({ error: "Se alcanzó el máximo de 100 moderadores." });
-        current.add(targetId);
-      } else {
-        if (!current.has(targetId)) return res.status(404).json({ error: "Ese usuario no tiene la insignia de moderador." });
-        current.delete(targetId);
-      }
-      data.moderatorIds = [...current];
-      recordCommunityModeration(data, developerId, action === "add" ? "grant_moderator" : "revoke_moderator", targetId);
-      await saveCommunity();
-      return res.json({ ok: true, action, moderatorIds: data.moderatorIds });
-    } catch (error) {
-      console.error("[MOLLY][COMMUNITY][MODERATORS][WRITE]", error.message);
-      return res.status(503).json({ error: "No se pudo actualizar el equipo de moderación." });
-    }
-  });
-  app.get("/api/community/moderation/announcements", requireSession, async (req, res) => {
-    if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "No tenés permisos de administración." });
-    const data = await loadCommunity();
-    return res.json({ announcements: (data.socialAnnouncements || []).slice().sort((a,b) => Number(b.createdAt)-Number(a.createdAt)).slice(0,50) });
-  });
-  app.post("/api/community/moderation/announcements", requireSession, async (req, res) => {
-    if (!requireCsrf(req, res, req.mollySession)) return;
-    const authorId = String(req.mollySession.user.id);
-    if (!await isCommunityModerator(authorId)) return res.status(403).json({ error: "Solo administradores pueden publicar novedades internas." });
-    const title = safeText(req.body?.title, 100), text = safeMultilineText(req.body?.text, 1200);
-    if (!title || !text) return res.status(400).json({ error: "Completá el título y el contenido de la novedad." });
-    const data = await loadCommunity(); data.socialAnnouncements ||= [];
-    data.socialAnnouncements.push({ id: crypto.randomUUID(), title, text, authorId, author: safeText(req.mollySession.user.globalName || req.mollySession.user.username, 80), createdAt: Date.now() });
-    data.socialAnnouncements = data.socialAnnouncements.slice(-100);
-    recordCommunityModeration(data, authorId, "publish_social_announcement", data.socialAnnouncements.at(-1).id);
-    await saveCommunity();
-    return res.status(201).json({ ok: true });
-  });
-  app.get("/api/community/moderation/users", requireSession, async (req, res) => {
-    if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "No tenés permisos de moderación." });
-    const data = await loadCommunity();
-    const restrictions = (data.socialRestrictions || []).slice().sort((a,b) => Number(b.createdAt)-Number(a.createdAt)).slice(0,200);
-    const users = await Promise.all(restrictions.map(async item => {
-      try { const user = await client.users.fetch(item.userId); return { ...item, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({size:64,extension:"png"}) }; }
-      catch { return { ...item, username: "Usuario de Discord", globalName: "Usuario de Discord", avatarUrl: null }; }
-    }));
-    return res.json({ restrictions: users });
-  });
-  app.post("/api/community/moderation/users", requireSession, async (req, res) => {
-    if (!requireCsrf(req, res, req.mollySession)) return;
-    const moderatorId = String(req.mollySession.user.id);
-    if (!await isCommunityModerator(moderatorId)) return res.status(403).json({ error: "No tenés permisos de moderación." });
-    const userId = String(req.body?.userId || "").trim(), action = String(req.body?.action || "");
-    const reason = safeText(req.body?.reason || "Sin motivo indicado", 240);
-    if (!snowflake(userId) || userId === moderatorId) return res.status(400).json({ error: "ID de usuario no válido." });
-    if (!["ban", "suspend", "unsuspend", "unban"].includes(action)) return res.status(400).json({ error: "Acción no válida." });
-    const durationHours = Number(req.body?.durationHours || 24);
-    if (action === "suspend" && (!Number.isInteger(durationHours) || durationHours < 1 || durationHours > 8760)) return res.status(400).json({ error: "La suspensión debe durar entre 1 hora y 1 año." });
-    try {
-      const data = await loadCommunity(); data.socialRestrictions ||= [];
-      data.socialRestrictions = data.socialRestrictions.filter(item => item.userId !== userId);
-      if (action === "ban" || action === "suspend") data.socialRestrictions.push({ userId, type: action, reason, until: action === "suspend" ? Date.now() + durationHours * 3600000 : null, moderatorId, createdAt: Date.now() });
-      recordCommunityModeration(data, moderatorId, "social_" + action, userId, { reason, durationHours: action === "suspend" ? durationHours : null });
-      await saveCommunity(); return res.json({ ok: true, action });
-    } catch { return res.status(503).json({ error: "No se pudo guardar la medida de moderación." }); }
-  });
-  app.post("/api/community/moderation/reports/:id/resolve", requireSession, async (req, res) => {
-    if (!requireCsrf(req, res, req.mollySession)) return;
-    const moderatorId = String(req.mollySession.user.id);
-    if (!await isCommunityModerator(moderatorId)) return res.status(403).json({ error: "No tenés permisos de moderación." });
-    try {
-      const data = await loadCommunity();
-      const report = (data.reports || []).find(item => item.id === String(req.params.id) && !item.resolvedAt);
-      if (!report) return res.status(404).json({ error: "El reporte ya no está disponible." });
-      const action = req.body?.action === "remove_post" ? "remove_post" : "dismiss";
-      if (action === "remove_post") {
-        const post = data.posts[report.postId];
-        if (post && !post.deletedAt) { post.deletedAt = Date.now(); post.deletedBy = moderatorId; }
-      }
-      report.resolvedAt = Date.now();
-      report.resolvedBy = moderatorId;
-      report.resolution = action;
-      recordCommunityModeration(data, moderatorId, action, report.postId, { reportId: report.id });
-      await saveCommunity();
-      return res.json({ ok: true, resolution: action });
-    } catch (error) {
-      console.error("[MOLLY][COMMUNITY][MODERATION][RESOLVE]", error.message);
-      return res.status(503).json({ error: "No se pudo completar la acción de moderación." });
-    }
-  });
-  app.delete("/api/community/posts/:id/comments/:commentId", requireSession, async (req, res) => {
-    if (!requireCsrf(req, res, req.mollySession)) return;
-    const moderatorId = String(req.mollySession.user.id);
-    try {
-      const data = await loadCommunity();
-      const post = data.posts[String(req.params.id)];
-      if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación no está disponible." });
-      const comment = (post.comments || []).find(item => item.id === String(req.params.commentId));
-      if (!comment) return res.status(404).json({ error: "El comentario no existe." });
-      if (String(comment.authorId) !== moderatorId && !(await isCommunityModerator(moderatorId))) return res.status(403).json({ error: "Solo quien escribió el comentario o el equipo de moderación puede eliminarlo." });
-      comment.deletedAt = Date.now();
-      comment.deletedBy = moderatorId;
-      recordCommunityModeration(data, moderatorId, "delete_comment", comment.id, { postId: post.id });
-      await saveCommunity();
-      return res.json({ ok: true });
-    } catch (error) {
-      console.error("[MOLLY][COMMUNITY][COMMENT][DELETE]", error.message);
-      return res.status(503).json({ error: "No se pudo eliminar el comentario." });
-    }
-  });
   app.post("/api/community/posts/:id/react", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     try {
       const data = await loadCommunity();
-      const userId = String(req.mollySession.user.id);
-      const restriction = (data.socialRestrictions || []).find(item => item.userId === userId && (item.type === "ban" || Number(item.until) > Date.now()));
-      if (restriction) return res.status(403).json({ error: "No tenés permitido participar en Social por ahora." });
       const post = data.posts[String(req.params.id)];
-      if (!post || post.deletedAt || Date.now() >= (Number(post.expiresAt) || Number(post.createdAt) + 86400000)) return res.status(404).json({ error: "La publicación ya no está disponible." });
+      if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación ya no está disponible." });
       post.reactions ||= {};
+      const userId = req.mollySession.user.id;
       if (post.reactions[userId]) delete post.reactions[userId]; else post.reactions[userId] = "like";
       await saveCommunity();
       return res.json({ ok: true, reacted: Boolean(post.reactions[userId]), reactionCount: Object.keys(post.reactions).length });
@@ -1396,23 +1104,21 @@ export function mountWebPortal(app, client) {
     const data = await loadCommunity();
     const post = data.posts[String(req.params.id)];
     if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación no existe." });
-    const moderator = await isCommunityModerator(req.mollySession.user.id);
+    const moderator = isMollyDeveloper(req.mollySession.user.id);
     if (post.authorId !== req.mollySession.user.id && !moderator) return res.status(403).json({ error: "Solo quien publicó o el equipo de Molly puede eliminar esto." });
     post.deletedAt = Date.now();
     post.deletedBy = req.mollySession.user.id;
-    recordCommunityModeration(data, req.mollySession.user.id, "delete_post", post.id, { authorId: post.authorId });
     await saveCommunity();
     return res.json({ ok: true });
   });
   app.post("/api/community/posts/:id/pin", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
-    if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "Solo el equipo de moderación puede destacar anuncios." });
+    if (!isMollyDeveloper(req.mollySession.user.id)) return res.status(403).json({ error: "Solo el equipo de Molly puede destacar anuncios." });
     const data = await loadCommunity();
     const post = data.posts[String(req.params.id)];
     if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación no existe." });
     post.pinned = !post.pinned;
     post.pinnedAt = post.pinned ? Date.now() : null;
-    recordCommunityModeration(data, req.mollySession.user.id, post.pinned ? "pin_post" : "unpin_post", post.id);
     await saveCommunity();
     return res.json({ ok: true, pinned: post.pinned });
   });
