@@ -13,7 +13,7 @@
 - **Comandos de usuario:** sistema de prefijo `m;` para las funciones que corresponden a los miembros.
 - **Formularios y postulaciones:** creador desde el dashboard con hasta 40 preguntas y dos modalidades: formulario por mensajes privados de Discord o formulario web independiente estilo Google Forms. Las respuestas se guardan por servidor y pueden revisarse desde `/apply`.
 - **Invitaciones:** atribución de invitaciones cuando Discord permite identificar el código usado, estadísticas de entradas/salidas y mensajes con placeholders mediante `/invites`.
-- **Logros y mascotas:** recompensas por participación que aparecen en la categoría «Logros y mascotas» del perfil.
+- **Logros y mascotas:** recompensas por participación que aparecen en la categoría «Logros y mascotas» del perfil. Los perfiles públicos admiten banners y fondos animados GIF, además de vídeos MP4, WebM y MOV mediante enlaces HTTPS directos.
 
 ## 🧭 Panel de administración
 
@@ -32,7 +32,7 @@ Desde `/dashboard → Comunidad → Creador de formularios` podés definir el t�
 - **Ambos:** el panel ofrece las dos formas de responder. El formulario web se publica en `/apply/<ID del servidor>`.
 - Las respuestas se almacenan asociadas al servidor y se pueden gestionar con las herramientas de postulaciones de Molly. El envío por DM requiere que la persona permita mensajes directos de Molly.
 
-## 🏅 Insignias oficiales del equipo
+## 🎞️ Banners y fondos multimedia\n\nDesde la personalización del perfil se pueden usar imágenes PNG, JPG, WebP y GIF, así como vídeos MP4, WebM o MOV alojados en una URL HTTPS pública y directa. En la web, los vídeos se muestran como elementos multimedia en bucle y sin sonido. En los perfiles de Discord, Molly conserva las imágenes en el embed y comparte los enlaces de vídeo para que Discord genere su vista previa nativa cuando el proveedor lo permita.\n\n## 🏅 Insignias oficiales del equipo
 
 Los perfiles autorizados del equipo pueden mostrar cuatro insignias: **Verificado**, **Desarrollador**, **Seguridad** y **Trabajador de Molly**. Las insignias se asignan desde `developers.json`; no se pueden autoasignar desde la web.
 
@@ -100,7 +100,7 @@ OWNER_ID=ID_DEL_PROPIETARIO
 GIF_TOKEN=TOKEN_DEL_PROVEEDOR_DE_GIFS
 GITHUB_TOKEN=TOKEN_DE_GITHUB_OPCIONAL
 MOLLY_IMAGE_CHANNEL_ID=ID_DEL_CANAL_PRIVADO_DE_IMAGENES
-DATABASE_URL=URL_INTERNA_DE_POSTGRESQL_DE_RENDER
+DATABASE_URL=URL_POOLED_DE_PRISMA_POSTGRES
 ```
 
 - `TOKEN` es obligatorio.
@@ -108,7 +108,7 @@ DATABASE_URL=URL_INTERNA_DE_POSTGRESQL_DE_RENDER
 - `OWNER_ID` y `GIF_TOKEN` se usan si las funciones correspondientes están configuradas.
 - `GITHUB_TOKEN` es opcional y se utiliza exclusivamente para la sincronización de perfiles con GitHub.
 - `MOLLY_IMAGE_CHANNEL_ID` es obligatorio para `/imageurl`: ID de un canal privado donde Molly tenga permisos para ver el canal, enviar mensajes y adjuntar archivos. Las imágenes se almacenan como adjuntos de Discord; no se suben a GitHub.
-- `DATABASE_URL` es la URL interna de PostgreSQL de Render. Molly verifica la conexión al iniciar y expone su estado en `/health`. La capa PostgreSQL está preparada, pero los módulos JSON existentes deben migrarse al adaptador para que sus cambios cotidianos queden guardados en la base de datos.
+- `DATABASE_URL` debe contener la URL de conexión pooled de Prisma Postgres configurada como variable de entorno en el hosting. Molly verifica la conexión al iniciar y expone su estado en `/health`. La capa PostgreSQL está preparada, pero los módulos JSON existentes deben migrarse al adaptador para que sus cambios cotidianos queden guardados en la base de datos.
 
 **Importante:** no subas el archivo `.env` ni compartas tus tokens. Si un token se filtra, regeneralo desde el servicio correspondiente.
 
