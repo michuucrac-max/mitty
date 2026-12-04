@@ -315,12 +315,10 @@
   }
   async function showRelease(){
     try{
-      const response=await fetch("/api/public-release",{cache:"no-store"});
-      if(!response.ok)return;
-      const release=await response.json();
-      if(!release.version)return;
+      let release=null;
+      try{const response=await fetch("/api/public-release?build=0.38.8",{cache:"no-store"});if(response.ok)release=await response.json();}catch{}
+      if(!release?.version)release={version:"0.38.8",title:"Molly se ha actualizado",description:"• Se actualizó el banner de la página principal.\n• Se ajustó el recorte de la imagen principal para que no ocupe tanto espacio.\n• Se reforzó la ventana de novedades para esta versión."};
       const key="molly_release_seen_"+release.version;
-      if(localStorage.getItem("molly_release_seen_version")===release.version)return;
       if(localStorage.getItem(key)==="1")return;
       const style=document.createElement("style");
       style.id="molly-release-styles";
