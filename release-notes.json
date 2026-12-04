@@ -159,5 +159,9 @@
   "0.38.22": {
     "title": "Molly: insignias, privacidad y una identidad permanente",
     "description": "• Se agregaron insignias oficiales de Verificado, Desarrollador, Seguridad y Trabajador de Molly a las dos cuentas autorizadas.\n• Los perfiles y la sección del equipo ya no muestran identificadores de Discord.\n• Se aumentó la claridad y el volumen relativo de los sonidos de botones frente a la música ambiental.\n• Se mejoró el aviso de cookies y se publicaron la política de privacidad y cookies, con enlaces a los términos de servicio.\n• Se actualizó el README y se fijó en la ventana de novedades el anuncio permanente «Mitty ahora es Molly»."
+  },
+  "0.38.28": {
+    "title": "Arranque sin publicaciones repetidas y perfiles multimedia",
+    "description": "• Se eliminó la creación automática de roles, categorías, canales y embeds al iniciar Molly; la configuración del servidor queda bajo control de la administración.\n• Los perfiles públicos ahora muestran banners y fondos animados GIF y admiten vídeos MP4, WebM y MOV mediante enlaces HTTPS directos.\n• En los perfiles de Discord, los vídeos se comparten como enlaces para que Discord genere su vista previa nativa cuando sea compatible.\n• Se actualizaron /help, la documentación web y el README con los formatos multimedia admitidos y la configuración de Prisma Postgres."
   }
 }
