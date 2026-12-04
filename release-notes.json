@@ -75,5 +75,9 @@
   "0.38.5": {
     "title": "Identidad visual renovada y avisos de actualización",
     "description": "• Se retiraron los avisos repetitivos sobre el cambio de nombre y los mensajes deslizantes de la página principal.\n• Se restauró la imagen original de Molly en la página de inicio.\n• La ventana de novedades muestra los cambios de cada versión una sola vez al visitar la web."
+  },
+  "0.38.6": {
+    "title": "Imagen principal corregida y novedades restauradas",
+    "description": "• La página de inicio deja de sustituir la imagen original por la mascota chibi animada.\n• Se restaura la ventana de novedades para esta actualización.\n• Se mantienen los avisos de versión y las notas públicas de Molly."
   }
 }
