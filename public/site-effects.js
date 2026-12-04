@@ -114,11 +114,9 @@
       if(musicStep%3===0)note(ac,tune[(musicStep+4)%tune.length]/2,.9,.004,"sine");
       musicStep++;
     }
-    function startMusic(){
-      if(!prefs.music||document.hidden||root.dataset.optimization==="true"||musicTimer)return;
-      const ac=getAudio();if(!ac)return;
-      musicStarted=true;musicTick();musicTimer=setInterval(musicTick,620);
-    }
+    // La música vive en una ventana independiente para sobrevivir a la navegación entre páginas.
+    // Este reproductor local queda como único responsable de la música ambiental.
+    function startMusic(){ musicStarted=Boolean(prefs.music); }
     function updateAudioPreferences(next){
       prefs={...prefs,...next};
       try{localStorage.setItem(audioKey,JSON.stringify(prefs));}catch{}
@@ -227,6 +225,36 @@
     applyProgrammerControls();
     if(prefs.style==="symbolic")applySymbolic();
     if(prefs.music)document.addEventListener("pointerdown",startMusic,{once:true});
+    installMusicLauncher();
+  }
+
+  function installMusicLauncher(){
+    if(document.getElementById("molly-music-launcher"))return;
+    const style=document.createElement("style");
+    style.id="molly-music-launcher-style";
+    style.textContent=`
+      #molly-music-launcher{position:fixed;right:18px;bottom:18px;z-index:99990;display:flex;align-items:center;gap:9px;padding:11px 15px;border:1px solid #ff9ed277;border-radius:999px;background:linear-gradient(120deg,#2b1a3dF2,#171020F2);color:#fff5ff;box-shadow:0 10px 32px #08051080;font:800 13px system-ui;cursor:pointer;backdrop-filter:blur(12px);transition:transform .2s,box-shadow .2s}
+      #molly-music-launcher:hover{transform:translateY(-3px);box-shadow:0 14px 38px #c66cba55}
+      #molly-music-launcher .music-dot{width:8px;height:8px;border-radius:50%;background:#ff9ed2;box-shadow:0 0 12px #ff9ed2}
+      @media(max-width:600px){#molly-music-launcher{right:12px;bottom:12px;padding:10px 12px}}
+    `;
+    document.head.append(style);
+    const button=document.createElement("button");
+    button.id="molly-music-launcher";button.type="button";button.setAttribute("aria-label","Abrir reproductor musical de Molly");
+    button.innerHTML='<span class="music-dot"></span><span>♫ Música de Molly</span>';
+    button.addEventListener("click",()=>{
+      try{
+        const key="molly_audio_preferences_v2";
+        let prefs={};try{prefs=JSON.parse(localStorage.getItem(key)||"{}");}catch{}
+        prefs.music=true;localStorage.setItem(key,JSON.stringify(prefs));
+        localStorage.setItem("molly_current_season",root.dataset.season||"winter");
+        const player=window.open("/music-player.html?autoplay=1","mollyMusicPlayer","popup=yes,width=390,height=650,resizable=yes,scrollbars=no");
+        if(!player){button.querySelector("span:last-child").textContent="Permití la ventana emergente";return;}
+        player.focus();
+        button.querySelector("span:last-child").textContent="Reproductor abierto";
+      }catch{button.querySelector("span:last-child").textContent="No se pudo abrir";}
+    });
+    document.body.append(button);
   }
   async function showRelease(){
     try{
