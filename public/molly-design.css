@@ -68,3 +68,73 @@ body.molly-has-dock{padding-bottom:82px}
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
  .molly-reveal{opacity:1;transform:none}
 }
+
+/* Layout redesign: content hierarchy, no bottom navigation */
+.molly-dock,.molly-footer{display:none!important}
+body.molly-has-dock{padding-bottom:0!important}
+.molly-to-top{display:none!important}
+body{padding-bottom:0!important}
+main{width:min(1240px,calc(100% - 40px));margin-inline:auto}
+.molly-progress{height:2px;opacity:.8}
+/* Landing: clear editorial hierarchy and stronger feature grouping */
+#inicio .hero-grid{grid-template-columns:minmax(0,1.12fr) minmax(300px,.88fr);gap:clamp(28px,5vw,76px);min-height:540px}
+#inicio .banner{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#inicio .banner img{width:100%;height:100%;object-fit:cover;opacity:.13;mask-image:linear-gradient(90deg,transparent,#000 35%,#000 80%,transparent)}
+#funciones .features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:1120px;gap:18px}
+#funciones .feature{min-height:210px;padding:26px}
+#equipo .team{max-width:1000px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#estado .wrap{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}
+/* Social: composer first, feed in the main column, discovery in a proper sidebar */
+.layout:has(#composer-area){display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+.layout:has(#composer-area)>section{display:contents}
+.layout:has(#composer-area) #composer-area{grid-column:1/-1;grid-row:1;margin:0}
+.layout:has(#composer-area) #filters{grid-column:1/-1;grid-row:2;position:sticky;top:12px;z-index:4;padding:10px;border:1px solid var(--molly-line);border-radius:16px;background:rgba(20,13,31,.88);backdrop-filter:blur(18px)}
+.layout:has(#composer-area) #moderation-panel{grid-column:1/-1;grid-row:3}
+.layout:has(#composer-area) #feed{grid-column:1;grid-row:4;min-width:0}
+.layout:has(#composer-area)>section>section.panel{grid-column:1;grid-row:5}
+.layout:has(#composer-area)>aside{grid-column:2;grid-row:4/6;position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}
+.layout:has(#composer-area) .post{margin-bottom:16px}
+.layout:has(#composer-area) .composer textarea{min-height:130px}
+.layout:has(#composer-area) .side h3{font-size:1.02rem}
+/* Dashboard: server chooser becomes a horizontal workspace switcher above tools */
+.layout:has(#guilds){grid-template-columns:minmax(0,1fr);gap:18px}
+.layout:has(#guilds)>aside{order:0}
+.layout:has(#guilds)>.content{order:1}
+.layout:has(#guilds)>aside{padding:20px 22px}
+.layout:has(#guilds) .server-list{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));max-height:190px;overflow:auto;padding:2px}
+.layout:has(#guilds) .content{min-width:0}
+.layout:has(#guilds) #category-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.layout:has(#guilds) #server-overview .overview-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* Profiles: identity and stats first, then a two-column information workspace */
+body:has(#profile) #profile{width:min(1050px,100%);margin:0 auto}
+body:has(#profile) #profile>.banner{height:clamp(150px,24vw,260px);border-radius:26px 26px 0 0;overflow:hidden}
+body:has(#profile) #profile>.identity{display:grid;grid-template-columns:auto 1fr;align-items:end;gap:12px 20px;padding:0 24px 18px}
+body:has(#profile) #profile .stats{grid-column:1/-1;display:flex;gap:clamp(20px,5vw,54px);padding:14px 0;border-top:1px solid var(--molly-line);border-bottom:1px solid var(--molly-line)}
+body:has(#profile) #profile .section{margin-top:18px}
+body:has(#profile) #profile .profile-data-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Legal and help: readable document width with persistent section index */
+body:has(.toc) .wrap{width:min(1120px,calc(100% - 36px))}
+body:has(.toc) .toc,.molly-doc-toc{position:sticky;top:12px;z-index:3;max-height:38vh;overflow:auto;background:rgba(29,20,42,.94);backdrop-filter:blur(18px)}
+body:has(.toc) .reveal{margin-top:14px;padding:clamp(18px,3vw,28px);border:1px solid var(--molly-line);border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018))}
+@media(max-width:900px){
+ #funciones .features{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #equipo .team{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .layout:has(#composer-area){grid-template-columns:minmax(0,1fr) 250px}
+ .layout:has(#guilds) #category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .layout:has(#guilds) #server-overview .overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ main{width:min(100% - 24px,1240px)}
+ #inicio .hero-grid{grid-template-columns:1fr;min-height:unset;padding-block:46px}
+ #funciones .features,#equipo .team{grid-template-columns:1fr}
+ .layout:has(#composer-area){grid-template-columns:1fr}
+ .layout:has(#composer-area)>aside{grid-column:1;grid-row:auto;position:static;max-height:none;order:5}
+ .layout:has(#composer-area) #feed{grid-column:1;grid-row:auto}
+ .layout:has(#composer-area)>section>section.panel{grid-column:1;grid-row:auto}
+ .layout:has(#composer-area) #filters{top:4px;overflow-x:auto;white-space:nowrap}
+ .layout:has(#guilds) .server-list{grid-template-columns:repeat(2,minmax(0,1fr));max-height:230px}
+ .layout:has(#guilds) #category-grid{grid-template-columns:1fr}
+ body:has(#profile) #profile>.identity{grid-template-columns:1fr;align-items:start;padding-inline:14px}
+ body:has(#profile) #profile .profile-data-columns{grid-template-columns:1fr}
+ body:has(.toc) .toc,.molly-doc-toc{position:relative;top:auto;max-height:none}
+}
