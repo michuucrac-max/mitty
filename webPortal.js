@@ -201,9 +201,9 @@ export function mountWebPortal(app, client) {
   app.get("/api/public-release", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     return res.json({
-      version: "0.36.0",
-      title: "¡Molly ahora es 3D!",
-      description: "Molly estrena un personaje 3D chibi de peluche con mirada interactiva, saludos y movimientos sincronizados con la música."
+      version: "0.36.1",
+      title: "¡Molly tiene un nuevo estilo chibi!",
+      description: "Molly ahora tiene proporciones chibi más adorables y el nuevo modelo 3D también aparece en Molly Radio."
     });
   });
   app.get("/profile/:userId", (req, res) => {
