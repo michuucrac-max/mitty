@@ -381,6 +381,10 @@ export function mountWebPortal(app, client) {
         background: ["seasonal","special","solid"].includes(preferences.background) ? preferences.background : "seasonal",
         particles: ["seasonal","soft","rgb","none"].includes(preferences.particles) ? preferences.particles : "seasonal",
         ticker: preferences.ticker !== false,
+        visualStyle: ["default","minimal","rgb","programmer","symbolic"].includes(preferences.visualStyle) ? preferences.visualStyle : "default",
+        programLanguage: ["javascript","python","cpp"].includes(preferences.programLanguage) ? preferences.programLanguage : "javascript",
+        keySounds: preferences.keySounds === true,
+        seasonMusic: preferences.seasonMusic === true,
         secretReward: preferences.secretReward === true
       });
     } catch (error) {
@@ -405,16 +409,22 @@ export function mountWebPortal(app, client) {
     const background = String(req.body?.background || "seasonal");
     const particles = String(req.body?.particles || "seasonal");
     const ticker = req.body?.ticker !== false;
+    const visualStyle = String(req.body?.visualStyle || "default");
+    const programLanguage = String(req.body?.programLanguage || "javascript");
+    const keySounds = req.body?.keySounds === true;
+    const seasonMusic = req.body?.seasonMusic === true;
     const secretReward = req.body?.secretReward === true;
-    if (!["default","compact","wide","centered","classic","secret"].includes(layout)) return res.status(400).json({ error: "La organización seleccionada no es válida." });
+    if (!["default","compact","wide","centered","classic","small","large"].includes(layout)) return res.status(400).json({ error: "La organización seleccionada no es válida." });
     if (!["seasonal","special","solid"].includes(background)) return res.status(400).json({ error: "El fondo seleccionado no es válido." });
     if (!["seasonal","soft","rgb","none"].includes(particles)) return res.status(400).json({ error: "El estilo de partículas no es válido." });
+    if (!["default","minimal","rgb","programmer","symbolic"].includes(visualStyle)) return res.status(400).json({ error: "El estilo visual seleccionado no es válido." });
+    if (!["javascript","python","cpp"].includes(programLanguage)) return res.status(400).json({ error: "El lenguaje del estilo programador no es válido." });
     const preferenceKey = "molly-web-preferences-" + req.mollySession.user.id;
     const existingPreferences = await getStoredJson(preferenceKey, {});
     const hasSecretReward = existingPreferences.secretReward === true;
-    if ((layout === "secret" || background === "special" || particles === "rgb") && !hasSecretReward) return res.status(403).json({ error: "Esta opción todavía no está desbloqueada." });
-    await setStoredJson(preferenceKey, { accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, secretReward: hasSecretReward, updatedAt: Date.now() });
-    res.json({ ok: true, accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, secretReward: hasSecretReward });
+    if ((layout === "secret" || background === "special" || particles === "rgb" || visualStyle === "rgb") && !hasSecretReward) return res.status(403).json({ error: "Esta opción todavía no está desbloqueada." });
+    await setStoredJson(preferenceKey, { accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, visualStyle, programLanguage, keySounds, seasonMusic, secretReward: hasSecretReward, updatedAt: Date.now() });
+    res.json({ ok: true, accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, visualStyle, programLanguage, keySounds, seasonMusic, secretReward: hasSecretReward });
   });
 
   app.post("/api/preferences/claim-secret-reward", requireSession, async (req, res) => {
