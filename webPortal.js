@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 import { getProfile } from "./logic.js";
+import { getGlobalEconomyProfile, getGlobalEconomyLeaderboard } from "./economyFeatures.js";
 import { getSocialProfile, getSocialUpdates, isFollowing, toggleFollow, publishSocialUpdate } from "./socialFeatures.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
@@ -206,6 +207,33 @@ export function mountWebPortal(app, client) {
       description: "Molly recupera proporciones equilibradas y un estilo 3D suave, tanto en la portada como en Molly Radio."
     });
   });
+  app.get("/my-profile", async (req, res) => {
+    try {
+      const session = await getSession(req);
+      if (!session?.user?.id) return res.redirect("/auth/discord");
+      return res.redirect("/profile/" + encodeURIComponent(session.user.id));
+    } catch { return res.redirect("/auth/discord"); }
+  });
+  app.get("/economy", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.sendFile("economy.html", { root: "public" });
+  });
+  app.get("/api/economy/leaderboard", async (_req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    try {
+      const entries = getGlobalEconomyLeaderboard(20);
+      const leaderboard = await Promise.all(entries.map(async entry => {
+        try {
+          const user = await client.users.fetch(entry.userId);
+          return { userId: entry.userId, name: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 96, extension: "png" }), coins: entry.coins };
+        } catch { return { userId: entry.userId, name: "Usuario de Discord", avatarUrl: null, coins: entry.coins }; }
+      }));
+      return res.json({ leaderboard, global: true });
+    } catch (error) {
+      console.error("[MOLLY][ECONOMY][LEADERBOARD]", error.message);
+      return res.status(503).json({ error: "No se pudo cargar la clasificación global." });
+    }
+  });
   app.get("/profile/:userId", (req, res) => {
     if (!snowflake(String(req.params.userId))) return res.status(404).send("Perfil no encontrado.");
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
@@ -219,7 +247,7 @@ export function mountWebPortal(app, client) {
       let viewerId = "";
       try { viewerId = (await getSession(req))?.user?.id || ""; } catch {}
       const profile = getSocialProfile(userId);
-      return res.json({ user: { id: user.id, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 256, extension: "png" }) }, profile, updates: getSocialUpdates(userId), authenticated: Boolean(viewerId), isOwner: viewerId === userId, following: Boolean(viewerId && viewerId !== userId && isFollowing(viewerId, userId)) });
+      return res.json({ user: { id: user.id, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 256, extension: "png" }) }, profile, economy: getGlobalEconomyProfile(userId), updates: getSocialUpdates(userId), authenticated: Boolean(viewerId), isOwner: viewerId === userId, following: Boolean(viewerId && viewerId !== userId && isFollowing(viewerId, userId)) });
     } catch { return res.status(404).json({ error: "No se pudo encontrar este perfil de Discord." }); }
   });
   app.post("/api/profiles/:userId/follow", requireSession, async (req, res) => {
