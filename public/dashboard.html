@@ -216,7 +216,7 @@ async function loadForms(){
  $("form-title").value=form.title||"Formulario de Molly";$("form-description").value=form.description||"";
  $("form-mode").value=form.mode||"both";$("form-channel").value=form.channelId||"";
  formQuestions=Array.isArray(form.questions)?[...form.questions]:[];renderFormQuestions();
- $("form-preview-link").href="/apply/"+selected;
+ $("form-preview-link").href="/apply/"+selected;$("form-preview-link").hidden=form.mode==="discord";
  msg("form-message",form.enabled?"Formulario guardado.":"Aún no hay un formulario publicado.");
 }
 async function saveForms(publish=false){
