@@ -101,15 +101,17 @@ function renderFollowActivity(events){
  if(!events.length)return;
  const heading=document.createElement("h2");heading.textContent="♡ Actividad de seguimiento";heading.style.cssText="font-size:1rem;margin:8px 0 0";root.append(heading);
  for(const event of events){
-  const card=document.createElement("a");card.className="follow-activity-card";card.href="/profile/"+encodeURIComponent(event.follower.id);card.title="Abrir perfil de "+(event.follower.globalName||event.follower.username);
+  const card=document.createElement("div");card.className="follow-activity-card";
+  const followerLink=document.createElement("a");followerLink.href="/profile/"+encodeURIComponent(event.follower.id);followerLink.title="Abrir perfil de "+(event.follower.globalName||event.follower.username);
   const followerAvatar=document.createElement("img");followerAvatar.src=event.follower.avatarUrl||"https://cdn.discordapp.com/embed/avatars/0.png";followerAvatar.alt="";
   const copy=document.createElement("span");copy.className="follow-activity-copy";
   const follower=document.createElement("strong");follower.textContent=event.follower.globalName||event.follower.username;
   const verb=document.createTextNode(" siguió a ");
-  const target=document.createElement("strong");target.textContent=event.target.globalName||event.target.username;
+  const targetLink=document.createElement("a");targetLink.href="/profile/"+encodeURIComponent(event.target.id);targetLink.title="Abrir perfil de "+(event.target.globalName||event.target.username);
+  const target=document.createElement("strong");target.textContent=event.target.globalName||event.target.username;targetLink.append(target);
   const targetAvatar=document.createElement("img");targetAvatar.src=event.target.avatarUrl||"https://cdn.discordapp.com/embed/avatars/0.png";targetAvatar.alt="";
-  copy.append(follower,verb,target);const arrow=document.createElement("span");arrow.className="follow-activity-arrow";arrow.textContent="↗";
-  card.append(followerAvatar,copy,targetAvatar,arrow);root.append(card);
+  followerLink.append(followerAvatar,follower);copy.append(followerLink,verb,targetLink);const arrow=document.createElement("span");arrow.className="follow-activity-arrow";arrow.textContent="↗";
+  card.append(copy,targetAvatar,arrow);root.append(card);
  }
 }
 async function loadFollowActivity(){try{const r=await fetch("/api/profiles/"+encodeURIComponent(userId)+"/follow-activity",{cache:"no-store"});if(!r.ok)return;const d=await r.json();renderFollowActivity(d.events||[]);}catch{}}
