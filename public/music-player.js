@@ -6,7 +6,7 @@ tracks.push(...[{"title":"Suite para orquesta n.º 3 · Aria","artist":"Johann S
 
 async function loadCommonsInstrumentals(){
  const api="https://commons.wikimedia.org/w/api.php";
- const allowed=license=>/public domain|public domain mark|cc0|cc by(?:-sa)?\\s*[1234.]/i.test(license||"")&&!/non.?commercial|no derivatives|\\bNC\\b|\\bND\\b/i.test(license||"");
+ const allowed=license=>/public domain|public domain mark|cc0|cc by(?:-sa)?\\s*[1234](?:\\.\\d)?/i.test(license||"")&&!/non.?commercial|no derivatives|\\bNC\\b|\\bND\\b/i.test(license||"");
  const clean=value=>{const box=document.createElement("textarea");box.innerHTML=String(value||"");return box.value.replace(/<[^>]*>/g,"").trim();};
  const seen=new Set(tracks.map(t=>t.source));
  const added=[];
@@ -59,8 +59,8 @@ function setStatus(t){$("status").textContent=t;}
 function fmt(v){if(!Number.isFinite(v))return"0:00";return Math.floor(v/60)+":"+String(Math.floor(v%60)).padStart(2,"0");}
 function update(){const d=Number.isFinite(audio.duration)?audio.duration:0,c=audio.currentTime||0;$("elapsed").textContent=fmt(c);$("duration").textContent=fmt(d);$("progress").style.width=(d?c/d*100:0)+"%";}
 function build(){playlist=[...tracks];const preferred=seasonalOrder[season]||seasonalOrder.winter;const first=preferred.filter(i=>i>=0&&i<tracks.length);const rest=playlist.map((_,i)=>i).filter(i=>!first.includes(i));order=[...first,...shuffle(rest)];index=0;}
-function load(i,autoplay=false){if(!playlist.length)build();index=(i+playlist.length)%playlist.length;const t=playlist[order[index]];$("season").textContent=labels[season].toUpperCase()+" · "+String(index+1).padStart(2,"0")+" / "+playlist.length;$("track").textContent=t.title;$("subtitle").textContent=t.artist+" · "+t.style+" · "+t.license;$("artIcon").textContent=t.icon;$("count").textContent=playlist.length+" grabaciones clásicas";audio.src=t.url;audio.load();update();if(autoplay)play();else setStatus("Lista para reproducir");}
-async function play(){try{await audio.play();playing=true;$("toggle").textContent="Ⅱ";setStatus("Reproduciendo · música clásica");}catch{playing=false;$("toggle").textContent="▶";setStatus("Pulsa reproducir para activar el audio");}}
+function load(i,autoplay=false){if(!playlist.length)build();index=(i+playlist.length)%playlist.length;const t=playlist[order[index]];$("season").textContent=labels[season].toUpperCase()+" · "+String(index+1).padStart(2,"0")+" / "+playlist.length;$("track").textContent=t.title;$("subtitle").textContent=t.artist+" · "+t.style+" · "+t.license;$("artIcon").textContent=t.icon;$("count").textContent=playlist.length+" pistas en Radio Molly";audio.src=t.url;audio.load();update();if(autoplay)play();else setStatus("Lista para reproducir");}
+async function play(){try{await audio.play();playing=true;$("toggle").textContent="Ⅱ";setStatus("Reproduciendo · Radio Molly");}catch{playing=false;$("toggle").textContent="▶";setStatus("Pulsa reproducir para activar el audio");}}
 function pause(){audio.pause();playing=false;$("toggle").textContent="▶";setStatus("En pausa");}
 function next(){if(index===playlist.length-1){order=shuffle(playlist.map((_,i)=>i));index=-1;}load(index+1,true);}
 function previous(){if(audio.currentTime>4){audio.currentTime=0;return;}load(index-1,true);}
