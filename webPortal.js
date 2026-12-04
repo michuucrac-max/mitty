@@ -202,9 +202,9 @@ export function mountWebPortal(app, client) {
   app.get("/api/public-release", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     return res.json({
-      version: "0.38.0",
-      title: "¡Molly Social y perfiles personalizados!",
-      description: "Molly estrena una sección Social independiente, personalización de perfiles sincronizada entre la web y /profile de Discord, y animaciones de su mascota con sprites. Molly Radio mantiene sus composiciones originales estacionales y ambientales."
+      version: "0.38.1",
+      title: "¡Social y Comunidad se unen en Molly!",
+      description: "Social y Comunidad ahora comparten un solo espacio. Molly suma efectos globales de sonido con control de volumen, fondos de temporada y animaciones preparadas para sus tres paquetes de sprites."
     });
   });
   app.get("/my-profile", async (req, res) => {
