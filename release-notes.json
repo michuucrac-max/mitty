@@ -95,5 +95,9 @@
   "0.38.10": {
     "title": "Ilustración actualizada y servicios automáticos corregidos",
     "description": "• La ilustración junto a «Más que una bot, una compañera» usa la imagen solicitada y un recorte más compacto.\n• Se corrigió el arranque de servicios periódicos: Chat Revival, recordatorios, economía y contadores ya no se detienen inmediatamente al iniciar.\n• Se eliminó una ruta duplicada de novedades que servía información antigua.\n• La validación automática ahora revisa también los JavaScript públicos y los scripts insertados en las páginas HTML."
+  },
+  "0.38.11": {
+    "title": "Desplazamiento de novedades y nuevas grabaciones",
+    "description": "• La ventana de novedades ahora permite recorrer todo el contenido con un desplazamiento continuo, sin un scroll interno separado.\\n• Molly Radio incorpora seis grabaciones clásicas adicionales, distintas y con licencias públicas identificadas.\\n• Las temporadas muestran el orden aleatorio de las pistas disponibles."
   }
 }
