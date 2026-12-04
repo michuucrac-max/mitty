@@ -49,7 +49,7 @@
     .hero-note{margin-top:22px;color:#b7a5c3;font-size:.83rem}
     .showcase{position:relative;display:grid;place-items:center;min-height:350px}
     .orb{position:absolute;width:290px;height:290px;border-radius:50%;background:linear-gradient(135deg,#d66fc14a,#9473ec36);filter:blur(3px);animation:breathe 5s ease-in-out infinite}
-    .bot-art{position:relative;width:min(390px,88vw);height:430px;object-fit:contain;object-position:center bottom;border:0;border-radius:0;filter:drop-shadow(0 28px 35px #05030c66);animation:float 5s ease-in-out infinite}.showcase .orb{width:340px;height:340px;background:radial-gradient(circle,#ffacd54d,#b99aff22 68%,transparent 72%)}@media(max-width:700px){.hero-grid{grid-template-columns:1fr;gap:12px}.showcase{min-height:330px}.bot-art{height:350px;width:min(340px,88vw)}}
+    .bot-art{position:relative;width:min(310px,82vw);height:330px;object-fit:cover;object-position:center 28%;border:1px solid #ffffff22;border-radius:26px;filter:drop-shadow(0 18px 28px #05030c66);animation:float 5s ease-in-out infinite}.showcase .orb{width:340px;height:340px;background:radial-gradient(circle,#ffacd54d,#b99aff22 68%,transparent 72%)}@media(max-width:700px){.hero-grid{grid-template-columns:1fr;gap:12px}.showcase{min-height:330px}.bot-art{height:300px;width:min(280px,82vw);object-fit:cover}}
     .float-tag{position:absolute;padding:12px 15px;border-radius:16px;background:#281b38e8;border:1px solid #ffffff24;box-shadow:var(--shadow);font-size:.86rem;font-weight:800;animation:float 4s ease-in-out infinite}
     
 
@@ -97,8 +97,8 @@
     .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}.reveal.visible{opacity:1;transform:translateY(0)}
     @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
     @keyframes breathe{0%,100%{transform:scale(.96);opacity:.7}50%{transform:scale(1.06);opacity:1}}
-    @media(max-width:800px){.hero-grid{grid-template-columns:1fr;gap:15px}.hero{padding-top:55px}.showcase{min-height:310px}.bot-art{width:220px}.features{grid-template-columns:repeat(2,1fr)}.about{grid-template-columns:1fr;gap:26px}.about-art{min-height:230px}.links{gap:15px}}
-    @media(max-width:540px){.wrap{width:calc(100% - 30px)}nav{height:66px}.links a:nth-child(2){display:none}.nav-cta{padding:10px 12px;font-size:.8rem}.hero{padding:48px 0 60px}h1{font-size:3.45rem}.lead{font-size:1rem}.showcase{min-height:270px}.bot-art{width:190px;border-radius:28px}.orb{width:220px;height:220px}.tag-one{left:0;top:22px}.tag-two{right:0;bottom:20px}.float-tag{font-size:.76rem;padding:10px 12px}section{padding:68px 0}.features,.team{grid-template-columns:1fr}.feature{min-height:unset}.status-panel{align-items:flex-start;flex-direction:column}.status-panel .btn{width:100%}.closing-card{padding:43px 18px}}
+    @media(max-width:800px){.hero-grid{grid-template-columns:1fr;gap:15px}.hero{padding-top:55px}.showcase{min-height:310px}.bot-art{width:220px;height:280px;object-fit:cover}.features{grid-template-columns:repeat(2,1fr)}.about{grid-template-columns:1fr;gap:26px}.about-art{min-height:230px}.links{gap:15px}}
+    @media(max-width:540px){.wrap{width:calc(100% - 30px)}nav{height:66px}.links a:nth-child(2){display:none}.nav-cta{padding:10px 12px;font-size:.8rem}.hero{padding:48px 0 60px}h1{font-size:3.45rem}.lead{font-size:1rem}.showcase{min-height:270px}.bot-art{width:190px;height:250px;object-fit:cover;border-radius:22px}.orb{width:220px;height:220px}.tag-one{left:0;top:22px}.tag-two{right:0;bottom:20px}.float-tag{font-size:.76rem;padding:10px 12px}section{padding:68px 0}.features,.team{grid-template-columns:1fr}.feature{min-height:unset}.status-panel{align-items:flex-start;flex-direction:column}.status-panel .btn{width:100%}.closing-card{padding:43px 18px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
   </style>
 <style id="molly-cookie-style">
@@ -134,7 +134,7 @@
   <nav class="wrap"><a class="molly-global-brand" href="/">♡ Molly</a><div style="display:flex;gap:10px;align-items:center"><a class="btn secondary" href="/economy">🏆 Economía global</a></div></nav>
 </header>
 <main><section class="hero" id="inicio">
-    <div class="banner"><img src="https://cdn.discordapp.com/attachments/1578097808995782769/1578103654827696301/molly-image-1796319630563.webp?ex=6b12fb0f&is=6b11a98f&hm=350ab220ad444e0cb7712065a47932a4eeffc5286842e63bb843d715382b88be&" alt=""></div>
+    <div class="banner"><img src="https://cdn.discordapp.com/attachments/1578097808995782769/1578103824646676520/molly-image-1796319670814.webp?ex=6b12fb37&is=6b11a9b7&hm=32f2d77cf03203570241c3c299966c53cf31b37add4f808d78f1390d2c26e901&" alt=""></div>
     <div class="glow" style="top:10%;right:3%"></div>
     <div class="wrap hero-grid">
       <div class="reveal">
@@ -326,7 +326,7 @@
  }).catch(()=>{});
 })();
 </script>
-<script defer src="/site-effects.js?v=0.38.7"></script>
+<script defer src="/site-effects.js?v=0.38.8"></script>
 <script src="/seasonal.js?v=0.38.3" defer></script>
 <script defer src="/ads-config.js"></script>
 <script defer src="/ads.js"></script>
