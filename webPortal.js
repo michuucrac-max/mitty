@@ -1078,6 +1078,11 @@ export function mountWebPortal(app, client) {
     }
     return changed;
   }
+  const communityExpiryTimer = setInterval(async () => {
+    try { const data = await loadCommunity(); if (purgeExpiredCommunity(data)) await saveCommunity(); }
+    catch (error) { console.error("[MOLLY][COMMUNITY][EXPIRY]", error.message); }
+  }, 10 * 60 * 1000);
+  communityExpiryTimer.unref?.();
   function socialAttachments(raw) {
     if (!Array.isArray(raw)) return [];
     if (raw.length > 5) throw new Error("Podés adjuntar hasta 5 archivos por publicación.");
