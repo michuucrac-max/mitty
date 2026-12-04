@@ -1190,6 +1190,8 @@ export function mountWebPortal(app, client) {
     if (!communityLimit(userId, "report", 5, 60 * 60 * 1000)) return res.status(429).json({ error: "Alcanzaste el límite temporal de reportes." });
     try {
       const data = await loadCommunity();
+      const restriction = (data.socialRestrictions || []).find(item => item.userId === userId && (item.type === "ban" || Number(item.until) > Date.now()));
+      if (restriction) return res.status(403).json({ error: "No tenés permitido participar en Social por ahora." });
       const post = data.posts[String(req.params.id)];
       if (!post || post.deletedAt || Date.now() >= (Number(post.expiresAt) || Number(post.createdAt) + 86400000)) return res.status(404).json({ error: "La publicación ya no está disponible." });
       if (String(post.authorId) === userId) return res.status(400).json({ error: "No podés reportar tu propia publicación." });
@@ -1362,10 +1364,12 @@ export function mountWebPortal(app, client) {
     if (!requireCsrf(req, res, req.mollySession)) return;
     try {
       const data = await loadCommunity();
+      const userId = String(req.mollySession.user.id);
+      const restriction = (data.socialRestrictions || []).find(item => item.userId === userId && (item.type === "ban" || Number(item.until) > Date.now()));
+      if (restriction) return res.status(403).json({ error: "No tenés permitido participar en Social por ahora." });
       const post = data.posts[String(req.params.id)];
-      if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación ya no está disponible." });
+      if (!post || post.deletedAt || Date.now() >= (Number(post.expiresAt) || Number(post.createdAt) + 86400000)) return res.status(404).json({ error: "La publicación ya no está disponible." });
       post.reactions ||= {};
-      const userId = req.mollySession.user.id;
       if (post.reactions[userId]) delete post.reactions[userId]; else post.reactions[userId] = "like";
       await saveCommunity();
       return res.json({ ok: true, reacted: Boolean(post.reactions[userId]), reactionCount: Object.keys(post.reactions).length });
