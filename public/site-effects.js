@@ -73,7 +73,8 @@
     const root=document.documentElement;
     const audioKey="molly_audio_preferences_v2";
     const readAudio=()=>{try{return JSON.parse(localStorage.getItem(audioKey)||"{}");}catch{return {};}};
-    let prefs={buttons:true,keys:false,music:false,style:"default",language:"javascript",...readAudio()};
+    let prefs={buttons:true,keys:false,music:false,volume:.55,style:"default",language:"javascript",...readAudio()};
+    prefs.volume=Math.max(0,Math.min(1,Number(prefs.volume??.55)));
     let audio=null,musicTimer=null,musicStarted=false,userInteracted=false,musicStep=0,musicNodes=[];
     const AudioContext=window.AudioContext||window.webkitAudioContext;
     function getAudio(){
@@ -87,7 +88,7 @@
       const oscillator=ac.createOscillator(),gain=ac.createGain(),now=ac.currentTime;
       oscillator.type=wave;oscillator.frequency.setValueAtTime(frequency,now);
       gain.gain.setValueAtTime(.0001,now);
-      gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),now+.012);
+      gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume*prefs.volume),now+.012);
       gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
       oscillator.connect(gain);gain.connect(ac.destination);
       oscillator.start(now);oscillator.stop(now+duration+.02);
@@ -147,15 +148,42 @@
       else if(userInteracted)startMusic();
     }
     window.addEventListener("molly:preferences",event=>updateAudioPreferences(event.detail||{}));
+    function playSound(name="click"){
+      if(!prefs.buttons||prefs.volume<=0)return;
+      const sounds={
+        click:[[660,.045,.014,"sine"],[494,.04,.008,"sine"]],
+        hover:[[880,.035,.005,"sine"]],
+        open:[[523.25,.07,.012,"sine"],[659.25,.09,.009,"sine"]],
+        close:[[659.25,.06,.01,"sine"],[440,.08,.008,"sine"]],
+        success:[[523.25,.07,.012,"sine"],[659.25,.07,.012,"sine"],[783.99,.12,.012,"sine"]],
+        error:[[220,.11,.014,"triangle"],[164.81,.14,.01,"triangle"]],
+        toggle:[[587.33,.045,.01,"sine"],[783.99,.055,.008,"sine"]]
+      };
+      (sounds[name]||sounds.click).forEach((tone,index)=>setTimeout(()=>playTone(...tone),index*42));
+    }
+    window.MollySounds={play:playSound,setVolume(value){prefs.volume=Math.max(0,Math.min(1,Number(value)||0));try{localStorage.setItem(audioKey,JSON.stringify(prefs));}catch{}},getVolume(){return prefs.volume;}};
     function soundClick(event){
       const target=event.target instanceof Element?event.target.closest("button,a,[role=button],input[type=button],input[type=submit],summary"):null;
-      if(target&&!target.disabled&&target.getAttribute("aria-disabled")!=="true"&&!target.closest("[data-no-sound]")&&prefs.buttons){
-        playTone(660,.055,.018,"sine");
-        setTimeout(()=>playTone(494,.045,.009,"sine"),35);
+      if(target&&!target.disabled&&target.getAttribute("aria-disabled")!=="true"&&!target.closest("[data-no-sound]")){
+        if(target.matches("button[aria-expanded='false'],[data-sound='open']"))playSound("open");
+        else if(target.matches("button[aria-expanded='true'],[data-sound='close']"))playSound("close");
+        else if(target.matches("[data-sound]"))playSound(target.dataset.sound);
+        else if(!target.matches("input[type=checkbox],input[type=radio],select"))playSound("click");
       }
       if(prefs.music)startMusic();
     }
     document.addEventListener("click",soundClick,true);
+    document.addEventListener("pointerover",event=>{
+      if(!prefs.buttons||!event.isTrusted||!(event.target instanceof Element))return;
+      const target=event.target.closest("button,a,[role=button],summary");
+      if(target&&!target.disabled&&!target.closest("[data-no-sound]")&&target!==event.relatedTarget&&!target.contains(event.relatedTarget))playSound("hover");
+    },{capture:true,passive:true});
+    document.addEventListener("change",event=>{
+      const target=event.target;
+      if(target instanceof Element&&target.matches("input[type=checkbox],input[type=radio],select")&&!target.closest("[data-no-sound]"))playSound("toggle");
+    },true);
+    document.addEventListener("toggle",event=>{if(event.target instanceof HTMLDetailsElement)playSound(event.target.open?"open":"close");},true);
+    document.addEventListener("molly:sound",event=>playSound(event.detail?.name||"click"));
     document.addEventListener("keydown",event=>{
       if(event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.key.length!==1)return;
       if(!(event.target instanceof Element)||event.target.closest("input[type=password],[data-no-key-sound]"))return;
