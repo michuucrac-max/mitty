@@ -135,5 +135,9 @@
   "0.38.20": {
     "title": "Radio Molly vuelve a las estaciones del año",
     "description": "• Se recuperaron las cuatro estaciones musicales: Invierno, Primavera, Verano y Otoño, con 20 pistas cada una.\\n• Se añadió Ambiental y especial con 10 pistas adicionales.\\n• Las canciones de Navidad, Halloween y otras festividades se integran en la estación correspondiente y no crean categorías separadas.\\n• Las 90 pistas se seleccionaron del catálogo de Audionautix alojado en Wikimedia Commons bajo licencia Creative Commons BY 3.0; se conserva autoría y enlace a la fuente.\\n• La reproducción aleatoria y el cambio de estación mantienen listas independientes."
+  },
+  "0.38.21": {
+    "title": "Radio Molly: música de temporada y clásicos instrumentales",
+    "description": "• Invierno incorpora villancicos instrumentales: Oh Holy Night y Silent Night, junto a Away in a Manger.\\n• Se añadieron obras instrumentales de Ludwig van Beethoven, Wolfgang Amadeus Mozart, Johann Sebastian Bach y Frédéric Chopin.\\n• La música clásica se distribuyó entre las estaciones y la lista Ambiental y especial.\\n• Se conservaron 20 pistas por estación y 10 ambientales (90 en total).\\n• Cada pista enlaza su ficha de origen y muestra su licencia individual: CC0, dominio público o CC BY 3.0 cuando corresponde.\\n• Se corrigió el texto general de licencias para no presentar todas las grabaciones como CC BY 3.0."
   }
 }
