@@ -1,0 +1,113 @@
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const seasons={
+ winter:{label:"Invierno",icon:"❄️",root:48,names:["Copos de cristal","Ventana nevada","Luz de diciembre","Taza de canela","Noche de aurora","Bosque dormido","Estrellas de hielo","Hogar cálido","Vals de escarcha","Primer amanecer"],instruments:["Piano","Campanas","Cuerdas","Flauta","Marimba","Piano y cello","Campanas y arpa","Flauta y cuerdas","Marimba y piano","Arpa y cello"]},
+ spring:{label:"Primavera",icon:"🌸",root:55,names:["Jardín despierto","Lluvia de pétalos","Brisa de abril","Flores al sol","Pequeño colibrí","Río de colores","Mañana brillante","Danza de magnolias","Prado secreto","Día de nuevos comienzos"],instruments:["Piano","Marimba","Flauta","Arpa","Campanas","Piano y flauta","Cuerdas y arpa","Marimba y campanas","Flauta y cello","Piano y cuerdas"]},
+ summer:{label:"Verano",icon:"☀️",root:57,names:["Sol de verano","Costa dorada","Días de sandía","Cielo turquesa","Brisa del mar","Isla tranquila","Tarde luminosa","Danza tropical","Nubes de algodón","Atardecer infinito"],instruments:["Marimba","Piano","Flauta","Campanas","Guitarra suave","Marimba y bajo","Flauta y arpa","Piano y percusión","Cuerdas y marimba","Arpa y flauta"]},
+ autumn:{label:"Otoño",icon:"🍂",root:50,names:["Hojas que bailan","Café y lluvia","Camino ámbar","Bosque de cobre","Viento tranquilo","Cartas de otoño","Luz entre ramas","Danza de hojas","Tarde dorada","Última hoja"],instruments:["Piano","Cello","Marimba","Cuerdas","Flauta","Piano y cello","Arpa y cuerdas","Campanas y piano","Cello y flauta","Piano y marimba"]}
+};
+const motifs=[
+[0,2,4,7,4,2,1,2,0,4,7,9,7,4,2,0],
+[0,4,3,5,7,5,3,2,0,2,5,9,7,5,4,2],
+[0,2,5,4,2,7,5,4,3,2,4,7,11,9,7,4],
+[7,9,11,9,7,5,4,2,0,2,4,5,7,4,2,0],
+[0,3,5,8,7,5,3,2,0,5,8,10,8,5,3,2],
+[0,2,4,5,4,7,9,7,5,4,2,4,7,5,2,0],
+[4,7,9,11,9,7,5,4,2,5,7,9,7,5,4,2],
+[0,5,4,2,7,9,7,5,4,2,0,2,5,7,5,2],
+[0,2,7,5,4,9,7,5,2,4,7,11,9,7,4,0],
+[7,5,4,2,0,2,4,7,9,7,5,4,2,4,5,7]
+];
+const arrangements=[
+{bpm:88,voice:"piano",pad:"strings",bass:"bass"},
+{bpm:96,voice:"bell",pad:"piano",bass:"bass"},
+{bpm:82,voice:"flute",pad:"strings",bass:"bass"},
+{bpm:104,voice:"marimba",pad:"piano",bass:"bass"},
+{bpm:90,voice:"piano",pad:"bell",bass:"bass"},
+{bpm:76,voice:"flute",pad:"strings",bass:"bass"},
+{bpm:100,voice:"bell",pad:"strings",bass:"bass"},
+{bpm:110,voice:"marimba",pad:"flute",bass:"bass"},
+{bpm:84,voice:"piano",pad:"flute",bass:"bass"},
+{bpm:92,voice:"flute",pad:"bell",bass:"bass"}
+];
+const scales=[[0,2,4,7,9,12,14,16,19,21,24,26],[0,2,3,5,7,9,10,12,14,15,17,19],[0,2,4,5,7,9,11,12,14,16,17,19],[0,2,3,5,7,8,10,12,14,15,17,19]];
+const chordSets=[[0,5,3,4],[0,3,5,4],[0,4,5,3],[0,5,4,0]];
+let season=localStorage.getItem("molly_current_season")||seasonFromDate();
+if(!seasons[season])season=seasonFromDate();
+let order=[],orderIndex=0,track=null,step=0,playing=false,timer=null,startedAt=0,elapsedBase=0,context=null,master=null,trackDuration=0,volume=.55;
+const acClass=window.AudioContext||window.webkitAudioContext;
+function seasonFromDate(){const m=new Date().getMonth();return m===11||m<=1?"winter":m<=4?"spring":m<=7?"summer":"autumn";}
+function shuffle(items){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function buildOrder(){order=shuffle(Array.from({length:10},(_,i)=>i));orderIndex=0;}
+function audio(){if(!acClass)return null;if(!context){context=new acClass();master=context.createGain();master.gain.value=volume;master.connect(context.destination);}return context;}
+function hz(midi){return 440*Math.pow(2,(midi-69)/12);}
+function voice(freq,duration,level,type){
+ const ac=audio();if(!ac||!master)return;
+ const now=ac.currentTime,osc=ac.createOscillator(),gain=ac.createGain(),filter=ac.createBiquadFilter();
+ osc.type=type==="flute"?"sine":type==="bell"?"sine":type==="strings"?"sawtooth":type==="marimba"?"triangle":type==="bass"?"triangle":"triangle";
+ osc.frequency.setValueAtTime(freq,now);
+ filter.type="lowpass";filter.frequency.setValueAtTime(type==="strings"?1700:type==="flute"?2400:5000,now);
+ gain.gain.setValueAtTime(.0001,now);
+ const peak=level*(type==="strings"?.42:1);
+ gain.gain.exponentialRampToValueAtTime(Math.max(.0002,peak),now+(type==="bell"?.008:.025));
+ gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+ osc.connect(filter);filter.connect(gain);gain.connect(master);osc.start(now);osc.stop(now+duration+.04);
+ if(type==="bell"||type==="piano"||type==="marimba"){
+  const overtone=ac.createOscillator(),og=ac.createGain();overtone.type="sine";overtone.frequency.value=freq*(type==="bell"?2.76:2);
+  og.gain.setValueAtTime(.0001,now);og.gain.exponentialRampToValueAtTime(Math.max(.0001,peak*.22),now+.008);og.gain.exponentialRampToValueAtTime(.0001,now+duration*.55);
+  overtone.connect(og);og.connect(master);overtone.start(now);overtone.stop(now+duration*.6);
+ }
+}
+function currentTrack(){const meta=seasons[season],index=order[orderIndex];return {index,name:meta.names[index],instrument:meta.instruments[index],arr:arrangements[index],motif:motifs[(index+(season==="spring"?2:season==="summer"?4:season==="autumn"?6:0))%motifs.length],meta};}
+function startTrack(index){
+ stopTimer();if(index!==undefined)orderIndex=(index+10)%10;
+ if(!order.length)buildOrder();
+ track=currentTrack();step=0;elapsedBase=0;trackDuration=64*60/track.arr.bpm*2;
+ $("season").textContent=track.meta.label.toUpperCase()+" · "+String(track.index+1).padStart(2,"0")+" / 10";
+ $("track").textContent=track.name;$("subtitle").textContent=track.instrument+" · composición original";
+ $("artIcon").textContent=track.meta.icon;$("duration").textContent=time(trackDuration);
+ $("count").textContent="10 pistas esta temporada · 40 en total";
+ if(playing){startedAt=performance.now();tick();}
+}
+function stopTimer(){if(timer){clearTimeout(timer);timer=null;}}
+function tick(){
+ if(!playing||!track)return;
+ const ac=audio();if(!ac)return;
+ const beat=60/track.arr.bpm/2,pattern=track.motif,idx=step%16;
+ const scale=scales[["winter","spring","summer","autumn"].indexOf(season)];
+ const chord=chordSets[["winter","spring","summer","autumn"].indexOf(season)][Math.floor(step/16)%4];
+ const root=track.meta.root+chord;
+ const degree=pattern[idx],midi=track.meta.root+scale[degree%scale.length]+12;
+ const accent=idx===0||idx===8;
+ voice(hz(midi),beat*(track.arr.voice==="bell"?1.7:1.25),accent?.075:.052,track.arr.voice);
+ if(idx%2===0)voice(hz(track.meta.root+scale[(degree+3)%scale.length]+12),beat*.85,.018,track.arr.pad);
+ if(idx===0||idx===8) {
+   [0,2,4].forEach((d,i)=>voice(hz(root+scale[(chord+d)%scale.length]+(i===2?12:0)),beat*7,.012,"strings"));
+   voice(hz(track.meta.root-12+scale[chord%scale.length]),beat*3,.035,"bass");
+ }
+ step++;
+ const elapsed=elapsedBase+(performance.now()-startedAt)/1000;
+ $("progress").style.width=Math.min(100,elapsed/trackDuration*100)+"%";$("elapsed").textContent=time(Math.min(trackDuration,elapsed));
+ if(step>=128){elapsedBase=0;orderIndex=(orderIndex+1)%10;if(orderIndex===0)buildOrder();startTrack(orderIndex);return;}
+ timer=setTimeout(tick,beat*1000);
+}
+function time(n){const s=Math.max(0,Math.floor(n));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
+async function play(){const ac=audio();if(!ac)return;if(ac.state==="suspended")await ac.resume();if(!track){if(!order.length)buildOrder();startTrack(0);}if(playing)return;playing=true;startedAt=performance.now();$("toggle").textContent="Ⅱ";$("status").textContent="Reproduciendo";tick();}
+function pause(){if(!playing)return;elapsedBase+=Math.max(0,(performance.now()-startedAt)/1000);playing=false;stopTimer();$("toggle").textContent="▶";$("status").textContent="En pausa";}
+function next(){if(!order.length)buildOrder();orderIndex=(orderIndex+1)%10;if(orderIndex===0)buildOrder();startTrack(orderIndex);}
+function previous(){if(!order.length)buildOrder();orderIndex=(orderIndex+9)%10;startTrack(orderIndex);}
+function changeSeason(nextSeason){if(!seasons[nextSeason]||nextSeason===season)return;const wasPlaying=playing;pause();season=nextSeason;localStorage.setItem("molly_current_season",season);buildOrder();startTrack(0);if(wasPlaying)play();}
+$("toggle").addEventListener("click",()=>playing?pause():play());
+$("next").addEventListener("click",next);$("previous").addEventListener("click",previous);
+$("volume").addEventListener("input",e=>{volume=Number(e.target.value)/100;$("volumeValue").textContent=e.target.value+"%";if(master)master.gain.setTargetAtTime(volume,context.currentTime,.04);});
+window.addEventListener("storage",event=>{
+ if(event.key==="molly_current_season"&&event.newValue)changeSeason(event.newValue);
+ if(event.key==="molly_audio_preferences_v2"){try{const p=JSON.parse(event.newValue||"{}");if(p.music===false)pause();}catch{}}
+});
+window.addEventListener("beforeunload",()=>{pause();if(context)context.close().catch(()=>{});});
+buildOrder();startTrack(0);
+const settings=(()=>{try{return JSON.parse(localStorage.getItem("molly_audio_preferences_v2")||"{}");}catch{return {};}})();
+if(settings.music===true&&new URLSearchParams(location.search).get("autoplay")==="1"){play().catch(()=>{$("status").textContent="Pulsa reproducir para activar el audio";});}
+else $("status").textContent="Pulsa reproducir para comenzar";
+})();
