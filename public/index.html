@@ -36,10 +36,10 @@
     .nav-cta:hover,.btn:hover{transform:translateY(-3px);filter:brightness(1.08);box-shadow:0 14px 34px #b66be34a}
     .status-metrics{gap:10px}.status-metrics strong{font-size:.85rem}
     .hero{position:relative;padding:62px 0 88px;isolation:isolate}
-    .banner{position:absolute;inset:0;z-index:0;overflow:hidden;opacity:.42;pointer-events:none}
-    .banner img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%;filter:saturate(.9)}
-    .banner:after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#140d20 0%,#140d20c9 48%,#140d2099 100%),linear-gradient(0deg,#140d20,transparent 65%)}
-    .hero-grid{position:relative;z-index:2;display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:52px;min-height:430px}
+    .banner{position:absolute;inset:0 0 0;z-index:-1;overflow:hidden;opacity:.28}
+    .banner img{width:100%;height:100%;object-fit:cover;object-position:center 42%;filter:saturate(.85)}
+    .banner:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#140d20 0%,#140d20c9 48%,#140d2099 100%),linear-gradient(0deg,#140d20,transparent 65%)}
+    .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:52px;min-height:430px}
     .eyebrow{display:inline-flex;align-items:center;gap:9px;padding:8px 13px;border:1px solid #e5b5ff38;border-radius:99px;background:#ffffff0b;color:#f4c8ff;font-size:.82rem;font-weight:800;letter-spacing:.02em}
     .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--pink);box-shadow:0 0 12px var(--pink)}
     h1{font-size:clamp(3.2rem,7.5vw,6rem);line-height:.96;letter-spacing:-.078em;margin:24px 0 18px}
@@ -49,7 +49,7 @@
     .hero-note{margin-top:22px;color:#b7a5c3;font-size:.83rem}
     .showcase{position:relative;display:grid;place-items:center;min-height:350px}
     .orb{position:absolute;width:290px;height:290px;border-radius:50%;background:linear-gradient(135deg,#d66fc14a,#9473ec36);filter:blur(3px);animation:breathe 5s ease-in-out infinite}
-    .bot-art{position:relative;width:min(270px,76vw);height:235px;object-fit:cover;object-position:center 24%;border:1px solid #ffffff22;border-radius:26px;filter:drop-shadow(0 18px 28px #05030c66);animation:float 5s ease-in-out infinite}.showcase .orb{width:340px;height:340px;background:radial-gradient(circle,#ffacd54d,#b99aff22 68%,transparent 72%)}@media(max-width:700px){.hero-grid{grid-template-columns:1fr;gap:12px}.showcase{min-height:330px}.bot-art{height:220px;width:min(250px,78vw);object-fit:cover}}
+    .bot-art{position:relative;width:min(310px,82vw);height:330px;object-fit:cover;object-position:center 28%;border:1px solid #ffffff22;border-radius:26px;filter:drop-shadow(0 18px 28px #05030c66);animation:float 5s ease-in-out infinite}.showcase .orb{width:340px;height:340px;background:radial-gradient(circle,#ffacd54d,#b99aff22 68%,transparent 72%)}@media(max-width:700px){.hero-grid{grid-template-columns:1fr;gap:12px}.showcase{min-height:330px}.bot-art{height:300px;width:min(280px,82vw);object-fit:cover}}
     .float-tag{position:absolute;padding:12px 15px;border-radius:16px;background:#281b38e8;border:1px solid #ffffff24;box-shadow:var(--shadow);font-size:.86rem;font-weight:800;animation:float 4s ease-in-out infinite}
     
 
@@ -69,8 +69,8 @@
     .feature-icon{width:49px;height:49px;border-radius:16px;display:grid;place-items:center;font-size:1.45rem;background:linear-gradient(135deg,#ed91c52c,#a58aff2c);border:1px solid #ffffff18}
     .feature h3{font-size:1.08rem;margin:17px 0 8px}.feature p{font-size:.91rem;line-height:1.7;color:var(--muted);margin:0}
     .about{display:grid;grid-template-columns:.9fr 1.1fr;gap:44px;align-items:center}
-    .about-art{height:320px;min-height:0;aspect-ratio:4/3;border-radius:28px;border:1px solid var(--line);background:linear-gradient(145deg,#a66ce52b,#e982bd1c);display:grid;place-items:center;overflow:hidden}
-    .about-art img{display:block;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center 35%}
+    .about-art{min-height:300px;border-radius:28px;border:1px solid var(--line);background:linear-gradient(145deg,#a66ce52b,#e982bd1c);display:grid;place-items:center;overflow:hidden}
+    .about-art img{width:100%;height:100%;max-height:360px;object-fit:cover}
     .about-copy h2{margin:10px 0 16px}.about-copy p{color:var(--muted);line-height:1.85}
     .check-list{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:13px;color:#eadcf1}
     .check-list li{display:flex;gap:10px;align-items:flex-start}.check-list b{color:var(--pink)}
@@ -97,8 +97,8 @@
     .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}.reveal.visible{opacity:1;transform:translateY(0)}
     @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
     @keyframes breathe{0%,100%{transform:scale(.96);opacity:.7}50%{transform:scale(1.06);opacity:1}}
-    @media(max-width:800px){.hero-grid{grid-template-columns:1fr;gap:15px}.hero{padding-top:55px}.showcase{min-height:310px}.bot-art{width:200px;height:205px;object-fit:cover}.features{grid-template-columns:repeat(2,1fr)}.about{grid-template-columns:1fr;gap:26px}.about-art{height:230px;min-height:0}.links{gap:15px}}
-    @media(max-width:540px){.wrap{width:calc(100% - 30px)}nav{height:66px}.links a:nth-child(2){display:none}.nav-cta{padding:10px 12px;font-size:.8rem}.hero{padding:48px 0 60px}h1{font-size:3.45rem}.lead{font-size:1rem}.showcase{min-height:270px}.bot-art{width:180px;height:190px;object-fit:cover;border-radius:22px}.orb{width:220px;height:220px}.tag-one{left:0;top:22px}.tag-two{right:0;bottom:20px}.float-tag{font-size:.76rem;padding:10px 12px}section{padding:68px 0}.features,.team{grid-template-columns:1fr}.feature{min-height:unset}.status-panel{align-items:flex-start;flex-direction:column}.status-panel .btn{width:100%}.closing-card{padding:43px 18px}}
+    @media(max-width:800px){.hero-grid{grid-template-columns:1fr;gap:15px}.hero{padding-top:55px}.showcase{min-height:310px}.bot-art{width:220px;height:280px;object-fit:cover}.features{grid-template-columns:repeat(2,1fr)}.about{grid-template-columns:1fr;gap:26px}.about-art{min-height:230px}.links{gap:15px}}
+    @media(max-width:540px){.wrap{width:calc(100% - 30px)}nav{height:66px}.links a:nth-child(2){display:none}.nav-cta{padding:10px 12px;font-size:.8rem}.hero{padding:48px 0 60px}h1{font-size:3.45rem}.lead{font-size:1rem}.showcase{min-height:270px}.bot-art{width:190px;height:250px;object-fit:cover;border-radius:22px}.orb{width:220px;height:220px}.tag-one{left:0;top:22px}.tag-two{right:0;bottom:20px}.float-tag{font-size:.76rem;padding:10px 12px}section{padding:68px 0}.features,.team{grid-template-columns:1fr}.feature{min-height:unset}.status-panel{align-items:flex-start;flex-direction:column}.status-panel .btn{width:100%}.closing-card{padding:43px 18px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
   </style>
 <style id="molly-cookie-style">
@@ -122,20 +122,19 @@
 .molly-profile-trigger{display:flex;align-items:center;gap:8px;height:42px;padding:5px 10px;border:1px solid #ffffff25;border-radius:14px;background:#ffffff0b;color:inherit;font:inherit;cursor:pointer}
 .molly-profile-trigger img{width:29px;height:29px;border-radius:50%;object-fit:cover}
 .molly-profile-menu{position:absolute;right:0;top:calc(100% + 9px);z-index:1001;min-width:190px;padding:7px;border:1px solid #ffffff25;border-radius:14px;background:#21152f;box-shadow:0 16px 38px #0008}
-.molly-profile-menu[hidden]{display:none!important}.molly-profile-menu [hidden]{display:none!important}
+.molly-profile-menu[hidden]{display:none!important}
 .molly-profile-menu a,.molly-profile-menu button{display:block;width:100%;padding:10px 11px;border:0;border-radius:9px;background:transparent;color:#fff5ff;text-align:left;text-decoration:none;font:inherit;cursor:pointer}
 .molly-profile-menu a:hover,.molly-profile-menu button:hover{background:#ffffff12}
 @media(max-width:560px){.molly-global-nav{gap:6px;padding:0 10px}.molly-global-brand{font-size:.95rem}.molly-global-links{gap:4px}.molly-global-links>a{min-width:34px;width:36px;padding:0;font-size:.76rem}.molly-profile-trigger{padding:4px 7px}.molly-profile-trigger span.name{display:none}}
 </style>
 <link rel="stylesheet" href="/seasonal.css?v=0.32.0">
-  <link rel="stylesheet" href="/molly-design.css?v=0.40.0">
 </head>
 <body>
 <header>
   <nav class="wrap"><a class="molly-global-brand" href="/">♡ Molly</a><div style="display:flex;gap:10px;align-items:center"><a class="btn secondary" href="/economy">🏆 Economía global</a></div></nav>
 </header>
 <main><section class="hero" id="inicio">
-    <div class="banner"><img src="https://cdn.discordapp.com/attachments/1578097808995782769/1578103824646676520/molly-image-1796319670814.webp?ex=6b12fb37&is=6b11a9b7&hm=32f2d77cf03203570241c3c299966c53cf31b37add4f808d78f1390d2c26e901&" alt="Ilustración de Molly" loading="eager" fetchpriority="high"></div>
+    <div class="banner"><img src="https://cdn.discordapp.com/attachments/1578097808995782769/1578103824646676520/molly-image-1796319670814.webp?ex=6b12fb37&is=6b11a9b7&hm=32f2d77cf03203570241c3c299966c53cf31b37add4f808d78f1390d2c26e901&" alt=""></div>
     <div class="glow" style="top:10%;right:3%"></div>
     <div class="wrap hero-grid">
       <div class="reveal">
@@ -143,7 +142,7 @@
         <h1>Tu comunidad.<br><span class="gradient-text">Tu mundo.</span></h1>
         <p class="lead">Conocé Molly: una bot de Discord que reúne herramientas de administración, organización y entretenimiento para que tu comunidad tenga todo lo que necesita en un mismo lugar.</p>
         <div class="actions"><a class="btn primary" href="/dashboard">Abrir dashboard <span>↗</span></a><a class="btn secondary" href="/help">Centro de ayuda</a><a class="btn secondary" href="/donate">Apoyar a Molly ♡</a><a class="btn secondary" href="#funciones">Descubrir funciones</a></div>
-        <div class="hero-note">♡ Creada para hacer que cada comunidad se sienta especial.</div><div class="actions"><a class="btn secondary" href="/music-player.html">♫ Escuchar Radio Molly</a></div>
+        <div class="hero-note">♡ Creada para hacer que cada comunidad se sienta especial.</div><div class="actions"><a class="btn secondary" href="/music-player.html">♫ Escuchar música de Molly</a></div>
       </div>
       <div class="showcase reveal">
         <div class="orb"></div>
@@ -169,7 +168,7 @@
 
   <section id="sobre">
     <div class="wrap about">
-      <div class="about-art reveal"><img src="https://cdn.discordapp.com/attachments/1578097808995782769/1578103824646676520/molly-image-1796319670814.webp?ex=6b12fb37&is=6b11a9b7&hm=32f2d77cf03203570241c3c299966c53cf31b37add4f808d78f1390d2c26e901&" alt="Ilustración de Molly junto a la presentación" loading="lazy"></div>
+      <div class="about-art reveal"><img src="https://cdn.discordapp.com/attachments/1578097808995782769/1578103654827696301/molly-image-1796319630563.webp?ex=6b12fb0f&is=6b11a98f&hm=350ab220ad444e0cb7712065a47932a4eeffc5286842e63bb843d715382b88be&" alt="Banner de Molly"></div>
       <div class="about-copy reveal"><div class="kicker">Un poquito sobre mí</div><h2>Más que una bot, una compañera. <span class="gradient-text">♡</span></h2>
         <p>Molly está pensada para reunir funciones útiles en una experiencia sencilla y agradable. Queremos que configurar tu servidor sea más cómodo y que tengas herramientas para acompañar a tu comunidad en el día a día.</p>
         <ul class="check-list"><li><b>✦</b><span>Herramientas para administración y comunidad.</span></li><li><b>✦</b><span>Interacciones y paneles para configurar funciones.</span></li><li><b>✦</b><span>Mejoras continuas y nuevas ideas en desarrollo.</span></li></ul>
@@ -207,7 +206,7 @@
     <div class="wrap">
       <div class="section-head reveal"><div class="kicker">Las personas detrás del proyecto</div><h2>Conocé al equipo</h2><p>Un reconocimiento especial a quienes ayudan a construir y mejorar Molly.</p></div>
       <div class="team" id="developers"><div class="dev">Cargando equipo…</div></div>
-      <p class="team-note">☑️ Verificado · 🛠️ Desarrollador · 🛡️ Seguridad · 🌸 Trabajador de Molly — insignias oficiales del equipo de Molly.</p>
+      <p class="team-note">🛠️ Desarrollador · ☑️ Verificado — insignias oficiales del equipo de Molly.</p>
     </div>
   </section>
 
@@ -221,7 +220,7 @@
   <section id="molly-secret-customization" class="closing" hidden><div class="wrap"><div class="closing-card"><div class="kicker">Un detalle especial</div><h2>Tu estilo, a tu manera <span class="gradient-text">♡</span></h2><p>Desbloqueaste nuevas opciones para personalizar tu página.</p><a class="btn primary" href="/preferences">Abrir personalización especial ↗</a></div></div></section>
 
 <section class="molly-ad-slot" data-molly-ad="home" aria-label="Espacio publicitario" hidden><div class="molly-ad-label">Publicidad</div><p>Espacio reservado para anuncios aprobados.</p></section></main>
-<footer><div class="wrap foot"><span>♡ <strong>Molly</strong> · Un mundo mejor para tu comunidad.</span><span><a href="/help">Ayuda</a> · <a href="/donate">Donaciones</a> · <a href="/terms">Términos</a> · <a href="/privacy">Privacidad y cookies</a> · <a href="#novedades" id="molly-open-news">📌 Novedades</a></span><span>© <span id="year"></span> Molly. Hecha con dedicación.</span></div></footer>
+<footer><div class="wrap foot"><span>♡ <strong>Molly</strong> · Un mundo mejor para tu comunidad.</span><span><a href="/help">Ayuda</a> · <a href="/donate">Donaciones</a></span><span>© <span id="year"></span> Molly. Hecha con dedicación.</span></div></footer>
 <script>
   document.getElementById("year").textContent = new Date().getFullYear();
 
@@ -280,10 +279,10 @@
         const avatar=document.createElement("img");avatar.className="avatar";avatar.alt="";avatar.src=dev.avatar||"https://cdn.discordapp.com/embed/avatars/0.png";
         const info=document.createElement("div");info.style.minWidth="0";
         const name=document.createElement("div");name.className="dev-name";name.textContent=dev.name||"Desarrollador de Molly";
+        const id=document.createElement("div");id.className="dev-id";id.textContent="ID: "+dev.id;
         const badges=document.createElement("div");badges.className="badges";
-        const labels={verified:"☑️ Verificado",developer:"🛠️ Desarrollador",security:"🛡️ Seguridad","molly-worker":"🌸 Trabajador de Molly"};
-        for(const key of ["verified","developer","security","molly-worker"]){if(!(dev.badges||[]).includes(key))continue;const badge=document.createElement("span");badge.className="badge";badge.textContent=labels[key];badges.append(badge);}
-        info.append(name,badges);card.append(avatar,info);root.append(card);
+        for(const label of ["🛠️ Desarrollador","☑️ Verificado"]){const badge=document.createElement("span");badge.className="badge";badge.textContent=label;badges.append(badge);}
+        info.append(name,id,badges);card.append(avatar,info);root.append(card);
       }
       observeReveals();
     }catch{root.textContent="No se pudo cargar el equipo por el momento.";}
@@ -307,50 +306,29 @@
 
   setInterval(refreshStatus,30000);
 </script>
-<div id="molly-cookie-backdrop" role="dialog" aria-modal="true" aria-labelledby="molly-cookie-title" hidden><section id="molly-cookie-card"><h2 id="molly-cookie-title">♡ Tu privacidad importa</h2><p>Molly utiliza cookies técnicas para iniciar sesión con Discord y proteger tu sesión. También guarda preferencias de interfaz en el almacenamiento local del navegador. Si se activan anuncios de terceros, sus proveedores pueden utilizar tecnologías propias; consultá sus políticas.</p><p style="margin-top:10px"><a href="/terms">Términos de servicio</a> · <a href="/privacy#cookies">Política de cookies</a> · <a href="/privacy">Política de privacidad</a></p><div id="molly-cookie-actions"><button type="button" class="primary" id="molly-cookie-accept">Entendido</button></div></section></div>
+<div id="molly-cookie-backdrop" role="dialog" aria-modal="true" aria-labelledby="molly-cookie-title" hidden><section id="molly-cookie-card"><h2 id="molly-cookie-title">♡ Tu privacidad importa</h2><p>Molly utiliza cookies necesarias para mantener tu sesión e iniciar sesión con Discord. No usamos cookies publicitarias ni de seguimiento en esta web.</p><div id="molly-cookie-actions"><button type="button" id="molly-cookie-essential">Solo necesarias</button><button type="button" class="primary" id="molly-cookie-accept">Aceptar</button></div></section></div>
 <script>(function(){const key="molly_cookie_notice_v1";const box=document.getElementById("molly-cookie-backdrop");if(!box)return;let seen=false;try{seen=localStorage.getItem(key)==="accepted";}catch(_){}if(!seen){box.hidden=false;box.style.removeProperty("display");}function closeNotice(event){if(event){event.preventDefault();event.stopPropagation();}try{localStorage.setItem(key,"accepted");}catch(_){}box.hidden=true;box.style.setProperty("display","none","important");box.setAttribute("aria-hidden","true");box.removeAttribute("aria-modal");}document.getElementById("molly-cookie-accept")?.addEventListener("click",closeNotice,true);document.getElementById("molly-cookie-essential")?.addEventListener("click",closeNotice,true);})();</script><script id="molly-global-nav-script">
 (function(){
  const nav=document.querySelector("header nav");if(!nav||nav.dataset.mollyGlobal==="1")return;
  nav.dataset.mollyGlobal="1";nav.classList.add("molly-global-nav");
- nav.innerHTML='<a class="molly-global-brand" href="/">♡ Molly</a><div class="molly-global-links" aria-label="Navegación principal"><a href="/" aria-label="Inicio" title="Inicio">🏠</a><a href="/servers" aria-label="Servidores" title="Servidores">🌐</a><a href="/social" aria-label="Social" title="Social">👥</a><a href="/dashboard" aria-label="Dashboard" title="Dashboard">⚙️</a><a href="/preferences" aria-label="Personalizar y fanarts" title="Personalizar y fanarts">🎨</a><a href="/info" aria-label="Información, comandos y términos" title="Información y comandos">❔</a></div><div class="molly-profile"><button class="molly-profile-trigger" id="molly-profile-trigger" type="button" aria-expanded="false" aria-controls="molly-profile-menu"><img id="molly-profile-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt=""><span class="name" id="molly-profile-name">Perfil</span><span aria-hidden="true">⌄</span></button><div class="molly-profile-menu" id="molly-profile-menu" hidden><a href="#" id="molly-my-public-profile" hidden>♡ Mi perfil público</a><a href="/donate">💗 Donaciones</a><a href="/#equipo">👥 Equipo</a><a href="/dashboard">⚙️ Mi dashboard</a><a href="/auth/discord" id="molly-profile-login">Iniciar sesión con Discord</a><button type="button" id="molly-profile-logout" hidden>Cerrar sesión</button><p id="molly-profile-feedback" role="status" hidden></p></div></div>';
+ nav.innerHTML='<a class="molly-global-brand" href="/">♡ Molly</a><div class="molly-global-links" aria-label="Navegación principal"><a href="/" aria-label="Inicio" title="Inicio">🏠</a><a href="/servers" aria-label="Servidores" title="Servidores">🌐</a><a href="/social" aria-label="Social" title="Social">👥</a><a href="/dashboard" aria-label="Dashboard" title="Dashboard">⚙️</a><a href="/preferences" aria-label="Personalizar y fanarts" title="Personalizar y fanarts">🎨</a><a href="/info" aria-label="Información, comandos y términos" title="Información y comandos">❔</a></div><div class="molly-profile"><button class="molly-profile-trigger" id="molly-profile-trigger" type="button" aria-expanded="false" aria-controls="molly-profile-menu"><img id="molly-profile-avatar" src="https://cdn.discordapp.com/embed/avatars/0.png" alt=""><span class="name" id="molly-profile-name">Perfil</span><span aria-hidden="true">⌄</span></button><div class="molly-profile-menu" id="molly-profile-menu" hidden><a href="#" id="molly-my-public-profile" hidden>♡ Mi perfil público</a><a href="/donate">💗 Donaciones</a><a href="/#equipo">👥 Equipo</a><a href="/dashboard">⚙️ Mi dashboard</a><a href="/auth/discord" id="molly-profile-login">Iniciar sesión con Discord</a><button type="button" id="molly-profile-logout" hidden>Cerrar sesión</button></div></div>';
  const trigger=document.getElementById("molly-profile-trigger"),menu=document.getElementById("molly-profile-menu");
- const login=document.getElementById("molly-profile-login"),logout=document.getElementById("molly-profile-logout"),feedback=document.getElementById("molly-profile-feedback");
- const avatar=document.getElementById("molly-profile-avatar"),name=document.getElementById("molly-profile-name"),publicProfile=document.getElementById("molly-my-public-profile");
- const defaultAvatar="https://cdn.discordapp.com/embed/avatars/0.png";
- function closeMenu(){menu.hidden=true;trigger.setAttribute("aria-expanded","false");}
- function showSignedOut(){name.textContent="Perfil";avatar.src=defaultAvatar;publicProfile.hidden=true;login.hidden=false;logout.hidden=true;}
  trigger.addEventListener("click",()=>{const open=menu.hidden;menu.hidden=!open;trigger.setAttribute("aria-expanded",String(open));});
- document.addEventListener("click",event=>{if(!event.target.closest(".molly-profile"))closeMenu();});
- login.addEventListener("click",closeMenu);
- logout.addEventListener("click",async()=>{
-  if(logout.disabled)return;logout.disabled=true;feedback.hidden=true;
-  try{
-   const response=await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","x-csrf-token":window.__mollyCsrfToken||""},body:"{}"});
-   const result=await response.json().catch(()=>({}));
-   if(!response.ok||result.ok!==true)throw new Error(result.error||"No se pudo cerrar la sesión. Intentá nuevamente.");
-   window.__mollyCsrfToken="";showSignedOut();closeMenu();
-  }catch(error){feedback.textContent=error.message||"No se pudo cerrar la sesión.";feedback.hidden=false;}
-  finally{logout.disabled=false;}
- });
- fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}}).then(async response=>{
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||"No se pudo verificar tu sesión.");
-  if(!data.authenticated||!data.user){showSignedOut();return;}
-  window.__mollyCsrfToken=data.csrfToken||"";
-  name.textContent=data.user.globalName||data.user.username||"Mi cuenta";
-  publicProfile.href="/profile/"+encodeURIComponent(data.user.id);publicProfile.hidden=false;
-  avatar.src=data.user.avatar?"https://cdn.discordapp.com/avatars/"+encodeURIComponent(data.user.id)+"/"+encodeURIComponent(data.user.avatar)+".png?size=64":defaultAvatar;
-  login.hidden=true;logout.hidden=false;
- }).catch(error=>{
-  showSignedOut();feedback.textContent=error.message||"No se pudo cargar tu cuenta.";feedback.hidden=false;
- });
+ document.addEventListener("click",e=>{if(!e.target.closest(".molly-profile")){menu.hidden=true;trigger.setAttribute("aria-expanded","false");}});
+ fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(data=>{
+   if(!data.authenticated||!data.user)return;
+   document.getElementById("molly-profile-name").textContent=data.user.globalName||data.user.username||"Mi cuenta";
+   const publicProfile=document.getElementById("molly-my-public-profile");publicProfile.href="/profile/"+data.user.id;publicProfile.hidden=false;
+   document.getElementById("molly-profile-avatar").src=data.user.avatar?"https://cdn.discordapp.com/avatars/"+data.user.id+"/"+data.user.avatar+".png?size=64":"https://cdn.discordapp.com/embed/avatars/0.png";
+   document.getElementById("molly-profile-login").hidden=true;
+   const logout=document.getElementById("molly-profile-logout");logout.hidden=false;
+   logout.addEventListener("click",async()=>{try{await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","x-csrf-token":data.csrfToken},body:"{}"});}finally{location.reload();}});
+ }).catch(()=>{});
 })();
 </script>
-<script defer src="/site-effects.js?v=0.38.22"></script>
- <script defer src="/release-popup.js?v=0.40.0"></script>
+<script defer src="/site-effects.js?v=0.38.8"></script>
 <script src="/seasonal.js?v=0.38.3" defer></script>
 <script defer src="/ads-config.js"></script>
 <script defer src="/ads.js"></script>
-  <script defer src="/molly-design.js?v=0.40.0"></script>
 </body>
 </html>
