@@ -111,5 +111,9 @@
   "0.38.14": {
     "title": "Radio Molly: biblioteca única de 100 pistas",
     "description": "• Se eliminaron las temporadas y las listas musicales por fecha. Radio Molly utiliza una sola biblioteca continua y aleatoria.\\n• Se añadieron 100 pistas instrumentales de Audionautix alojadas en Wikimedia Commons bajo CC BY 3.0, con atribución al autor y enlaces a sus fichas.\\n• La biblioteca queda incluida directamente en el reproductor y ya no depende de una consulta externa para aparecer.\\n• Las pistas que no respondan se omiten automáticamente para continuar la reproducción."
+  },
+  "0.38.15": {
+    "title": "Radio Molly: página y ventana reparadas",
+    "description": "• Se corrigió el error que detenía el reproductor: ahora existe el enlace de atribución que utiliza el código al cargar cada pista.\\n• Radio Molly conserva su página independiente y su ventana emergente desde el botón flotante.\\n• La ventana emergente solicita iniciar la reproducción; si el navegador bloquea el autoplay, el botón de reproducir queda disponible.\\n• Se retiraron los scripts y estilos de temporadas de la página de radio."
   }
 }
