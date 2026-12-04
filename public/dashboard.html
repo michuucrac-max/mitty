@@ -12,6 +12,7 @@ a{color:inherit;text-decoration:none}button,input,textarea,select{font:inherit}b
 </style>
 <link rel="stylesheet" href="/seasonal.css?v=0.32.0">
   <link rel="stylesheet" href="/molly-design.css?v=0.40.0">
+  <link rel="stylesheet" href="/molly-design.css?v=0.40.0">
 </head>
 <body>
 <header><div class="top"><a class="brand" href="/">♡ MOLLY</a><div class="nav"><a class="icon-link" href="/" aria-label="Inicio" title="Inicio">🏠</a><a class="icon-link" href="/terms" aria-label="Términos" title="Términos">📜</a><details class="account hidden" id="account"><summary><img id="avatar" alt=""><span id="username"></span><span aria-hidden="true">⌄</span></summary><div class="profile-menu"><button id="logout" type="button">↪ Cerrar sesión</button></div></details></div></div></header>
@@ -259,5 +260,6 @@ $("save-profile").addEventListener("click",async()=>{try{await api("/api/servers
 boot();setInterval(()=>{if(document.visibilityState==="visible"&&!$("app").classList.contains("hidden")){loadGuilds({silent:true});if(selected&&!$("server-overview").classList.contains("hidden"))loadOverview();}},15000);
 </script><script defer src="/site-effects.js?v=0.38.5"></script>
   <script src="/seasonal.js?v=0.38.3" defer></script>
+  <script defer src="/molly-design.js?v=0.40.0"></script>
   <script defer src="/molly-design.js?v=0.40.0"></script>
 </body></html>
