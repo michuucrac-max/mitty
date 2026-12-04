@@ -6,7 +6,7 @@ tracks.push(...[{"title":"Suite para orquesta n.º 3 · Aria","artist":"Johann S
 
 async function loadCommonsInstrumentals(){
  const api="https://commons.wikimedia.org/w/api.php";
- const allowed=license=>/public domain|public domain mark|cc0|cc by(?:-sa)?\s*[1234](?:\.\\d)?/i.test(license||"")&&!/non.?commercial|no derivatives|\bNC\b|\bND\b/i.test(license||"");
+ const allowed=license=>/public domain|public domain mark|cc0|cc by(?:-sa)?/i.test(license||"")&&!/non.?commercial|no derivatives|\bNC\b|\bND\b/i.test(license||"");
  const clean=value=>{const box=document.createElement("textarea");box.innerHTML=String(value||"");return box.value.replace(/<[^>]*>/g,"").trim();};
  const seen=new Set(tracks.map(t=>t.source));
  const added=[];
