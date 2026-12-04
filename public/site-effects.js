@@ -55,7 +55,7 @@
     const audioKey="molly_audio_preferences_v2";
     const readAudio=()=>{try{return JSON.parse(localStorage.getItem(audioKey)||"{}");}catch{return {};}};
     let audioPrefs=readAudio();
-    window.addEventListener("molly:preferences",event=>{audioPrefs=event.detail||{};root.dataset.style=audioPrefs.style||"default";root.dataset.programLanguage=audioPrefs.language||"javascript";if(audioPrefs.style==="programmer")document.querySelectorAll("button,.btn").forEach(el=>{el.setAttribute("data-command-prefix",audioPrefs.language==="python"?"$":audioPrefs.language==="cpp"?">":"$");});if(audioPrefs.style==="symbolic")applySymbolic();});
+    window.addEventListener("molly:preferences",event=>{audioPrefs=event.detail||{};root.dataset.style=audioPrefs.style||"default";root.dataset.programLanguage=audioPrefs.language||"javascript";if(audioPrefs.style==="programmer")document.querySelectorAll("button,.btn").forEach(el=>{el.setAttribute("data-command-prefix",audioPrefs.language==="python"?">>>":audioPrefs.language==="cpp"?"::":">");});if(audioPrefs.style==="symbolic")applySymbolic();});
     const soundOn=()=>audioPrefs.buttons!==false&&(()=>{try{return localStorage.getItem("molly_button_sounds_v1")!=="off";}catch{return true;}})();
     const keysOn=()=>audioPrefs.keys===true;
     const musicOn=()=>audioPrefs.music===true;
