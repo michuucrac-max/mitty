@@ -27,7 +27,7 @@ import { flushEngagementStorage } from "./engagementFeatures.js";
 import { flushCommunityStorage } from "./communityFeatures.js";
 import { initializeDatabase, isDatabaseReady, getStoredJson, setStoredJson } from "./database.js";
 import { loadPrefixConfig, getGuildPrefix, handlePrefixSlash } from "./prefixConfig.js";
-import { handleSocialInteraction, detectUpdateDraft } from "./socialFeatures.js";
+import { handleSocialInteraction, notifySubscribersOnNewRelease } from "./socialFeatures.js";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -459,7 +459,7 @@ client.once(
 
         startStatusRotation(readyClient);
 
-        await detectUpdateDraft();
+        await notifySubscribersOnNewRelease(readyClient);
         await registerDashboard(readyClient);
         setRankupCallback(sendRankupMessage);
         startCommunityFeatures(readyClient);
