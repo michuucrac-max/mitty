@@ -189,7 +189,7 @@
     "title": "Seguidores y seguidos sincronizados",
     "description": "• Se corrige la carga de seguidores y seguidos para consultar los datos sociales actuales de PostgreSQL antes de mostrar las listas.\n• El seguimiento recién realizado ahora se refleja en el perfil y en la lista correspondiente.\n• Se refuerza la sincronización de la actividad de seguimiento y del feed social."
   },
-  "0.39.5": {
+  "0.39.31": {
     "title": "Perfiles personalizados y conexiones reparadas",
     "description": "• Las listas de seguidores y seguidos conservan los perfiles aunque Discord no permita resolver sus datos en ese momento.\n• Se guarda la identidad básica al seguir una cuenta para mostrar nombres y avatares en las listas.\n• Se añade una placa de nombre personalizable con texto, color y partículas.\n• El color y la imagen de fondo se aplican a toda la página del perfil, sin recolorear el panel de información.\n• Se actualizan las novedades públicas de Molly."
   }
