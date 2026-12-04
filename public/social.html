@@ -132,7 +132,7 @@ async function loadModerators(){
 $("moderator-form").addEventListener("submit",async event=>{
  event.preventDefault();if(!canManageModerators)return;
  const input=$("moderator-user-id"),button=$("moderator-form").querySelector("button"),status=$("moderator-status"),userId=input.value.trim();
- if(!/^\\d{17,20}$/.test(userId)){status.textContent="Ingresá un ID de Discord válido.";return;}
+ if(!/^[0-9]{17,20}$/.test(userId)){status.textContent="Ingresá un ID de Discord válido.";return;}
  button.disabled=true;status.textContent="Asignando insignia…";
  try{
   await api("/api/community/moderation/moderators",{method:"POST",body:JSON.stringify({action:"add",userId})});
