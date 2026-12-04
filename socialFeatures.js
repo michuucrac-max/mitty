@@ -64,6 +64,29 @@ export function getSocialProfile(userId) {
   return { bio: p.bio, status: p.status, color: p.color, avatarUrl: p.avatarUrl, bannerUrl: p.bannerUrl,
     followers: p.followers.length, following: p.following.length };
 }
+export function updateSocialProfile(userId, fields = {}) {
+  if (!/^\d{17,20}$/.test(String(userId || ""))) throw new Error("Perfil no válido.");
+  const p = ensureSocial(userId);
+  const bio = String(fields.bio ?? p.bio).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 190);
+  const status = String(fields.status ?? p.status).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60) || "Disponible";
+  const color = String(fields.color ?? p.color).trim().replace(/^#/, "");
+  const avatarUrl = String(fields.avatarUrl ?? p.avatarUrl ?? "").trim();
+  const bannerUrl = String(fields.bannerUrl ?? p.bannerUrl ?? "").trim();
+  if (!/^[0-9a-f]{6}$/i.test(color)) throw new Error("El color debe tener seis caracteres hexadecimales.");
+  for (const url of [avatarUrl, bannerUrl]) { if (url) { let parsed; try { parsed = new URL(url); } catch { throw new Error("Las imágenes deben usar enlaces HTTPS válidos."); } if (parsed.protocol !== "https:") throw new Error("Las imágenes deben usar enlaces HTTPS válidos."); } }
+  Object.assign(p, { bio, status, color: color.toUpperCase(), avatarUrl, bannerUrl });
+  writeJson(SOCIAL_PATH, social);
+  return getSocialProfile(userId);
+}
+export function getSocialFeed(userId, limit = 40) {
+  const current = ensureSocial(userId);
+  const allowed = new Set([String(userId), ...current.following]);
+  return Object.entries(social.users).flatMap(([authorId, raw]) => !allowed.has(authorId) ? [] : (Array.isArray(raw.updates) ? raw.updates : []).map(item => ({ id: item.id, userId: authorId, text: item.text, createdAt: item.createdAt }))).sort((a,b) => Number(b.createdAt)-Number(a.createdAt)).slice(0, Math.max(1, Math.min(100, Number(limit)||40)));
+}
+export function getSocialSuggestions(userId, limit = 12) {
+  const current = ensureSocial(userId); const excluded = new Set([String(userId), ...current.following]);
+  return Object.entries(social.users).filter(([id]) => !excluded.has(id)).map(([id, raw]) => ({ userId:id, followers:Array.isArray(raw.followers)?raw.followers.length:0, status:String(raw.status||"Disponible").slice(0,60) })).sort((a,b)=>b.followers-a.followers).slice(0,Math.max(1,Math.min(30,Number(limit)||12)));
+}
 export function isFollowing(followerId, targetId) {
   return ensureSocial(targetId).followers.includes(followerId);
 }
@@ -339,9 +362,8 @@ export async function handleSocialInteraction(interaction) {
     for (const url of [avatar, banner]) {
       if (url) { try { if (new URL(url).protocol !== "https:") throw new Error(); } catch { await interaction.reply({ content: "Las imágenes deben usar enlaces HTTPS válidos.", ephemeral: true }); return true; } }
     }
-    const p = ensureSocial(userId);
-    Object.assign(p, { bio: bio.slice(0, 190), status: status.slice(0, 60) || "Disponible", color: color || "E8A8D8", avatarUrl: avatar, bannerUrl: banner });
-    writeJson(SOCIAL_PATH, social);
+    try { updateSocialProfile(userId, { bio, status, color: color || "E8A8D8", avatarUrl: avatar, bannerUrl: banner }); }
+    catch (error) { await interaction.reply({ content: error.message, ephemeral: true }); return true; }
     await interaction.reply({ content: "✨ Tu perfil público fue actualizado.", ephemeral: true });
     return true;
   }
