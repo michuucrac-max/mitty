@@ -69,7 +69,7 @@
     stage.addEventListener("click",()=>{greet(["¡Hola! ♡","¡Qué gusto verte!","¡Vamos, vamos! ✨"][Math.floor(Math.random()*3)]);stage.dispatchEvent(new CustomEvent("molly:wave"));});
     const channel=(()=>{try{return new BroadcastChannel("molly-music-state")}catch{return null}})();
     if(channel)channel.addEventListener("message",e=>{if(e.data?.type==="playing")stage.dispatchEvent(new CustomEvent("molly:music",{detail:{playing:!!e.data.playing}}));if(e.data?.type==="track")greet("♫ "+(e.data.title||"¡Qué bonita canción!"));});
-    const script=document.createElement("script");script.type="module";script.src="/molly-3d.js?v=0.36.1";document.head.append(script);
+    const script=document.createElement("script");script.type="module";script.src="/molly-3d.js?v=0.36.2";document.head.append(script);
   }
   function initAudioAndStyles(){
     const root=document.documentElement;
