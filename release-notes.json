@@ -107,5 +107,9 @@
   "0.38.13": {
     "title": "Radio Molly y biblioteca instrumental ampliada",
     "description": "• La sección musical ahora se llama Radio Molly en la portada y en el reproductor flotante.\\n• Se corrigió la validación de licencias Creative Commons: ahora reconoce correctamente CC0, dominio público, CC BY y CC BY-SA, y descarta licencias no comerciales o sin obras derivadas.\\n• Se corrigió la detección de extensiones de audio y el contador muestra el tamaño real de la biblioteca.\\n• La radio consulta Wikimedia Commons y agrega hasta 100 grabaciones instrumentales libres, conservando autor, licencia y ficha de origen."
+  },
+  "0.38.14": {
+    "title": "Radio Molly: biblioteca única de 100 pistas",
+    "description": "• Se eliminaron las temporadas y las listas musicales por fecha. Radio Molly utiliza una sola biblioteca continua y aleatoria.\\n• Se añadieron 100 pistas instrumentales de Audionautix alojadas en Wikimedia Commons bajo CC BY 3.0, con atribución al autor y enlaces a sus fichas.\\n• La biblioteca queda incluida directamente en el reproductor y ya no depende de una consulta externa para aparecer.\\n• Las pistas que no respondan se omiten automáticamente para continuar la reproducción."
   }
 }
