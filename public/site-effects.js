@@ -53,7 +53,7 @@
 
   function initMollyCompanion(){
     if(location.pathname!=="/")return;
-    const image=document.querySelector(".bot-art[src*='molly-3d.svg']");
+    const image=document.querySelector(".bot-art[src*='molly-2d.svg']");
     if(!image)return;
     const style=document.createElement("style");
     style.id="molly-companion-style";
