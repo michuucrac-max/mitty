@@ -115,5 +115,9 @@
   "0.38.15": {
     "title": "Radio Molly: página y ventana reparadas",
     "description": "• Se corrigió el error que detenía el reproductor: ahora existe el enlace de atribución que utiliza el código al cargar cada pista.\\n• Radio Molly conserva su página independiente y su ventana emergente desde el botón flotante.\\n• La ventana emergente solicita iniciar la reproducción; si el navegador bloquea el autoplay, el botón de reproducir queda disponible.\\n• Se retiraron los scripts y estilos de temporadas de la página de radio."
+  },
+  "0.38.16": {
+    "title": "Radio Molly: catálogo y reproducción reparados",
+    "description": "• Se reemplazaron los enlaces de archivo inventados por enlaces MP3 directos y verificados en el catálogo oficial de Audionautix.\\n• La radio vuelve a tener 100 pistas instrumentales en una sola biblioteca, sin temporadas.\\n• Se corrigió el inicio del reproductor emergente: el navegador puede bloquear autoplay, por lo que la ventana indica claramente que hay que pulsar Reproducir.\\n• Las novedades se muestran únicamente en la página principal; el reproductor de Radio Molly no carga la ventana de actualizaciones.\\n• Las pistas incluyen atribución a Jason Shaw y licencia Creative Commons BY 4.0."
   }
 }
