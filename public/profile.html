@@ -72,10 +72,10 @@ const cards=[
 ["🎞️ GIF enviados",gifs.sent||0],["🎞️ GIF recibidos",gifs.received||0],["💬 Mensajes",activity.messages||0],
 ["⚙️ Comandos",activity.commands||0],["📝 Resúmenes",activity.summaries||0],["🏆 Nivel máximo",ranks.highestLevel||0],
 ["✨ XP acumulada",ranks.totalXp||0],["🌐 Servidores con XP",ranks.serversTracked||0],
-["🪙 Monedas globales",economy.coins||0],["🎒 Objetos",economy.items||0],["🧰 Trabajos",economy.jobs||0]
+["🪙 Monedas globales",economy.coins||0],["🎒 Objetos",economy.items||0],["🧰 Trabajos",economy.jobs||0],["⛏️ Minería",economy.mined||0],["🎣 Pesca",economy.fished||0],["🌿 Recolección",economy.gathered||0],["🧭 Aventuras",economy.adventures||0],["🎁 Recompensas diarias",economy.dailyClaims||0],["🤝 Ventas",economy.sold||0]
 ];
 for(const [label,value] of cards){const card=document.createElement("div");card.className="profile-data-item";const title=document.createElement("span");title.textContent=label;const strong=document.createElement("strong");strong.textContent=Number(value).toLocaleString("es-CO");card.append(title,strong);grid.append(card);}
-const fill=(id,items,empty)=>{const root=$(id);root.replaceChildren();if(!items.length){root.textContent=empty;return;}for(const item of items){const row=document.createElement("div");row.textContent=(item.name||item.emoji||"•")+" · "+Number(item.count??1).toLocaleString("es-CO");root.append(row);}};
+const fill=(id,items,empty)=>{const root=$(id);root.replaceChildren();if(!items.length){root.textContent=empty;return;}for(const item of items){const row=document.createElement("div");row.textContent=(item.name||item.label||item.emoji||"•")+(item.count!==undefined?" · "+Number(item.count).toLocaleString("es-CO"):"");root.append(row);}};
 fill("profile-given",given,"Todavía no hay interacciones.");
 fill("profile-received",received,"Todavía no hay interacciones.");
 fill("profile-achievements",engagement.achievements||[],"Aún no hay logros desbloqueados.");
