@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 import { getProfile } from "./logic.js";
 import { getGlobalEconomyProfile, getGlobalEconomyLeaderboard } from "./economyFeatures.js";
-import { getSocialProfile, getSocialUpdates, getSocialFeed, getSocialSuggestions, getSocialConnections, getSocialFollowActivity, updateSocialProfile, isFollowing, toggleFollow, publishSocialUpdate, flushSocialStorage, refreshSocialStorage } from "./socialFeatures.js";
+import { getSocialProfile, getSocialUpdates, getSocialFeed, getSocialSuggestions, getSocialConnections, getSocialFollowActivity, updateSocialProfile, updateSocialIdentity, getSocialIdentity, isFollowing, toggleFollow, publishSocialUpdate, flushSocialStorage, refreshSocialStorage } from "./socialFeatures.js";
 import { getEngagementProfile } from "./engagementFeatures.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
@@ -258,7 +258,7 @@ export function mountWebPortal(app, client) {
     const userId = String(req.params.userId);
     if (!snowflake(userId) || userId !== String(req.mollySession.user.id)) return res.status(403).json({ error: "Solo podés editar tu propio perfil." });
     try {
-      const profile = updateSocialProfile(userId, { bio: safeMultilineText(req.body?.bio, 190), status: safeText(req.body?.status, 60), color: safeText(req.body?.color, 7), avatarUrl: safeText(req.body?.avatarUrl, 500), bannerUrl: safeText(req.body?.bannerUrl, 500), backgroundColor: safeText(req.body?.backgroundColor, 7), backgroundUrl: safeText(req.body?.backgroundUrl, 500), theme: safeText(req.body?.theme, 20), layout: safeText(req.body?.layout, 20) });
+      const profile = updateSocialProfile(userId, { bio: safeMultilineText(req.body?.bio, 190), status: safeText(req.body?.status, 60), color: safeText(req.body?.color, 7), avatarUrl: safeText(req.body?.avatarUrl, 500), bannerUrl: safeText(req.body?.bannerUrl, 500), backgroundColor: safeText(req.body?.backgroundColor, 7), backgroundUrl: safeText(req.body?.backgroundUrl, 500), theme: safeText(req.body?.theme, 20), layout: safeText(req.body?.layout, 20), nameplateText: safeText(req.body?.nameplateText, 32), nameplateColor: safeText(req.body?.nameplateColor, 7), nameplateParticle: safeText(req.body?.nameplateParticle, 20), nameplateEnabled: req.body?.nameplateEnabled !== false });
       await flushSocialStorage();
       return res.json({ ok: true, profile });
     } catch (error) { return res.status(400).json({ error: error.message || "No se pudo guardar el perfil." }); }
@@ -323,6 +323,11 @@ export function mountWebPortal(app, client) {
       await refreshSocialStorage();
       await client.users.fetch(userId);
     } catch { return res.status(404).json({ error: "Ese perfil no está disponible." }); }
+    updateSocialIdentity(followerId, {
+      username: req.mollySession.user.username,
+      globalName: req.mollySession.user.globalName || req.mollySession.user.username,
+      avatarUrl: req.mollySession.user.avatarUrl || ""
+    });
     const following = toggleFollow(followerId, userId);
     await flushSocialStorage();
     return res.json({ ok: true, following, profile: getSocialProfile(userId) });
@@ -352,8 +357,14 @@ export function mountWebPortal(app, client) {
       await refreshSocialStorage();
       const ids = getSocialConnections(userId, kind).slice().reverse().slice(0, 100);
       const users = await Promise.all(ids.map(async id => {
-        try { const user = await client.users.fetch(id); return { id, username: user.username, globalName: user.globalName || user.username, avatarUrl: getSocialProfile(id).avatarUrl || user.displayAvatarURL({ size: 96, extension: "png" }) }; }
-        catch { return null; }
+        const saved = getSocialIdentity(id);
+        try {
+          const user = await client.users.fetch(id);
+          return { id, username: user.username, globalName: user.globalName || user.username, avatarUrl: getSocialProfile(id).avatarUrl || user.displayAvatarURL({ size: 96, extension: "png" }) };
+        } catch {
+          if (saved.username || saved.globalName) return { id, username: saved.username || "Usuario", globalName: saved.globalName || saved.username || "Usuario", avatarUrl: saved.avatarUrl || getSocialProfile(id).avatarUrl || "" };
+          return { id, username: "Usuario de Discord", globalName: "Usuario de Discord", avatarUrl: getSocialProfile(id).avatarUrl || "" };
+        }
       }));
       return res.json({ kind, users: users.filter(Boolean), total: getSocialConnections(userId, kind).length });
     } catch { return res.status(503).json({ error: "No se pudo cargar la lista de perfiles." }); }
