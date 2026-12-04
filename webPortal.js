@@ -1073,7 +1073,7 @@ export function mountWebPortal(app, client) {
         .sort((a,b) => Number(b.pinned)-Number(a.pinned) || Number(b.createdAt)-Number(a.createdAt))
         .slice(0, 80).map(post => publicCommunityPost(post, viewerId));
       res.setHeader("Cache-Control", "no-store");
-      return res.json({ posts, authenticated: Boolean(viewerId), canModerate: isCommunityModerator(viewerId) });
+      return res.json({ posts, authenticated: Boolean(viewerId), viewerId, canModerate: isCommunityModerator(viewerId) });
     } catch (error) {
       console.error("[MOLLY][COMMUNITY][READ]", error.message);
       return res.status(503).json({ error: "No se pudo cargar Comunidad. Intentá nuevamente." });
