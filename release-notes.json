@@ -99,5 +99,9 @@
   "0.38.11": {
     "title": "Desplazamiento de novedades y nuevas grabaciones",
     "description": "• La ventana de novedades ahora permite recorrer todo el contenido con un desplazamiento continuo, sin un scroll interno separado.\\n• Molly Radio incorpora seis grabaciones clásicas adicionales, distintas y con licencias públicas identificadas.\\n• Las temporadas muestran el orden aleatorio de las pistas disponibles."
+  },
+  "0.38.12": {
+    "title": "Ventana de novedades desplazable y 100 instrumentales públicas",
+    "description": "• La ventana de novedades ahora mantiene el botón visible y permite desplazar el texto con la rueda del mouse o con gestos táctiles, incluso en pantallas pequeñas.\\n• Molly Radio incorpora hasta 100 pistas instrumentales adicionales desde Wikimedia Commons, verificando que sean archivos de audio con licencias libres o de dominio público.\\n• Cada pista conserva su autor, licencia y enlace a la ficha original.\\n• La reproducción mezcla las pistas y recorre toda la biblioteca antes de repetir."
   }
 }
