@@ -351,7 +351,10 @@ export function mountWebPortal(app, client) {
       await Promise.all(ids.map(async id => {
         try {
           const user = await client.users.fetch(id);
-          users[id] = { id, username: user.username, globalName: user.globalName || user.username, avatarUrl: getSocialProfile(id).avatarUrl || user.displayAvatarURL({ size: 96, extension: "png" }) };
+          const saved = getSocialIdentity(id);
+          const resolvedAvatar = getSocialProfile(id).avatarUrl || saved.avatarUrl || user.displayAvatarURL({ size: 128, extension: "png" });
+          updateSocialIdentity(id, { username: user.username, globalName: user.globalName || user.username, avatarUrl: resolvedAvatar });
+          users[id] = { id, username: user.username, globalName: user.globalName || user.username, avatarUrl: resolvedAvatar };
         } catch {}
       }));
       return res.json({ events: events.filter(event => users[event.followerId] && users[event.targetId]).map(event => ({ ...event, follower: users[event.followerId], target: users[event.targetId] })) });
@@ -382,7 +385,13 @@ export function mountWebPortal(app, client) {
         const saved = getSocialIdentity(id);
         try {
           const user = await client.users.fetch(id);
-          return { id, username: user.username, globalName: user.globalName || user.username, avatarUrl: getSocialProfile(id).avatarUrl || user.displayAvatarURL({ size: 96, extension: "png" }) };
+          const resolvedAvatar = getSocialProfile(id).avatarUrl || saved.avatarUrl || user.displayAvatarURL({ size: 128, extension: "png" });
+          updateSocialIdentity(id, {
+            username: user.username,
+            globalName: user.globalName || user.username,
+            avatarUrl: resolvedAvatar
+          });
+          return { id, username: user.username, globalName: user.globalName || user.username, avatarUrl: resolvedAvatar };
         } catch {
           if (saved.username || saved.globalName) return { id, username: saved.username || "Usuario", globalName: saved.globalName || saved.username || "Usuario", avatarUrl: saved.avatarUrl || getSocialProfile(id).avatarUrl || "" };
           return { id, username: "Usuario de Discord", globalName: "Usuario de Discord", avatarUrl: getSocialProfile(id).avatarUrl || "" };
