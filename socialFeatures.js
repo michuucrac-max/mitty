@@ -61,7 +61,7 @@ function ensureSocial(userId) {
 }
 export function getSocialProfile(userId) {
   const p = ensureSocial(userId);
-  return { bio: p.bio, status: p.status, color: p.color, avatarUrl: p.avatarUrl, bannerUrl: p.bannerUrl,
+  return { bio: p.bio, status: p.status, color: p.color, avatarUrl: p.avatarUrl, bannerUrl: p.bannerUrl, theme: p.theme || "rose", layout: p.layout || "classic",
     followers: p.followers.length, following: p.following.length };
 }
 export function updateSocialProfile(userId, fields = {}) {
@@ -72,9 +72,11 @@ export function updateSocialProfile(userId, fields = {}) {
   const color = String(fields.color ?? p.color).trim().replace(/^#/, "");
   const avatarUrl = String(fields.avatarUrl ?? p.avatarUrl ?? "").trim();
   const bannerUrl = String(fields.bannerUrl ?? p.bannerUrl ?? "").trim();
+  const theme = ["rose","lavender","midnight","mint"].includes(String(fields.theme ?? p.theme ?? "rose")) ? String(fields.theme ?? p.theme ?? "rose") : "rose";
+  const layout = ["classic","centered","compact"].includes(String(fields.layout ?? p.layout ?? "classic")) ? String(fields.layout ?? p.layout ?? "classic") : "classic";
   if (!/^[0-9a-f]{6}$/i.test(color)) throw new Error("El color debe tener seis caracteres hexadecimales.");
   for (const url of [avatarUrl, bannerUrl]) { if (url) { let parsed; try { parsed = new URL(url); } catch { throw new Error("Las imágenes deben usar enlaces HTTPS válidos."); } if (parsed.protocol !== "https:") throw new Error("Las imágenes deben usar enlaces HTTPS válidos."); } }
-  Object.assign(p, { bio, status, color: color.toUpperCase(), avatarUrl, bannerUrl });
+  Object.assign(p, { bio, status, color: color.toUpperCase(), avatarUrl, bannerUrl, theme, layout });
   writeJson(SOCIAL_PATH, social);
   return getSocialProfile(userId);
 }
