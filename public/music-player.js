@@ -47,11 +47,11 @@ function hz(midi){return 440*Math.pow(2,(midi-69)/12);}
 function voice(freq,duration,level,type){
  const ac=audio();if(!ac||!master)return;
  const now=ac.currentTime,osc=ac.createOscillator(),gain=ac.createGain(),filter=ac.createBiquadFilter();
- osc.type=type==="flute"?"sine":type==="bell"?"sine":type==="strings"?"sawtooth":type==="marimba"?"triangle":type==="bass"?"triangle":"triangle";
+ osc.type=type==="flute"||type==="celesta"||type==="harp"||type==="bell"?"sine":type==="strings"?"sawtooth":type==="oboe"?"triangle":type==="guitar"||type==="pluck"||type==="marimba"?"triangle":type==="bass"?"triangle":"triangle";
  osc.frequency.setValueAtTime(freq,now);
  filter.type="lowpass";filter.frequency.setValueAtTime(type==="strings"?1700:type==="flute"||type==="oboe"?2400:type==="bass"?420:5000,now);
  gain.gain.setValueAtTime(.0001,now);
- const peak=level*(type==="strings"?.32:type==="flute"?.7:type==="oboe"?.58:type==="bass"?.55:1);
+ const peak=level*(type==="strings"?.32:type==="flute"?.7:type==="oboe"?.58:type==="bass"?.55:type==="harp"?.82:1);
  gain.gain.exponentialRampToValueAtTime(Math.max(.0002,peak),now+(type==="bell"?.008:.025));
  gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
  osc.connect(filter);filter.connect(gain);gain.connect(master);osc.start(now);osc.stop(now+duration+.04);
