@@ -296,7 +296,7 @@ const PUBLIC_COMMANDS = [
     { name: "/ping", description: "Muestra la latencia de Molly y su conexión con Discord." },
     { name: "/invite", description: "Genera un enlace para invitar a Molly a un servidor." },
     { name: "/profile", description: "Consulta el perfil, actividad e información pública de una persona." },
-    { name: "/profile-customize", description: "Personaliza tu biografía, estado, avatar y banner del perfil." },
+    { name: "/profile-customize", description: "Personaliza tu perfil con imágenes GIF y vídeos MP4, WebM o MOV mediante enlaces HTTPS." },
     { name: "/leaderboard", description: "Muestra la clasificación de experiencia del servidor." },
     { name: "/embed create", description: "Abre el editor visual para crear, previsualizar y publicar embeds." },
     { name: "/tickets", description: "Configura y publica el sistema de tickets con botones." },
