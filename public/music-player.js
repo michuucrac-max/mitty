@@ -19,7 +19,7 @@ function announce(type,data={}){try{const c=new BroadcastChannel("molly-music-st
 function setStatus(t){$("status").textContent=t;}
 function fmt(v){if(!Number.isFinite(v))return"0:00";return Math.floor(v/60)+":"+String(Math.floor(v%60)).padStart(2,"0");}
 function update(){const duration=Number.isFinite(audio.duration)?audio.duration:0;const current=audio.currentTime||0;$("elapsed").textContent=fmt(current);$("duration").textContent=fmt(duration);$("progress").style.width=(duration?current/duration*100:0)+"%";}
-function build(){playlist=season==="ambient"?tracks:tracks.filter(t=>t.season===season||t.season==="ambient");if(playlist.length<2)playlist=tracks;order=shuffle(playlist.map((_,i)=>i));index=0;}
+function build(){playlist=[...tracks];order=shuffle(playlist.map((_,i)=>i));index=0;}
 function load(i,autoplay=false){if(!playlist.length)build();index=(i+playlist.length)%playlist.length;const t=playlist[order[index]];$("season").textContent=labels[season].toUpperCase()+" · "+String(index+1).padStart(2,"0")+" / "+playlist.length;$("track").textContent=t.title;$("subtitle").textContent=t.style+" · CC0 / dominio público";$("artIcon").textContent=t.icon;$("count").textContent=playlist.length+" pistas CC0";audio.src=t.url;audio.load();update();announce("track",{title:t.title});if(autoplay)play();else setStatus("Lista para reproducir");}
 async function play(){try{await audio.play();playing=true;$("toggle").textContent="Ⅱ";setStatus("Reproduciendo · CC0");announce("playing",{playing:true});}catch(e){playing=false;$("toggle").textContent="▶";setStatus("Pulsa reproducir para activar el audio");}}
 function pause(){audio.pause();playing=false;$("toggle").textContent="▶";setStatus("En pausa");announce("playing",{playing:false});}
