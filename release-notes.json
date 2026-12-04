@@ -103,5 +103,9 @@
   "0.38.12": {
     "title": "Ventana de novedades desplazable y 100 instrumentales públicas",
     "description": "• La ventana de novedades ahora mantiene el botón visible y permite desplazar el texto con la rueda del mouse o con gestos táctiles, incluso en pantallas pequeñas.\\n• Molly Radio incorpora hasta 100 pistas instrumentales adicionales desde Wikimedia Commons, verificando que sean archivos de audio con licencias libres o de dominio público.\\n• Cada pista conserva su autor, licencia y enlace a la ficha original.\\n• La reproducción mezcla las pistas y recorre toda la biblioteca antes de repetir."
+  },
+  "0.38.13": {
+    "title": "Radio Molly y biblioteca instrumental ampliada",
+    "description": "• La sección musical ahora se llama Radio Molly en la portada y en el reproductor flotante.\\n• Se corrigió la validación de licencias Creative Commons: ahora reconoce correctamente CC0, dominio público, CC BY y CC BY-SA, y descarta licencias no comerciales o sin obras derivadas.\\n• Se corrigió la detección de extensiones de audio y el contador muestra el tamaño real de la biblioteca.\\n• La radio consulta Wikimedia Commons y agrega hasta 100 grabaciones instrumentales libres, conservando autor, licencia y ficha de origen."
   }
 }
