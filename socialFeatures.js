@@ -44,6 +44,7 @@ export async function flushSocialStorage() {
 let social = await loadStoredJson("social-profiles.json", SOCIAL_PATH, { users: {} });
 let updates = await loadStoredJson("updates-state.json", UPDATES_PATH, { lastNotifiedVersion: null, subscribers: [] });
 social.users ||= {};
+social.followActivity = Array.isArray(social.followActivity) ? social.followActivity.slice(-100) : [];
 updates.subscribers ||= [];
 
 function ensureSocial(userId) {
@@ -121,9 +122,17 @@ export function toggleFollow(followerId, targetId) {
   } else {
     target.followers.push(followerId);
     follower.following.push(targetId);
+    social.followActivity ||= [];
+    social.followActivity.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), followerId: String(followerId), targetId: String(targetId), createdAt: Date.now() });
+    social.followActivity = social.followActivity.slice(-100);
   }
   writeJson(SOCIAL_PATH, social);
   return target.followers.includes(followerId);
+}
+export function getSocialFollowActivity(userId, limit = 30) {
+  const id = String(userId || "");
+  const max = Math.max(1, Math.min(100, Number(limit) || 30));
+  return (social.followActivity || []).filter(item => item.followerId === id || item.targetId === id).slice(-max).reverse().map(item => ({ ...item }));
 }
 
 export const socialSlashCommands = [
