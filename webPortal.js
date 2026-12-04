@@ -202,8 +202,8 @@ export function mountWebPortal(app, client) {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     return res.json({
       version: "0.35.0",
-      title: "¡Molly tiene novedades!",
-      description: "Ahora podés personalizar todas las páginas con estilos minimalista, RGB, programador y simbólico; elegir tamaños y distribución; activar sonidos de botones y teclado; y disfrutar 40 composiciones instrumentales originales: 10 por estación, con piano, campanas, flautas, cuerdas, marimba y bajo. El minirreproductor independiente mantiene la música mientras navegás entre páginas."
+      title: "¡Molly tiene nueva imagen y música!",
+      description: "Molly estrena su mascota visual chibi 3D y un reproductor musical con 20 composiciones por estación y selección manual de temporada."
     });
   });
   app.get("/profile/:userId", (req, res) => {
