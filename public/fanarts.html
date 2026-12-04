@@ -7,7 +7,7 @@
 <main class="wrap"><p style="color:var(--accent);font-weight:850;letter-spacing:.12em">GALERÍA DE LA COMUNIDAD</p><h1>🎨 Muro de fanarts</h1><p class="muted">Compartí tus ilustraciones de Molly, apoyá a otros artistas y descubrí las obras favoritas de la comunidad. Los fanarts se revisan antes de hacerse públicos.</p>
 <section class="panel"><h2>Compartir un fanart</h2><p class="muted">Subí una imagen PNG, JPG, WEBP o GIF de hasta 6 MB. Solo se aceptan ilustraciones propias o que tengas permiso para publicar.</p><div class="upload"><label class="field">Título<input id="title" maxlength="80" placeholder="Mi fanart de Molly"></label><label class="field">Imagen<input id="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label></div><button class="btn" id="submit" style="margin-top:14px">Enviar para revisión</button><div class="status" id="status" role="status"></div><div id="login-note" class="muted"></div></section>
 <section id="moderation-box" class="panel" hidden><h2>Revisión del equipo</h2><div id="pending" class="moderation"></div></section>
-<h2>Fanarts de la comunidad</h2><p class="muted">Ordenados por más likes. La obra mejor valorada se destaca y puede ser seleccionada para aparecer en los espacios visuales de Molly.</p><div id="gallery" class="grid"><div class="muted">Cargando fanarts…</div></div></main>
+<h2>Fanarts de la comunidad</h2><p class="muted">Ordenados por más likes. La obra mejor valorada se destaca y puede ser seleccionada para aparecer en los espacios visuales de Molly.</p><div id="gallery" class="grid"><div class="muted">Cargando fanarts…</div></div><section class="molly-ad-slot" data-molly-ad="fanarts" aria-label="Espacio publicitario"><div class="molly-ad-label">Publicidad</div><p>Espacio reservado para anuncios aprobados.</p></section></main>
 <script>
 let csrf="",authenticated=false;
 const $=id=>document.getElementById(id);
@@ -19,4 +19,6 @@ async function load(){try{const d=await fetch("/api/fanarts",{cache:"no-store"})
 async function vote(id,type){if(!authenticated){location.href="/auth/discord";return;}try{await api("/api/fanarts/"+id+"/vote",{method:"POST",body:JSON.stringify({type})});await load();}catch(e){$("status").textContent=e.message;}}
 $("submit").addEventListener("click",async()=>{if(!authenticated){location.href="/auth/discord";return;}const file=$("image").files[0];if(!file){$("status").textContent="Elegí una imagen primero.";return;}if(file.size>6*1024*1024){$("status").textContent="La imagen supera los 6 MB.";return;}const allowed=["image/png","image/jpeg","image/webp","image/gif"];if(!allowed.includes(file.type)){$("status").textContent="Formato no compatible.";return;}const reader=new FileReader();reader.onload=async()=>{try{const d=await api("/api/fanarts",{method:"POST",body:JSON.stringify({title:$("title").value,mime:file.type,imageData:reader.result})});$("status").textContent=d.message;$("image").value="";$("title").value="";}catch(e){$("status").textContent=e.message;}};reader.readAsDataURL(file);});
 auth().then(load);
-</script><script src="/seasonal.js?v=0.38.3" defer></script></body></html>
+</script><script src="/seasonal.js?v=0.38.3" defer></script><script defer src="/ads-config.js"></script>
+<script defer src="/ads.js"></script>
+</body></html>
