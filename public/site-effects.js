@@ -218,7 +218,7 @@
       html[data-layout="wide"] .wrap,html[data-layout="wide"] main{width:min(1320px,calc(100% - 32px))!important;max-width:1320px!important}
       html[data-layout="centered"] main,html[data-layout="centered"] .wrap{text-align:center}
       html[data-layout="centered"] .panel,html[data-layout="centered"] .card,html[data-layout="centered"] .post{margin-inline:auto}
-      @keyframes molly-rgb-border{to{--molly-rgb-angle:360deg}}
+      @property --molly-rgb-angle{syntax:"<angle>";inherits:false;initial-value:0deg}@keyframes molly-rgb-border{to{--molly-rgb-angle:360deg}}
       @media(prefers-reduced-motion:reduce){html[data-style="rgb"] *{animation:none!important}}
     `;
     document.head.append(visualStyle);
