@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 import { getProfile } from "./logic.js";
 import { getGlobalEconomyProfile, getGlobalEconomyLeaderboard } from "./economyFeatures.js";
-import { getSocialProfile, getSocialUpdates, getSocialFeed, getSocialSuggestions, getSocialConnections, getSocialFollowActivity, updateSocialProfile, isFollowing, toggleFollow, publishSocialUpdate, flushSocialStorage } from "./socialFeatures.js";
+import { getSocialProfile, getSocialUpdates, getSocialFeed, getSocialSuggestions, getSocialConnections, getSocialFollowActivity, updateSocialProfile, isFollowing, toggleFollow, publishSocialUpdate, flushSocialStorage, refreshSocialStorage } from "./socialFeatures.js";
 import { getEngagementProfile } from "./engagementFeatures.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
@@ -240,6 +240,7 @@ export function mountWebPortal(app, client) {
   });
   app.get("/api/social/feed", requireSession, async (req, res) => {
     try {
+      await refreshSocialStorage();
       const userId = String(req.mollySession.user.id);
       const entries = getSocialFeed(userId, 50);
       const suggestions = getSocialSuggestions(userId, 12);
@@ -271,6 +272,7 @@ export function mountWebPortal(app, client) {
     const userId = String(req.params.userId);
     if (!snowflake(userId)) return res.status(404).json({ error: "Perfil no encontrado." });
     try {
+      await refreshSocialStorage();
       const user = await client.users.fetch(userId);
       let viewerId = "";
       try { viewerId = (await getSession(req))?.user?.id || ""; } catch {}
@@ -317,7 +319,10 @@ export function mountWebPortal(app, client) {
     if (!requireCsrf(req, res, req.mollySession)) return;
     const userId = String(req.params.userId), followerId = String(req.mollySession.user.id);
     if (!snowflake(userId) || userId === followerId) return res.status(400).json({ error: "No podés seguir ese perfil." });
-    try { await client.users.fetch(userId); } catch { return res.status(404).json({ error: "Ese perfil no está disponible." }); }
+    try {
+      await refreshSocialStorage();
+      await client.users.fetch(userId);
+    } catch { return res.status(404).json({ error: "Ese perfil no está disponible." }); }
     const following = toggleFollow(followerId, userId);
     await flushSocialStorage();
     return res.json({ ok: true, following, profile: getSocialProfile(userId) });
@@ -326,6 +331,7 @@ export function mountWebPortal(app, client) {
     const userId = String(req.params.userId);
     if (!snowflake(userId)) return res.status(400).json({ error: "Perfil no válido." });
     try {
+      await refreshSocialStorage();
       const events = getSocialFollowActivity(userId, 30);
       const ids = [...new Set(events.flatMap(event => [event.followerId, event.targetId]))];
       const users = {};
@@ -342,6 +348,7 @@ export function mountWebPortal(app, client) {
     const userId = String(req.params.userId), kind = String(req.query.kind || "");
     if (!snowflake(userId) || !["followers", "following"].includes(kind)) return res.status(400).json({ error: "Lista de perfiles no válida." });
     try {
+      await refreshSocialStorage();
       const ids = getSocialConnections(userId, kind).slice().reverse().slice(0, 100);
       const users = await Promise.all(ids.map(async id => {
         try { const user = await client.users.fetch(id); return { id, username: user.username, globalName: user.globalName || user.username, avatarUrl: getSocialProfile(id).avatarUrl || user.displayAvatarURL({ size: 96, extension: "png" }) }; }
