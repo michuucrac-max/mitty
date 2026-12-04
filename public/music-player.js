@@ -63,7 +63,7 @@ function currentTrack(){const meta=seasons[season],index=order[orderIndex];retur
 function startTrack(index){
  stopTimer();if(index!==undefined)orderIndex=(index+10)%10;
  if(!order.length)buildOrder();
- track=currentTrack();step=0;elapsedBase=0;trackDuration=64*60/track.arr.bpm*2;
+ track=currentTrack();step=0;elapsedBase=0;trackDuration=64*60/track.arr.bpm;
  $("season").textContent=track.meta.label.toUpperCase()+" · "+String(track.index+1).padStart(2,"0")+" / 10";
  $("track").textContent=track.name;$("subtitle").textContent=track.instrument+" · composición original";
  $("artIcon").textContent=track.meta.icon;$("duration").textContent=time(trackDuration);
