@@ -27,7 +27,7 @@ function show(data,force=false){
  card.append(eyebrow,title,version,description,close);backdrop.append(card);document.body.append(backdrop);
 }
 async function init(){
- let data={version:VERSION,title:"Insignia de moderador y permisos avanzados",description:"• Los desarrolladores verificados pueden asignar y retirar moderadores desde el centro de moderación de Social usando sus IDs de Discord.\n• La insignia oficial «Moderador» aparece en el perfil público y activa los permisos avanzados de moderación social.\n• Los moderadores pueden revisar reportes, retirar publicaciones y comentarios, y destacar anuncios.\n• Solo los desarrolladores verificados pueden administrar las asignaciones; los moderadores no pueden modificar el equipo ni concederse permisos.\n• Las asignaciones y revocaciones se guardan en PostgreSQL y quedan registradas en la auditoría de moderación."};
+ let data={version:VERSION,title:"Identidad de seguidores y novedades actualizadas",description:"• Se corrigió la validación que impedía guardar la identidad de usuarios de Discord al seguir perfiles.\n• Las listas de seguidores y seguidos muestran el nombre global o nombre de usuario registrado en Discord y su avatar cuando está disponible.\n• Las sesiones de Discord ahora incluyen la URL del avatar para completar la ficha del seguidor.\n• Se actualizó el popup público de novedades para consultar la versión 0.39.32 y dejar de mostrar la versión antigua."};
  try{const r=await fetch("/api/public-release?v="+VERSION,{cache:"no-store",headers:{"Cache-Control":"no-cache"}});if(r.ok){const d=await r.json();if(d&&d.version===VERSION)data=d;}}catch{}
  latestData=data;show(data);installNewsLauncher();
 }
