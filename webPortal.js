@@ -238,6 +238,14 @@ export function mountWebPortal(app, client) {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     res.sendFile("social.html", { root: "public" });
   });
+  app.get("/social/admin/updates", async (req, res) => {
+    try {
+      const session = await getSession(req);
+      if (!session?.user?.id || !await isCommunityModerator(session.user.id)) return res.status(403).send("No tenés permiso para acceder a esta pantalla.");
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+      return res.sendFile("social-admin.html", { root: "public" });
+    } catch { return res.status(503).send("No se pudo verificar tu acceso."); }
+  });
   app.get("/api/social/feed", requireSession, async (req, res) => {
     try {
       const userId = String(req.mollySession.user.id);
