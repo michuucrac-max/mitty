@@ -87,5 +87,9 @@
   "0.38.8": {
     "title": "Nuevo banner y portada ajustada",
     "description": "• Se actualizó el banner principal con la nueva ilustración proporcionada.\n• Se recortó la imagen de Molly en la portada para que tenga una proporción compacta y no se vea excesivamente larga.\n• Se reforzó la ventana de novedades: si la API no responde, se muestra un aviso de respaldo de esta versión."
+  },
+  "0.38.9": {
+    "title": "Música clásica pública y ajustes visuales",
+    "description": "• Se amplió la biblioteca con diez grabaciones clásicas de compositores como Beethoven, Bach y Mozart, consultadas desde Wikimedia Commons.\n• Las listas se mezclan y avanzan automáticamente sin repetir una pista hasta terminar la ronda.\n• Se ajustó el recorte de la ilustración principal y se corrigió la capa visual del banner.\n• Se añadió un módulo independiente para mostrar las novedades de esta versión aunque falle la API."
   }
 }
