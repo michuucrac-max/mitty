@@ -238,21 +238,6 @@ export function mountWebPortal(app, client) {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     res.sendFile("social.html", { root: "public" });
   });
-  app.get("/api/staff-release", async (req, res) => {
-    try {
-      const session = await getSession(req);
-      if (!session?.user?.id || !await isCommunityModerator(session.user.id)) return res.status(403).json({ error: "Solo el staff puede consultar estas novedades." });
-      const packageData = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
-      const releases = JSON.parse(readFileSync(new URL("./release-notes.json", import.meta.url), "utf8"));
-      const version = String(packageData.version || "0.0.0");
-      const release = releases[version] || {};
-      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
-      return res.json({ version, title: String(release.title || "Molly se ha actualizado"), description: String(release.description || "Hay mejoras nuevas disponibles en Molly."), staffTitle: String(release.staffTitle || ""), staffDescription: String(release.staffDescription || release.description || "Molly recibió una actualización.") });
-    } catch (error) {
-      console.error("[MOLLY][RELEASE][STAFF]", error.message);
-      return res.status(503).json({ error: "Novedades del staff no disponibles." });
-    }
-  });
   app.get("/social/admin/updates", async (req, res) => {
     try {
       const session = await getSession(req);
