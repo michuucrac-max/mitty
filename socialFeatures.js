@@ -10,7 +10,6 @@ const SOCIAL_PATH = path.resolve("./social-profiles.json");
 const UPDATES_PATH = path.resolve("./updates-state.json");
 const PACKAGE_PATH = path.resolve("./package.json");
 const RELEASE_NOTES_PATH = path.resolve("./release-notes.json");
-const UPDATE_ADMINS = new Set(["1427297946151551148", "1508212371439751261"]);
 
 function readJson(file, fallback) {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); }
@@ -43,9 +42,8 @@ export async function flushSocialStorage() {
   await Promise.all([...pendingWrites.values()]);
 }
 let social = await loadStoredJson("social-profiles.json", SOCIAL_PATH, { users: {} });
-let updates = await loadStoredJson("updates-state.json", UPDATES_PATH, { lastDetectedVersion: null, drafts: [], subscribers: [] });
+let updates = await loadStoredJson("updates-state.json", UPDATES_PATH, { lastNotifiedVersion: null, subscribers: [] });
 social.users ||= {};
-updates.drafts ||= [];
 updates.subscribers ||= [];
 
 function ensureSocial(userId) {
@@ -134,8 +132,6 @@ export const socialSlashCommands = [
   new SlashCommandBuilder().setName("updates").setDescription("Suscribirte a las novedades de Molly")
     .addSubcommand(s => s.setName("subscribe").setDescription("Recibir novedades de Molly por mensaje privado"))
     .addSubcommand(s => s.setName("unsubscribe").setDescription("Dejar de recibir novedades"))
-    .addSubcommand(s => s.setName("preview").setDescription("Previsualizar el borrador de actualización pendiente"))
-    .addSubcommand(s => s.setName("publish").setDescription("Publicar el borrador de actualización pendiente"))
 ];
 
 function socialEditModal(userId) {
@@ -175,61 +171,40 @@ async function downloadGuildImage(url) {
   return bytes;
 }
 
-function normalizeRelease(version, release = {}) {
-  const description = String(release.description || "").trim();
-  const changes = Array.isArray(release.changes)
-    ? release.changes.map(item => String(item).trim()).filter(Boolean)
-    : description.split(/\r?\n/).map(line => line.replace(/^\s*[•*-]\s*/, "").trim()).filter(Boolean);
-  return {
-    id: version + "-" + Date.now(),
-    version,
-    title: String(release.title || "Nueva actualización disponible"),
-    summary: String(release.summary || "Molly recibió una actualización con mejoras para la comunidad y la administración."),
-    description: description || changes.map(item => "• " + item).join("\n"),
-    changes: changes.slice(0, 12),
-    createdAt: Date.now(),
-    publishedAt: null
-  };
-}
-
-function updatesEmbed(draft) {
-  const changes = Array.isArray(draft.changes) && draft.changes.length
-    ? draft.changes
-    : String(draft.description || "").split(/\r?\n/).map(line => line.replace(/^\s*[•*-]\s*/, "").trim()).filter(Boolean);
-  return new EmbedBuilder()
-    .setColor(0xE8A8D8)
-    .setTitle("🐾 Molly · " + String(draft.title || "Novedades").slice(0, 240))
-    .setDescription(String(draft.summary || draft.description || "Hay mejoras nuevas en Molly.").slice(0, 4000))
-    .addFields(
-      { name: "✨ ¿Qué hay de nuevo?", value: changes.length ? changes.slice(0, 8).map(item => "• " + item).join("\n").slice(0, 1024) : "No se detallaron cambios para esta versión.", inline: false },
-      { name: "📦 Versión", value: String(draft.version || "sin versión"), inline: true },
-      { name: "📝 Estado", value: draft.publishedAt ? "Publicada" : "Borrador de actualización", inline: true }
-    )
-    .setFooter({ text: "Molly • Registro de novedades" });
-}
-
-export async function detectUpdateDraft() {
+export async function notifySubscribersOnNewRelease(client) {
   const pkg = readJson(PACKAGE_PATH, { version: "0.0.0" });
   const version = String(pkg.version || "0.0.0");
+  if (updates.lastNotifiedVersion === version) return false;
+
   const storedNotes = isDatabaseReady() ? await getStoredJson("release-notes.json", null) : null;
-  const notes = storedNotes && typeof storedNotes === "object" ? storedNotes : readJson(RELEASE_NOTES_PATH, {});
+  const notes = storedNotes && typeof storedNotes === "object"
+    ? storedNotes
+    : readJson(RELEASE_NOTES_PATH, {});
   const release = notes[version] || {};
-  const pending = [...updates.drafts].reverse().find(item => item.version === version && !item.publishedAt);
+  const description = String(release.description || release.summary || "Molly recibió una nueva actualización.");
+  const embed = new EmbedBuilder()
+    .setColor(0xE8A8D8)
+    .setTitle("🐾 Molly · " + String(release.title || "Novedades de Molly").slice(0, 240))
+    .setDescription(description.slice(0, 4000))
+    .addFields({ name: "📦 Versión", value: version, inline: true })
+    .setFooter({ text: "Molly • Novedades oficiales" });
 
-  // Enrich an existing generic draft if the release notes were added after startup.
-  if (updates.lastDetectedVersion === version) {
-    if (pending && (release.title || release.description || release.changes)) {
-      const enriched = normalizeRelease(version, release);
-      Object.assign(pending, enriched, { id: pending.id, createdAt: pending.createdAt });
-      writeJson(UPDATES_PATH, updates);
-      return true;
-    }
-    return false;
-  }
-
-  updates.drafts.push(normalizeRelease(version, release));
-  updates.lastDetectedVersion = version;
+  // Guardar antes de enviar para evitar repetir avisos si el proceso se reinicia.
+  updates.lastNotifiedVersion = version;
   writeJson(UPDATES_PATH, updates);
+  await flushSocialStorage();
+
+  const recipients = [...new Set(updates.subscribers)];
+  for (let i = 0; i < recipients.length; i += 5) {
+    await Promise.all(recipients.slice(i, i + 5).map(async id => {
+      try {
+        const subscriber = await client.users.fetch(id);
+        await subscriber.send({ embeds: [embed] });
+      } catch (error) {
+        console.warn("[MOLLY][UPDATES] No se pudo notificar al suscriptor " + id + ":", error?.message || error);
+      }
+    }));
+  }
   return true;
 }
 
@@ -266,44 +241,7 @@ export async function handleSocialInteraction(interaction) {
         await interaction.reply({ content: "🔕 Ya no recibirás novedades por mensaje privado.", ephemeral: true });
         return true;
       }
-      if (!UPDATE_ADMINS.has(interaction.user.id)) {
-        await interaction.reply({ content: "No tenés permiso para publicar actualizaciones.", ephemeral: true });
-        return true;
-      }
-      const draft = [...updates.drafts].reverse().find(item => !item.publishedAt);
-      if (!draft) {
-        await interaction.reply({ content: "No hay borradores pendientes. Se crean automáticamente al detectar una nueva versión.", ephemeral: true });
-        return true;
-      }
-      if (action === "preview") {
-        await interaction.reply({ content: "📝 **Borrador de actualización · todavía no se publicó**", embeds: [updatesEmbed(draft)], ephemeral: true });
-        return true;
-      }
-      const recipients = [...new Set(updates.subscribers)];
-      if (!recipients.length) {
-        await interaction.reply({ content: "Todavía no hay suscriptores. El borrador sigue pendiente; los usuarios pueden activar los avisos con /updates subscribe.", ephemeral: true });
-        return true;
-      }
-      await interaction.deferReply({ ephemeral: true });
-      let sent = 0, failed = 0;
-      for (let i = 0; i < recipients.length; i += 5) {
-        const batch = recipients.slice(i, i + 5);
-        const results = await Promise.all(batch.map(async id => {
-          try {
-            const user = await interaction.client.users.fetch(id);
-            await user.send({ embeds: [updatesEmbed(draft)] });
-            return true;
-          } catch { return false; }
-        }));
-        sent += results.filter(Boolean).length;
-        failed += results.length - results.filter(Boolean).length;
-      }
-      draft.publishedAt = Date.now();
-      draft.sent = sent;
-      draft.failed = failed;
-      writeJson(UPDATES_PATH, updates);
-      await interaction.editReply("📣 Actualización **v" + draft.version + "** publicada. Enviada a " + sent + " suscriptores; " + failed + " no pudieron recibirla. No se envían mensajes a personas que no se suscribieron.");
-      return true;
+
     }
   }
 
