@@ -275,6 +275,14 @@ app.set("trust proxy", 1);
 app.use(express.json({ limit: "10mb" }));
 
 // Public website assets. Express serves public/index.html at /.
+app.use((req, res, next) => {
+    if (["/music-player.html", "/music-player.js", "/site-effects.js"].includes(req.path)) {
+        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+        res.setHeader("Pragma", "no-cache");
+        res.setHeader("Expires", "0");
+    }
+    next();
+});
 app.use(express.static(path.join(__dirname, "public"), { etag: true, maxAge: "1h" }));
 mountWebPortal(app, client);
 
