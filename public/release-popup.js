@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-const VERSION="0.38.10";
+const VERSION="0.38.11";
 const KEY="molly_release_seen_"+VERSION;
 function show(data){
  if(document.getElementById("molly-release-backdrop"))return;
