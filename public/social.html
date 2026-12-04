@@ -70,6 +70,6 @@ async function loadSocial(){
 async function init(){try{const me=await api("/api/auth/me");authenticated=me.authenticated===true;csrf=me.csrfToken||"";}catch{}await load();await loadSocial();}
 init();setInterval(()=>{if(document.visibilityState==="visible"){load();loadSocial();}},5000);
 })();
-</script><script defer src="/site-effects.js?v=0.38.5"></script>
+</script><script defer src="/site-effects.js?v=0.38.9"></script>
 <script defer src="/seasonal.js?v=0.38.3"></script>
 </body></html>
