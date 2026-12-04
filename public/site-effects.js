@@ -304,7 +304,7 @@
         const key="molly_audio_preferences_v2";
         let prefs={};try{prefs=JSON.parse(localStorage.getItem(key)||"{}");}catch{}
         prefs.music=true;localStorage.setItem(key,JSON.stringify(prefs));
-        const player=window.open("/music-player.html?v=0.38.19&autoplay=1","mollyMusicPlayer","popup=yes,width=390,height=650,resizable=yes,scrollbars=no");
+        const player=window.open("/music-player.html?v=0.38.20&autoplay=1","mollyMusicPlayer","popup=yes,width=390,height=650,resizable=yes,scrollbars=no");
         if(!player){button.querySelector("span:last-child").textContent="Permití la ventana emergente";return;}
         player.focus();
         button.querySelector("span:last-child").textContent="Reproductor abierto";
