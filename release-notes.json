@@ -184,5 +184,9 @@
   "0.39.3": {
     "title": "Actividad visual de seguidores",
     "description": "• Los perfiles muestran una tarjeta compacta de actividad cuando alguien sigue a otro perfil.\n• La tarjeta incluye los avatares y nombres de ambas cuentas; ambos perfiles se pueden abrir directamente pulsando sus nombres.\n• Se registra un historial reciente de hasta 100 nuevos seguimientos y se muestra la actividad relacionada con el perfil visitado.\n• Se actualizaron las novedades de la versión."
+  },
+  "0.39.4": {
+    "title": "Seguidores y seguidos sincronizados",
+    "description": "• Se corrige la carga de seguidores y seguidos para consultar los datos sociales actuales de PostgreSQL antes de mostrar las listas.\n• El seguimiento recién realizado ahora se refleja en el perfil y en la lista correspondiente.\n• Se refuerza la sincronización de la actividad de seguimiento y del feed social."
   }
 }
