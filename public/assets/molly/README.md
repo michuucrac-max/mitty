@@ -1,11 +1,11 @@
 # Molly sprite assets
 
-Place the three transparent WebP sprite sheets from the supplied `molly-sprite-packs.zip` in this folder:
+Add the three transparent WebP sprite sheets in this folder:
 
-- `idle-breathing.webp` — six horizontal frames for idle breathing and blinking.
-- `reactions.webp` — six horizontal reaction frames.
-- `music-dance.webp` — six horizontal dance frames.
+- `idle-breathing.webp` — seven horizontal frames for idle breathing and blinking.
+- `reactions.webp` — seven horizontal frames for reactions.
+- `music-dance.webp` — seven horizontal frames for dancing.
 
-The controller expects six equally sized cells per sheet. The current code references these exact filenames from both the home page and Molly Radio.
+All three sheets must contain seven equally sized frames arranged in one horizontal row. The current player uses `background-size: 700% 100%` and `steps(7)` in both the home page and Molly Radio.
 
-The ZIP contains these image files in its `molly-sprite-packs/` folder. Copy the three WebP files here to activate the animations.
+The source package is `molly-public-assets.zip`. Extract the three WebP files here to enable the animated character. Until they are present, the website displays Molly's static illustration as a fallback.
