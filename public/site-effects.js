@@ -10,7 +10,7 @@
     root.dataset.animation=p.animation||"seasonal";
     root.dataset.buttonAnimation=p.buttonAnimation||"glow";
     root.dataset.layout=p.layout||"default";root.dataset.background=p.background||"seasonal";root.dataset.particles=p.particles||"seasonal";root.dataset.ticker=p.ticker===false?"false":"true";root.dataset.rgb=p.particles==="rgb"?"true":"false";
-    root.dataset.optimization=p.optimization?"true":"false";root.dataset.secretReward=p.secretReward?"true":"false";
+    root.dataset.optimization=p.optimization?"true":"false";root.dataset.secretReward=p.secretReward?"true":"false";root.dataset.style=p.visualStyle||"default";root.dataset.programLanguage=p.programLanguage||"javascript";try{localStorage.setItem("molly_audio_preferences_v2",JSON.stringify({buttons:localStorage.getItem("molly_button_sounds_v1")!=="off",keys:p.keySounds===true,music:p.seasonMusic===true,style:p.visualStyle||"default",language:p.programLanguage||"javascript"}));}catch{}window.dispatchEvent(new CustomEvent("molly:preferences",{detail:{buttons:true,keys:p.keySounds===true,music:p.seasonMusic===true,style:p.visualStyle||"default",language:p.programLanguage||"javascript"}}));
     const light=p.theme==="light";
     if(root.style.getPropertyValue("--bg")||document.querySelector("meta[name='theme-color']")){
       root.style.colorScheme=light?"light":"dark";
@@ -54,7 +54,8 @@
     const root=document.documentElement;
     const audioKey="molly_audio_preferences_v2";
     const readAudio=()=>{try{return JSON.parse(localStorage.getItem(audioKey)||"{}");}catch{return {};}};
-    const audioPrefs=readAudio();
+    let audioPrefs=readAudio();
+    window.addEventListener("molly:preferences",event=>{audioPrefs=event.detail||{};root.dataset.style=audioPrefs.style||"default";root.dataset.programLanguage=audioPrefs.language||"javascript";if(audioPrefs.style==="programmer")document.querySelectorAll("button,.btn").forEach(el=>{el.setAttribute("data-command-prefix",audioPrefs.language==="python"?"$":audioPrefs.language==="cpp"?">":"$");});if(audioPrefs.style==="symbolic")applySymbolic();});
     const soundOn=()=>audioPrefs.buttons!==false&&(()=>{try{return localStorage.getItem("molly_button_sounds_v1")!=="off";}catch{return true;}})();
     const keysOn=()=>audioPrefs.keys===true;
     const musicOn=()=>audioPrefs.music===true;
@@ -91,7 +92,7 @@
           gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.009,now+1.1);gain.gain.setTargetAtTime(.0001,now+5.8,1.2);
           osc.connect(filter);filter.connect(gain);gain.connect(ac.destination);osc.start(now);osc.stop(now+8);musicNodes.push(osc);
         });
-        musicNodes=musicNodes.filter(n=>n.stopTime>ac.currentTime);
+        
       };
       play();musicTimer=setInterval(play,6500);
     }
@@ -107,6 +108,12 @@
     },true);
     document.addEventListener("visibilitychange",()=>{if(document.hidden)stopMusic();else if(musicOn())startMusic();});
     ["pointerdown","keydown","touchstart"].forEach(name=>document.addEventListener(name,()=>{if(musicOn())startMusic();},{once:false,passive:true}));
+    function applySymbolic(){
+      const glyphs=["⌘","⌬","⟡","⟁","⟢","⟣","⧫","⧬","◈","◇","※","⁂","⦿","⌖","⍟","⧖"];
+      const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.trim()&&!n.parentElement.closest("script,style,textarea,input,option,[aria-label],[data-no-symbol]")?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+      const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+      nodes.forEach(n=>{if(!n.__mollyOriginal)n.__mollyOriginal=n.nodeValue;const length=Math.max(2,Math.min(18,n.nodeValue.trim().length));n.nodeValue=Array.from({length},(_,i)=>glyphs[(i+Math.floor(Math.random()*glyphs.length))%glyphs.length]).join(" ");});
+    }
     const style=document.createElement("style");style.id="molly-global-visual-styles";style.textContent=`
       html[data-style="minimal"]{--bg:#f5eee8;--panel:#fff8f1;--ink:#282321;--muted:#665b55;--line:#282321;--accent:#d9a9b5;color-scheme:light}
       html[data-style="minimal"] body,html[data-style="minimal"] body::before{background:#f5eee8!important;background-image:none!important;color:#282321!important}
@@ -127,12 +134,7 @@
     `;document.head.append(style);
     const styleName=audioPrefs.style||root.dataset.style||"default";root.dataset.style=styleName;root.dataset.programLanguage=audioPrefs.language||"javascript";
     if(styleName==="programmer")document.querySelectorAll("button,.btn").forEach(el=>{if(!el.hasAttribute("data-command-prefix"))el.setAttribute("data-command-prefix",audioPrefs.language==="python"?"$":audioPrefs.language==="cpp"?">":"$");});
-    if(styleName==="symbolic"){
-      const glyphs=["⌘","⌬","⟡","⟁","⟢","⟣","⧫","⧬","◈","◇","※","⁂","⦿","⌖","⍟","⧖"];
-      const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.trim()&&!n.parentElement.closest("script,style,textarea,input,option,[aria-label],[data-no-symbol]")?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
-      const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
-      nodes.forEach(n=>{if(!n.__mollyOriginal)n.__mollyOriginal=n.nodeValue;const length=Math.max(2,Math.min(18,n.nodeValue.trim().length));n.nodeValue=Array.from({length},(_,i)=>glyphs[(i+Math.floor(Math.random()*glyphs.length))%glyphs.length]).join(" ");});
-    }
+    if(styleName==="symbolic")applySymbolic();
     if(musicOn()){document.addEventListener("pointerdown",startMusic,{once:true});document.addEventListener("keydown",startMusic,{once:true});}
   }
   async function showRelease(){
