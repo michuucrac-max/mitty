@@ -176,7 +176,15 @@ async function requireSession(req, res, next) {
   }
 }
 function publicUser(user) {
-  return { id: user.id, username: user.username, globalName: user.globalName || user.username, avatar: user.avatar };
+  return {
+    id: user.id,
+    username: user.username,
+    globalName: user.globalName || user.username,
+    avatar: user.avatar,
+    avatarUrl: user.avatar
+      ? "https://cdn.discordapp.com/avatars/" + user.id + "/" + user.avatar + ".png?size=128"
+      : "https://cdn.discordapp.com/embed/avatars/0.png"
+  };
 }
 function avatarUrl(user) {
   return user.avatar
