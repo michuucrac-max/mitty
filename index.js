@@ -367,7 +367,7 @@ app.get("/api/developers", async (_req, res) => {
                     // Keep the verified entry visible even if Discord lookup is temporarily unavailable.
                 }
             }
-            return { id: String(developer.id), name, avatar, verified: true };
+            return { name, avatar, badges: Array.isArray(developer.badges) ? developer.badges.filter(badge => ["verified","developer","security","molly-worker"].includes(badge)) : ["verified","developer"] };
         }));
         res.set("Cache-Control", "public, max-age=300");
         res.json({ developers });
