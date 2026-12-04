@@ -25,7 +25,7 @@ En el servicio de Molly, abre Environment y configura:
 
 Genera `WEB_SESSION_SECRET` con un gestor de contraseñas o un generador criptográfico. No reutilices el token del bot y no lo publiques.
 
-La base de datos PostgreSQL debe seguir conectada mediante `DATABASE_URL`. Las sesiones web y las fichas del directorio se guardan allí.
+La base de datos PostgreSQL se conecta mediante `DATABASE_URL`. Molly puede usar Neon sin cambiar el motor ni el formato de almacenamiento: configura la cadena de conexión de Neon como `DATABASE_URL` en Render. Para el servicio en producción, usa la cadena pooled de Neon (host con `-pooler`) y conserva `sslmode=require`.
 
 ## 3. Rutas
 
@@ -47,3 +47,16 @@ Los bumps desde la web y desde Discord comparten un cooldown de dos horas por se
 ## Alcance actual del dashboard
 
 La primera versión web administra Chat Revival y el recordatorio de bump, además del perfil público de Molly Servers. Algunas opciones de Chat Revival y bump siguen siendo compartidas en la configuración actual del bot; el canal de Chat Revival se guarda por servidor. Las demás secciones del dashboard de Discord se irán migrando por módulos para que la web edite las mismas configuraciones, sin duplicar datos.
+
+## Migración de PostgreSQL de Render a Neon
+
+Molly utiliza PostgreSQL estándar y el mismo esquema de documentos JSONB, por lo que no necesita cambiar los módulos que leen y guardan datos. Para conservar los datos existentes:
+
+1. Crea un proyecto y una base de datos en Neon. En **Connect**, copia la cadena de conexión directa (sin `-pooler`) para la migración. Neon requiere SSL.
+2. Antes de cambiar el servicio, conserva la URL actual de la base PostgreSQL de Render. No la publiques ni la envíes por chat.
+3. En una terminal local, define temporalmente `RENDER_DATABASE_URL` con la URL antigua y `NEON_DATABASE_URL` con la URL directa de Neon.
+4. Ejecuta `npm run migrate:neon`. El script copia `molly_json_store` y `molly_migrations` sin borrar el origen ni sobrescribir claves que ya existan en el destino. Comprueba los recuentos que muestra al finalizar.
+5. En Render → servicio de Molly → Environment, cambia `DATABASE_URL` por la cadena pooled de Neon (host con `-pooler`). Guarda y despliega/reinicia el servicio.
+6. Comprueba que los registros de inicio indiquen que PostgreSQL se conectó y verifica perfiles, Social, dashboard y sesiones. Mantén la base antigua sin borrar hasta confirmar que todo funciona.
+
+No pongas las cadenas de conexión en archivos del repositorio, capturas ni mensajes. Si Neon está vacío, la migración inicial de Molly también puede importar los JSON locales que existan, pero no reemplaza la copia de la base Render; por eso se debe ejecutar el script antes del cambio.
