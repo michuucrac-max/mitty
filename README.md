@@ -32,7 +32,11 @@ Desde `/dashboard → Comunidad → Creador de formularios` podés definir el t�
 - **Ambos:** el panel ofrece las dos formas de responder. El formulario web se publica en `/apply/<ID del servidor>`.
 - Las respuestas se almacenan asociadas al servidor y se pueden gestionar con las herramientas de postulaciones de Molly. El envío por DM requiere que la persona permita mensajes directos de Molly.
 
-## 🎞️ Banners y fondos multimedia\n\nDesde la personalización del perfil se pueden usar imágenes PNG, JPG, WebP y GIF, así como vídeos MP4, WebM o MOV alojados en una URL HTTPS pública y directa. En la web, los vídeos se muestran como elementos multimedia en bucle y sin sonido. En los perfiles de Discord, Molly conserva las imágenes en el embed y comparte los enlaces de vídeo para que Discord genere su vista previa nativa cuando el proveedor lo permita.\n\n## 🏅 Insignias oficiales del equipo
+## 🎞️ Banners y fondos multimedia
+
+Desde la personalización del perfil se pueden usar imágenes PNG, JPG, WebP y GIF, así como vídeos MP4, WebM o MOV alojados en una URL HTTPS pública y directa. En la web, los vídeos se muestran como elementos multimedia en bucle y sin sonido. En los perfiles de Discord, Molly conserva las imágenes en el embed y comparte los enlaces de vídeo para que Discord genere su vista previa nativa cuando el proveedor lo permita.
+
+## 🏅 Insignias oficiales del equipo
 
 Los perfiles autorizados del equipo pueden mostrar cuatro insignias: **Verificado**, **Desarrollador**, **Seguridad** y **Trabajador de Molly**. Las insignias se asignan desde `developers.json`; no se pueden autoasignar desde la web.
 
