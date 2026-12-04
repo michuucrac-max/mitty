@@ -1,4 +1,8 @@
 {
+  "0.38.26": {
+    "title": "Perfiles más personalizables y GIFs",
+    "description": "• Ahora podés elegir por separado el color de acento y el color de fondo de tu perfil público.\n• Se añadió un fondo personalizado mediante enlace HTTPS, con soporte para imágenes GIF animadas.\n• Los avatares y banners admiten GIF animados mediante enlaces directos, además de PNG, JPG y WebP.\n• En Social, podés abrir un perfil pulsando el nombre o la foto de una persona en publicaciones, comentarios y sugerencias."
+  },
   "0.38.25": {
     "title": "Ventana de novedades: desplazamiento corregido",
     "description": "• Se corrigió el aviso fijado «Mitty ahora es Molly»: ahora permanece dentro del área desplazable junto con las novedades.\\n• Se eliminó el problema que sacaba el aviso del contenedor de scroll y podía dejar contenido fuera de la ventana.\\n• La zona de novedades puede reducirse para adaptarse a la altura disponible y el botón «¡Entendido!» permanece visible."
