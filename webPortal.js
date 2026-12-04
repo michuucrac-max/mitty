@@ -1229,6 +1229,7 @@ export function mountWebPortal(app, client) {
     if (post.authorId !== req.mollySession.user.id && !moderator) return res.status(403).json({ error: "Solo quien publicó o el equipo de Molly puede eliminar esto." });
     post.deletedAt = Date.now();
     post.deletedBy = req.mollySession.user.id;
+    recordCommunityModeration(data, req.mollySession.user.id, "delete_post", post.id, { authorId: post.authorId });
     await saveCommunity();
     return res.json({ ok: true });
   });
@@ -1240,6 +1241,7 @@ export function mountWebPortal(app, client) {
     if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación no existe." });
     post.pinned = !post.pinned;
     post.pinnedAt = post.pinned ? Date.now() : null;
+    recordCommunityModeration(data, req.mollySession.user.id, post.pinned ? "pin_post" : "unpin_post", post.id);
     await saveCommunity();
     return res.json({ ok: true, pinned: post.pinned });
   });
