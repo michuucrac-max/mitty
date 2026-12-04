@@ -201,7 +201,7 @@ export function mountWebPortal(app, client) {
   app.get("/api/public-release", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     return res.json({
-      version: "0.35.0",
+      version: "0.35.1",
       title: "¡Molly tiene nueva imagen y música!",
       description: "Molly estrena su mascota visual chibi 3D y un reproductor musical con 20 composiciones por estación y selección manual de temporada."
     });
