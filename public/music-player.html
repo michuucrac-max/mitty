@@ -8,7 +8,7 @@
 <style>
 :root{color-scheme:dark;--bg:#160e21;--panel:#241631;--pink:#ff9ed2;--purple:#b99aff;--ink:#fff5ff;--muted:#cbb8d7}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 5%,#a75d9b30,transparent 40%),radial-gradient(circle at 95% 90%,#8066c833,transparent 42%),var(--bg);color:var(--ink);font:14px system-ui,-apple-system,Segoe UI,sans-serif;padding:22px;display:grid;place-items:center}
-.player{width:min(100%,360px);border:1px solid #ffffff20;border-radius:25px;padding:22px;background:#241631df;box-shadow:0 25px 80px #08040eaa;backdrop-filter:blur(18px)}
+ .player{position:relative;z-index:1;width:min(100%,360px);border:1px solid #ffffff20;border-radius:25px;padding:22px;background:#241631df;box-shadow:0 25px 80px #08040eaa;backdrop-filter:blur(18px)}
 .top{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11px;font-weight:900;letter-spacing:.14em}
 .logo{display:flex;align-items:center;gap:8px;color:#ffd8ef}.logo span{font-size:20px}
 .art{height:270px;margin:20px 0;border-radius:20px;display:grid;place-items:center;position:relative;overflow:hidden;background:linear-gradient(145deg,#a15d9d,#6954a3 55%,#34234d)}
@@ -27,7 +27,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #status{color:#f4c9e5} .hint{margin-top:12px;color:#bcaac9;font-size:11px;line-height:1.5;text-align:center}
 @media(prefers-reduced-motion:no-preference){.art-icon{animation:float 4s ease-in-out infinite}@keyframes float{50%{transform:translateY(-7px) rotate(3deg)}}}
 </style>
-</head>
+<link rel="stylesheet" href="/seasonal.css?v=0.38.1"></head>
 <body>
 <main class="player">
   <div class="top"><div class="logo"><span>♡</span> MOLLY RADIO</div><span>ORIGINAL MUSIC</span></div>
@@ -47,6 +47,6 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="hint">La música continúa mientras navegás por Molly. No cierres esta ventana si querés mantenerla sonando.</div>
 </main>
 
-<script src="/music-player.js?v=0.38.0"></script>
+<script src="/music-player.js?v=0.38.1"></script><script defer src="/site-effects.js?v=0.38.1"></script><script defer src="/seasonal.js?v=0.38.1"></script>
 </body>
 </html>
