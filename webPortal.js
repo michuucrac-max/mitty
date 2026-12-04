@@ -199,15 +199,7 @@ function validHttps(value) {
 
 export function mountWebPortal(app, client) {
   portalClient = client;
-  // Datos de la ventana pública de novedades. Cambiar la versión cuando se publique otra actualización.
-  app.get("/api/public-release", (_req, res) => {
-    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
-    return res.json({
-      version: "0.38.3",
-      title: "¡Social y perfiles mejorados!",
-      description: "Social reúne publicaciones, comunidad y perfiles en una sola sección. Los perfiles ahora permiten elegir tema y distribución, y Molly ajusta sus animaciones a los siete fotogramas de cada sprite."
-    });
-  });
+  // /api/public-release se sirve desde index.js y lee package.json + release-notes.json.
   app.get("/my-profile", async (req, res) => {
     try {
       const session = await getSession(req);
