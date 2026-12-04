@@ -63,6 +63,15 @@ updates.subscribers ||= [];
 function ensureSocial(userId) {
   social.users[userId] ||= { bio: "", status: "Disponible", color: "E8A8D8", backgroundColor: "120D1B", avatarUrl: "", bannerUrl: "", backgroundUrl: "", followers: [], following: [] };
   const p = social.users[userId];
+  p.identity ||= {};
+  p.identity.username = String(p.identity.username || "").slice(0, 80);
+  p.identity.globalName = String(p.identity.globalName || p.identity.username || "").slice(0, 80);
+  p.identity.avatarUrl = String(p.identity.avatarUrl || "").slice(0, 500);
+  p.nameplate = p.nameplate && typeof p.nameplate === "object" ? p.nameplate : {};
+  p.nameplate.text = String(p.nameplate.text || "").slice(0, 32);
+  p.nameplate.color = /^[0-9a-f]{6}$/i.test(p.nameplate.color || "") ? p.nameplate.color.toUpperCase() : "E8A8D8";
+  p.nameplate.particle = ["none","sparkles","hearts","stars","bubbles"].includes(p.nameplate.particle) ? p.nameplate.particle : "sparkles";
+  p.nameplate.enabled = p.nameplate.enabled !== false;
   p.bio = String(p.bio || "").slice(0, 190);
   p.status = String(p.status || "Disponible").slice(0, 60);
   p.color = /^#[0-9a-f]{6}$/i.test(p.color) ? p.color.slice(1) : (/^[0-9a-f]{6}$/i.test(p.color) ? p.color : "E8A8D8");
@@ -74,10 +83,25 @@ function ensureSocial(userId) {
   p.updates = Array.isArray(p.updates) ? p.updates.slice(-20) : [];
   return p;
 }
+export function updateSocialIdentity(userId, identity = {}) {
+  if (!/^\\d{17,20}$/.test(String(userId || ""))) return false;
+  const p = ensureSocial(String(userId));
+  p.identity = {
+    username: String(identity.username || p.identity.username || "").slice(0, 80),
+    globalName: String(identity.globalName || identity.username || p.identity.globalName || "").slice(0, 80),
+    avatarUrl: String(identity.avatarUrl || p.identity.avatarUrl || "").slice(0, 500)
+  };
+  writeJson(SOCIAL_PATH, social);
+  return true;
+}
+export function getSocialIdentity(userId) {
+  const p = ensureSocial(String(userId));
+  return { ...(p.identity || {}) };
+}
 export function getSocialProfile(userId) {
   const p = ensureSocial(userId);
   return { bio: p.bio, status: p.status, color: p.color, backgroundColor: p.backgroundColor, backgroundUrl: p.backgroundUrl, avatarUrl: p.avatarUrl, bannerUrl: p.bannerUrl, theme: p.theme || "rose", layout: p.layout || "classic",
-    followers: p.followers.length, following: p.following.length };
+    followers: p.followers.length, following: p.following.length, nameplate: { ...p.nameplate } };
 }
 export function updateSocialProfile(userId, fields = {}) {
   if (!/^\d{17,20}$/.test(String(userId || ""))) throw new Error("Perfil no válido.");
@@ -89,11 +113,15 @@ export function updateSocialProfile(userId, fields = {}) {
   const bannerUrl = String(fields.bannerUrl ?? p.bannerUrl ?? "").trim();
   const backgroundUrl = String(fields.backgroundUrl ?? p.backgroundUrl ?? "").trim();
   const backgroundColor = String(fields.backgroundColor ?? p.backgroundColor ?? "120D1B").trim().replace(/^#/, "");
+  const nameplateText = String(fields.nameplateText ?? p.nameplate.text).replace(/[\\u0000-\\u001f\\u007f]/g, "").trim().slice(0, 32);
+  const nameplateColor = String(fields.nameplateColor ?? p.nameplate.color).trim().replace(/^#/, "");
+  const nameplateParticle = ["none","sparkles","hearts","stars","bubbles"].includes(String(fields.nameplateParticle ?? p.nameplate.particle)) ? String(fields.nameplateParticle ?? p.nameplate.particle) : "sparkles";
+  const nameplateEnabled = fields.nameplateEnabled === undefined ? p.nameplate.enabled : Boolean(fields.nameplateEnabled);
   const theme = ["rose","lavender","midnight","mint"].includes(String(fields.theme ?? p.theme ?? "rose")) ? String(fields.theme ?? p.theme ?? "rose") : "rose";
   const layout = ["classic","centered","compact"].includes(String(fields.layout ?? p.layout ?? "classic")) ? String(fields.layout ?? p.layout ?? "classic") : "classic";
-  if (!/^[0-9a-f]{6}$/i.test(color) || !/^[0-9a-f]{6}$/i.test(backgroundColor)) throw new Error("Los colores deben ser códigos hexadecimales de seis caracteres.");
+  if (!/^[0-9a-f]{6}$/i.test(color) || !/^[0-9a-f]{6}$/i.test(backgroundColor) || !/^[0-9a-f]{6}$/i.test(nameplateColor)) throw new Error("Los colores deben ser códigos hexadecimales de seis caracteres.");
   for (const url of [avatarUrl, bannerUrl, backgroundUrl]) { if (url) { let parsed; try { parsed = new URL(url); } catch { throw new Error("Las imágenes deben usar enlaces HTTPS válidos."); } if (parsed.protocol !== "https:") throw new Error("Las imágenes deben usar enlaces HTTPS válidos."); } }
-  Object.assign(p, { bio, status, color: color.toUpperCase(), backgroundColor: backgroundColor.toUpperCase(), backgroundUrl, avatarUrl, bannerUrl, theme, layout });
+  Object.assign(p, { bio, status, color: color.toUpperCase(), backgroundColor: backgroundColor.toUpperCase(), backgroundUrl, avatarUrl, bannerUrl, theme, layout, nameplate: { text: nameplateText, color: nameplateColor.toUpperCase(), particle: nameplateParticle, enabled: nameplateEnabled } });
   writeJson(SOCIAL_PATH, social);
   return getSocialProfile(userId);
 }
