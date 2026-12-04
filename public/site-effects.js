@@ -282,74 +282,8 @@
     applyProgrammerControls();
     if(prefs.style==="symbolic")applySymbolic();
     if(prefs.music)document.addEventListener("pointerdown",startMusic,{once:true});
-    installMusicLauncher();
   }
 
-  function installMusicLauncher(){
-    if(document.getElementById("molly-music-launcher"))return;
-    const style=document.createElement("style");
-    style.id="molly-music-launcher-style";
-    style.textContent=`
-      #molly-music-launcher{position:fixed;right:18px;bottom:18px;z-index:99990;display:flex;align-items:center;gap:9px;padding:11px 15px;border:1px solid #ff9ed277;border-radius:999px;background:linear-gradient(120deg,#2b1a3dF2,#171020F2);color:#fff5ff;box-shadow:0 10px 32px #08051080;font:800 13px system-ui;cursor:pointer;backdrop-filter:blur(12px);transition:transform .2s,box-shadow .2s}
-      #molly-music-launcher:hover{transform:translateY(-3px);box-shadow:0 14px 38px #c66cba55}
-      #molly-music-launcher .music-dot{width:8px;height:8px;border-radius:50%;background:#ff9ed2;box-shadow:0 0 12px #ff9ed2}
-      @media(max-width:600px){#molly-music-launcher{right:12px;bottom:12px;padding:10px 12px}}
-    `;
-    document.head.append(style);
-    const button=document.createElement("button");
-    button.id="molly-music-launcher";button.type="button";button.setAttribute("aria-label","Abrir reproductor musical de Molly");
-    button.innerHTML='<span class="music-dot"></span><span>♫ Música de Molly</span>';
-    button.addEventListener("click",()=>{
-      try{
-        const key="molly_audio_preferences_v2";
-        let prefs={};try{prefs=JSON.parse(localStorage.getItem(key)||"{}");}catch{}
-        prefs.music=true;localStorage.setItem(key,JSON.stringify(prefs));
-        localStorage.setItem("molly_current_season",root.dataset.season||"winter");
-        const player=window.open("/music-player.html?autoplay=1","mollyMusicPlayer","popup=yes,width=390,height=650,resizable=yes,scrollbars=no");
-        if(!player){button.querySelector("span:last-child").textContent="Permití la ventana emergente";return;}
-        player.focus();
-        button.querySelector("span:last-child").textContent="Reproductor abierto";
-      }catch{button.querySelector("span:last-child").textContent="No se pudo abrir";}
-    });
-    document.body.append(button);
-  }
-  async function showRelease(){
-    try{
-      let release=null;
-      try{const response=await fetch("/api/public-release?build=0.38.8",{cache:"no-store"});if(response.ok)release=await response.json();}catch{}
-      if(!release?.version)release={version:"0.38.8",title:"Molly se ha actualizado",description:"• Se actualizó el banner de la página principal.\n• Se ajustó el recorte de la imagen principal para que no ocupe tanto espacio.\n• Se reforzó la ventana de novedades para esta versión."};
-      const key="molly_release_seen_"+release.version;
-      if(localStorage.getItem(key)==="1")return;
-      const style=document.createElement("style");
-      style.id="molly-release-styles";
-      style.textContent=`
-        #molly-release-backdrop{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:22px;background:rgba(8,5,15,.76);backdrop-filter:blur(10px);animation:molly-release-fade .22s ease both}
-        #molly-release-card{width:min(520px,100%);padding:clamp(24px,5vw,36px);border:1px solid #ff9ed277;border-radius:26px;background:linear-gradient(145deg,#2a1b3b,#160f23);color:#fff5ff;box-shadow:0 28px 100px #0009;text-align:left;animation:molly-release-rise .28s cubic-bezier(.2,.8,.2,1) both}
-        #molly-release-card .eyebrow{color:#ffacd9;font-size:.76rem;font-weight:900;letter-spacing:.13em}
-        #molly-release-card h2{margin:12px 0 8px;font-size:clamp(1.6rem,5vw,2.1rem);line-height:1.15;letter-spacing:-.04em}
-        #molly-release-card .version{display:inline-flex;margin:4px 0 12px;padding:6px 10px;border:1px solid #c69aff55;border-radius:999px;background:#b99aff18;color:#d7c2ff;font-size:.8rem;font-weight:800}
-        #molly-release-description{margin:8px 0 22px;color:#d8c9e2;line-height:1.75;white-space:pre-line}
-        #molly-release-close{width:100%;min-height:46px;border:0;border-radius:13px;background:linear-gradient(110deg,#d96db4,#9473ec);color:white;font:inherit;font-weight:850;cursor:pointer}
-        #molly-release-close:hover{filter:brightness(1.08);transform:translateY(-1px)}
-        @keyframes molly-release-fade{from{opacity:0}to{opacity:1}}@keyframes molly-release-rise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-        @media(prefers-reduced-motion:reduce){#molly-release-backdrop,#molly-release-card{animation:none}}
-      `;
-      document.head.append(style);
-      const backdrop=document.createElement("div");backdrop.id="molly-release-backdrop";backdrop.setAttribute("role","dialog");backdrop.setAttribute("aria-modal","true");backdrop.setAttribute("aria-labelledby","molly-release-title");
-      const card=document.createElement("section");card.id="molly-release-card";
-      const eyebrow=document.createElement("div");eyebrow.className="eyebrow";eyebrow.textContent="♡ MOLLY SE ACTUALIZÓ";
-      const title=document.createElement("h2");title.id="molly-release-title";title.textContent=release.title||"Novedades de Molly";
-      const version=document.createElement("div");version.className="version";version.textContent="Versión "+release.version;
-      const description=document.createElement("p");description.id="molly-release-description";description.textContent=release.description||"Hay mejoras nuevas disponibles.";
-      const close=document.createElement("button");close.id="molly-release-close";close.type="button";close.textContent="¡Entendido!";
-      close.addEventListener("click",()=>{try{localStorage.setItem("molly_release_seen_version",release.version);localStorage.setItem(key,"1");}catch{}backdrop.remove();style.remove();});
-      backdrop.addEventListener("click",event=>{if(event.target===backdrop)close.click();});
-      const onEscape=event=>{if(event.key==="Escape"&&document.getElementById("molly-release-backdrop"))close.click();};
-      document.addEventListener("keydown",onEscape,{once:false});
-      close.addEventListener("click",()=>document.removeEventListener("keydown",onEscape),{once:true});
-      card.append(eyebrow,title,version,description,close);backdrop.append(card);document.body.append(backdrop);
-    }catch{}
-  }
 
   // Easter egg route progress is tracked globally, including pages other than the home page.
   (function(){
@@ -395,5 +329,4 @@
 
     initAudioAndStyles();
     loadPrefs();
-  showRelease();
 })();
