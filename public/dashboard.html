@@ -225,6 +225,7 @@ async function saveForms(publish=false){
  const body={title:$("form-title").value,description:$("form-description").value,mode:$("form-mode").value,channelId:$("form-channel").value.trim(),questions};
  try{
   await api("/api/dashboard/"+selected+"/forms",{method:"PUT",body:JSON.stringify(body)});
+  $("form-preview-link").hidden=body.mode==="discord";
   if(publish){const result=await api("/api/dashboard/"+selected+"/forms/publish",{method:"POST",body:"{}"});msg("form-message","✓ Formulario publicado en el canal configurado. El panel ofrece "+(body.mode==="both"?"Discord por DM y formulario web":body.mode==="discord"?"Discord por DM":"formulario web")+".");}
   else msg("form-message","✓ Formulario guardado. Podés publicarlo cuando esté listo.");
  }catch(e){msg("form-message",e.message||friendly,true);}
