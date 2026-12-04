@@ -939,7 +939,7 @@ function getInteractionTotal(data) {
 // =========================================================
 
 function isVideoMediaUrl(value) {
-    try { return /\\.(mp4|webm|mov|m4v)$/i.test(new URL(String(value)).pathname); }
+    try { return /\.(mp4|webm|mov|m4v)$/i.test(new URL(String(value)).pathname); }
     catch { return false; }
 }
 
@@ -1031,7 +1031,7 @@ function profileRows(ownerId, targetId, page = 0) {
 function profilePagePayload(user, data, guildId, page, ownerId) {
     const bannerUrl = getSocialProfile(user.id).bannerUrl;
     return {
-        content: isVideoMediaUrl(bannerUrl) ? "🎬 Banner del perfil:\\n" + bannerUrl : "",
+        content: isVideoMediaUrl(bannerUrl) ? "🎬 Banner del perfil:\n" + bannerUrl : "",
         embeds: [profilePageEmbed(user, data, guildId, page)],
         components: profileRows(ownerId, user.id, page)
     };
