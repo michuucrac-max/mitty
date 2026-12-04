@@ -1,20 +1,19 @@
 # Molly
 
-**Molly** es un bot de Discord con sitio web y dashboard para administrar comunidades: reúne moderación, herramientas sociales, tickets, formularios, experiencia por servidor, economía interactiva, perfiles públicos y Radio Molly.
+**Molly** es un bot de Discord con dashboard web para administrar comunidades: reúne moderación, herramientas sociales, tickets, experiencia, economía interactiva y personalización estacional.
 
 > Una compañera para tu servidor: configurable, práctica y con personalidad propia.
 
 ## ✨ Funciones principales
 
 - **Comunidad:** mensajes de bienvenida, despedida y boosts, registros, recordatorios de bump y reactivación del chat.
-- **Experiencia y niveles:** XP independiente por servidor, rangos, recompensas por nivel, multiplicadores temporales y clasificación dentro de cada comunidad.
+- **Experiencia y niveles:** XP por mensajes y actividad en voz, rangos, recompensas por nivel, multiplicadores temporales y clasificación.
 - **Herramientas de administración:** panel de configuración, embeds, autorreacciones, verificación CAPTCHA, anti-spam, canal trampa, moderación, sorteos y roles por reacción.
 - **Economía:** trabajos interactivos, minería, pesca, recolección, tienda, inventario, venta de objetos, recompensas especiales y mercado nocturno.
 - **Comandos de usuario:** sistema de prefijo `m;` para las funciones que corresponden a los miembros.
-- **Formularios y postulaciones:** creador desde el dashboard con hasta 40 preguntas y dos modalidades: formulario por mensajes privados de Discord o formulario web independiente estilo Google Forms. Las respuestas se guardan por servidor y pueden revisarse desde `/apply`.
+- **Formularios y postulaciones:** editor interactivo estilo Bot-Apply, preguntas sin límite práctico, publicación con botón para iniciar y respuestas privadas paso a paso; revisión desde `/apply`.
 - **Invitaciones:** atribución de invitaciones cuando Discord permite identificar el código usado, estadísticas de entradas/salidas y mensajes con placeholders mediante `/invites`.
-- **Logros y mascotas:** recompensas por participación que aparecen en la categoría «Logros y mascotas» del perfil. Los perfiles públicos admiten banners y fondos animados GIF, además de vídeos MP4, WebM y MOV mediante enlaces HTTPS directos.
-- **Social y moderación web:** reportes de publicaciones, eliminación de contenido y comentarios, publicaciones destacadas y registro de auditoría. Los desarrolladores verificados asignan moderadores por ID desde Social; la insignia **Moderador** concede permisos avanzados sin dar acceso a la administración del equipo.
+- **Logros y mascotas:** recompensas por participación que aparecen en la categoría «Logros y mascotas» del perfil.
 
 ## 🧭 Panel de administración
 
@@ -23,34 +22,6 @@ Abrí `/dashboard` en tu servidor para acceder al panel privado de Molly. Es la 
 La configuración de comandos se aplica por servidor. Los comandos esenciales del panel y de ayuda permanecen disponibles para que no pierdas el acceso a la administración.
 
 El panel requiere el permiso **Gestionar servidor**.
-
-## 📝 Creador de formularios
-
-Desde `/dashboard → Comunidad → Creador de formularios` podés definir el título, la descripción, hasta 40 preguntas y el canal donde se publica el panel.
-
-- **Formulario en Discord:** la persona inicia desde el botón del panel y Molly le envía las preguntas por mensaje privado.
-- **Formulario web:** se abre una página independiente para completar y enviar las respuestas, con una experiencia inspirada en Google Forms.
-- **Ambos:** el panel ofrece las dos formas de responder. El formulario web se publica en `/apply/<ID del servidor>`.
-- Las respuestas se almacenan asociadas al servidor y se pueden gestionar con las herramientas de postulaciones de Molly. El envío por DM requiere que la persona permita mensajes directos de Molly.
-
-## 🎞️ Banners y fondos multimedia
-
-Desde la personalización del perfil se pueden usar imágenes PNG, JPG, WebP y GIF, así como vídeos MP4, WebM o MOV alojados en una URL HTTPS pública y directa. En la web, los vídeos se muestran como elementos multimedia en bucle y sin sonido. En los perfiles de Discord, Molly conserva las imágenes en el embed y comparte los enlaces de vídeo para que Discord genere su vista previa nativa cuando el proveedor lo permita.
-
-## 🏅 Insignias oficiales del equipo
-
-Los perfiles autorizados del equipo pueden mostrar las insignias **Verificado**, **Desarrollador**, **Seguridad** y **Trabajador de Molly**, definidas en `developers.json`. La insignia **Moderador** es independiente: solo los desarrolladores verificados pueden asignarla o retirarla desde `Social → Centro de moderación`; se guarda en PostgreSQL y habilita las herramientas avanzadas de moderación social.
-
-## 🔊 Sonidos y Radio Molly
-
-Los sonidos de botones, cambios de controles y avisos de estado se reproducen mediante Web Audio. Las preferencias de sonido y música se pueden ajustar desde la personalización del sitio. La ganancia de los efectos de interfaz está reforzada para que se distingan mejor de la música ambiental.
-
-## 📄 Términos, privacidad y cookies
-
-- [Términos de servicio](https://mitty-stoz.onrender.com/terms)
-- [Política de privacidad y cookies](https://mitty-stoz.onrender.com/privacy)
-
-La política explica las cookies técnicas de sesión, el almacenamiento local de preferencias, el inicio de sesión con Discord, los datos de las funciones y los servicios externos. El aviso de cookies del sitio enlaza ambos documentos.
 
 ## 💬 Sistemas de comandos
 
@@ -105,7 +76,7 @@ OWNER_ID=ID_DEL_PROPIETARIO
 GIF_TOKEN=TOKEN_DEL_PROVEEDOR_DE_GIFS
 GITHUB_TOKEN=TOKEN_DE_GITHUB_OPCIONAL
 MOLLY_IMAGE_CHANNEL_ID=ID_DEL_CANAL_PRIVADO_DE_IMAGENES
-DATABASE_URL=URL_POOLED_DE_PRISMA_POSTGRES
+DATABASE_URL=URL_INTERNA_DE_POSTGRESQL_DE_RENDER
 ```
 
 - `TOKEN` es obligatorio.
@@ -113,7 +84,7 @@ DATABASE_URL=URL_POOLED_DE_PRISMA_POSTGRES
 - `OWNER_ID` y `GIF_TOKEN` se usan si las funciones correspondientes están configuradas.
 - `GITHUB_TOKEN` es opcional y se utiliza exclusivamente para la sincronización de perfiles con GitHub.
 - `MOLLY_IMAGE_CHANNEL_ID` es obligatorio para `/imageurl`: ID de un canal privado donde Molly tenga permisos para ver el canal, enviar mensajes y adjuntar archivos. Las imágenes se almacenan como adjuntos de Discord; no se suben a GitHub.
-- `DATABASE_URL` debe contener la URL de conexión pooled de Prisma Postgres configurada como variable de entorno en el hosting. Molly verifica la conexión al iniciar y expone su estado en `/health`. La capa PostgreSQL está preparada, pero los módulos JSON existentes deben migrarse al adaptador para que sus cambios cotidianos queden guardados en la base de datos.
+- `DATABASE_URL` es la URL interna de PostgreSQL de Render. Molly verifica la conexión al iniciar y expone su estado en `/health`. La capa PostgreSQL está preparada, pero los módulos JSON existentes deben migrarse al adaptador para que sus cambios cotidianos queden guardados en la base de datos.
 
 **Importante:** no subas el archivo `.env` ni compartas tus tokens. Si un token se filtra, regeneralo desde el servicio correspondiente.
 
@@ -248,7 +219,7 @@ Este proyecto se distribuye bajo la licencia MIT. Consultá el archivo de licenc
 
 ---
 
-**Molly** · Hecha para comunidades que quieren compartir, jugar y crecer juntas.
+**Molly** · Hecha para comunidades.s que quieren compartir, jugar y crecer juntas.
 
 ## Biblioteca de embeds y perfiles interactivos
 
@@ -268,8 +239,6 @@ Este proyecto se distribuye bajo la licencia MIT. Consultá el archivo de licenc
 Los datos sociales se guardan en `social-profiles.json`. Conservá este archivo en el almacenamiento persistente del hosting.
 
 ## Novedades y borradores automáticos
-
-La ventana de novedades mantiene fijado el aviso histórico **«Mitty ahora es Molly»** en cada actualización, para que el cambio de identidad siga visible como parte de la historia del proyecto.
 
 - Cuando Molly inicia con una versión nueva de `package.json`, crea automáticamente un borrador en `updates-state.json`.
 - El texto público de cada versión se prepara en `release-notes.json`, con resumen y lista de cambios; si las notas se agregan después de crear el borrador, Molly actualiza el borrador pendiente sin duplicarlo.
