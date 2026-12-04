@@ -183,6 +183,6 @@
   },
   "0.39.3": {
     "title": "Actividad visual de seguidores",
-    "description": "• Los perfiles muestran una tarjeta compacta de actividad cuando alguien sigue a otro perfil.\n• La tarjeta incluye los avatares y nombres de ambas cuentas; al pulsarla abre el perfil de quien realizó el seguimiento.\n• Se registra un historial reciente de hasta 100 nuevos seguimientos y se muestra la actividad relacionada con el perfil visitado.\n• Se actualizaron las novedades de la versión."
+    "description": "• Los perfiles muestran una tarjeta compacta de actividad cuando alguien sigue a otro perfil.\n• La tarjeta incluye los avatares y nombres de ambas cuentas; ambos perfiles se pueden abrir directamente pulsando sus nombres.\n• Se registra un historial reciente de hasta 100 nuevos seguimientos y se muestra la actividad relacionada con el perfil visitado.\n• Se actualizaron las novedades de la versión."
   }
 }
