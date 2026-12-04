@@ -27,6 +27,13 @@ let portalClient = null;
 const publicFormRate = new Map();
 const socialUpdateRate = new Map();
 
+function isVerifiedDeveloperProfile(userId) {
+  try {
+    const config = JSON.parse(readFileSync(new URL("./developers.json", import.meta.url), "utf8"));
+    return (config.developers || []).some(item => String(item.id) === String(userId) && item.verified === true);
+  } catch { return false; }
+}
+
 const snowflake = value => typeof value === "string" && /^\d{17,20}$/.test(value);
 const safeText = (value, max) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
 const safeMultilineText = (value, max) => String(value ?? "")
@@ -269,7 +276,6 @@ export function mountWebPortal(app, client) {
       try { viewerId = (await getSession(req))?.user?.id || ""; } catch {}
       const profile = getSocialProfile(userId);
       const legacy = getProfile(userId);
-      const guildStats = Object.values(legacy.guildStats || {});
       const profileStats = {
         stars: Number(legacy.stars) || 0,
         interactions: {
@@ -281,11 +287,6 @@ export function mountWebPortal(app, client) {
           messages: Number(legacy.stats?.messages) || 0,
           commands: Number(legacy.stats?.commands) || 0,
           summaries: Number(legacy.stats?.summaries) || 0
-        },
-        ranks: {
-          serversTracked: guildStats.length,
-          highestLevel: guildStats.reduce((max, item) => Math.max(max, Number(item?.level) || 0), 0),
-          totalXp: guildStats.reduce((sum, item) => sum + (Number(item?.xp) || 0), 0)
         }
       };
       const engagementRows = [...client.guilds.cache.keys()].map(guildId => getEngagementProfile(guildId, userId));
@@ -302,7 +303,7 @@ export function mountWebPortal(app, client) {
         pets: [...pets]
       };
       return res.json({
-        user: { id: user.id, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 256, extension: "png" }) },
+        user: { id: user.id, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 256, extension: "png" }), verified: isVerifiedDeveloperProfile(user.id) },
         profile, profileStats, engagement, economy: getGlobalEconomyProfile(userId),
         updates: getSocialUpdates(userId), authenticated: Boolean(viewerId), isOwner: viewerId === userId,
         following: Boolean(viewerId && viewerId !== userId && isFollowing(viewerId, userId))
