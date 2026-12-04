@@ -324,6 +324,7 @@ export async function handleSocialInteraction(interaction) {
       return true;
     }
     const following = toggleFollow(interaction.user.id, targetId);
+    await flushSocialStorage();
     await interaction.reply({ content: following ? "💗 Ahora seguís este perfil." : "Dejaste de seguir este perfil.", ephemeral: true });
     return true;
   }
@@ -364,9 +365,9 @@ export async function handleSocialInteraction(interaction) {
     for (const url of [avatar, banner]) {
       if (url) { try { if (new URL(url).protocol !== "https:") throw new Error(); } catch { await interaction.reply({ content: "Las imágenes deben usar enlaces HTTPS válidos.", ephemeral: true }); return true; } }
     }
-    try { updateSocialProfile(userId, { bio, status, color: color || "E8A8D8", avatarUrl: avatar, bannerUrl: banner }); }
+    try { updateSocialProfile(userId, { bio, status, color: color || "E8A8D8", avatarUrl: avatar, bannerUrl: banner }); await flushSocialStorage(); }
     catch (error) { await interaction.reply({ content: error.message, ephemeral: true }); return true; }
-    await interaction.reply({ content: "✨ Tu perfil público fue actualizado.", ephemeral: true });
+    await interaction.reply({ content: "✨ Tu perfil público fue actualizado y sincronizado con la web.", ephemeral: true });
     return true;
   }
   if (interaction.isModalSubmit() && interaction.customId.startsWith("molly_guild_profile_submit:")) {
