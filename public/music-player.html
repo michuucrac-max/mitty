@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1b1028">
-<title>Molly · Música de temporada</title>
+<title>Radio Molly · Música instrumental</title>
 <style>
 :root{color-scheme:dark;--bg:#160e21;--panel:#241631;--pink:#ff9ed2;--purple:#b99aff;--ink:#fff5ff;--muted:#cbb8d7}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 15% 5%,#a75d9b30,transparent 40%),radial-gradient(circle at 95% 90%,#8066c833,transparent 42%),var(--bg);color:var(--ink);font:14px system-ui,-apple-system,Segoe UI,sans-serif;padding:22px;display:grid;place-items:center}
@@ -30,9 +30,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 <link rel="stylesheet" href="/seasonal.css?v=0.38.3"></head>
 <body>
 <main class="player">
-  <div class="top"><div class="logo"><span>♡</span> MOLLY RADIO</div><span>CC0 PUBLIC MUSIC</span></div>
+  <div class="top"><div class="logo"><span>♡</span> MOLLY RADIO</div><span>MÚSICA INSTRUMENTAL LIBRE</span></div>
   <div class="art"><div class="art-icon" id="artIcon" style="display:block;font-size:76px">❄️</div></div>
-  <div class="season" id="season">INVIERNO · 01 / 16</div><div class="season-picker"><label for="seasonSelect">Temporada</label><select id="seasonSelect"><option value="winter">❄️ Invierno</option><option value="spring">🌸 Primavera</option><option value="summer">☀️ Verano</option><option value="autumn">🍂 Otoño</option><option value="ambient">🌙 Ambiental y especial</option></select></div>
+  <div class="season" id="season">INVIERNO · 01</div><div class="season-picker"><label for="seasonSelect">Temporada</label><select id="seasonSelect"><option value="winter">❄️ Invierno</option><option value="spring">🌸 Primavera</option><option value="summer">☀️ Verano</option><option value="autumn">🍂 Otoño</option><option value="ambient">🌙 Ambiental y especial</option></select></div>
   <h1 id="track">Copos de cristal</h1>
   <div class="subtitle" id="subtitle">Piano · campanas · cuerdas suaves</div>
   <div class="progress"><span id="progress"></span></div>
@@ -43,11 +43,11 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button class="control" id="next" aria-label="Siguiente pista">↻</button>
   </div>
   <label class="volume">♫ <span>Volumen</span><input id="volume" type="range" min="0" max="100" value="55"><span id="volumeValue">55%</span></label>
-  <div class="footer"><span id="status">Listo para reproducir</span><span id="count">Biblioteca instrumental pública en expansión</span></div>
+  <div class="footer"><span id="status">Listo para reproducir</span><span id="count">Preparando biblioteca instrumental…</span></div>
   <div class="hint">La música continúa mientras navegás por Molly. No cierres esta ventana si querés mantenerla sonando.</div>
 </main>
 
-<script src="/music-player.js?v=0.38.12"></script><script defer src="/site-effects.js?v=0.38.12"></script><script defer src="/seasonal.js?v=0.38.3"></script>
+<script src="/music-player.js?v=0.38.13"></script><script defer src="/site-effects.js?v=0.38.13"></script><script defer src="/seasonal.js?v=0.38.3"></script>
 
 </body>
 </html>
