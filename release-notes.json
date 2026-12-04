@@ -192,5 +192,9 @@
   "0.39.31": {
     "title": "Perfiles personalizados y conexiones reparadas",
     "description": "• Las listas de seguidores y seguidos conservan los perfiles aunque Discord no permita resolver sus datos en ese momento.\n• Se guarda la identidad básica al seguir una cuenta para mostrar nombres y avatares en las listas.\n• Se añade una placa de nombre personalizable con texto, color y partículas.\n• El color y la imagen de fondo se aplican a toda la página del perfil, sin recolorear el panel de información.\n• Se actualizan las novedades públicas de Molly."
+  },
+  "0.39.32": {
+    "title": "Identidad de seguidores y novedades actualizadas",
+    "description": "• Se corrigió la validación que impedía guardar la identidad de usuarios de Discord al seguir perfiles.\\n• Las listas de seguidores y seguidos muestran el nombre global o nombre de usuario registrado en Discord y su avatar cuando está disponible.\\n• Las sesiones de Discord ahora incluyen la URL del avatar para completar la ficha del seguidor.\\n• Se actualizó el popup público de novedades para consultar la versión 0.39.32 y dejar de mostrar la versión antigua 0.38.30."
   }
 }
