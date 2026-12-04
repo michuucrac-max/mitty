@@ -395,5 +395,5 @@
 
     initAudioAndStyles();
     loadPrefs();
-  showRelease();
+  // Release popup is handled by the isolated release-popup.js module.
 })();
