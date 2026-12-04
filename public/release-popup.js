@@ -1,8 +1,8 @@
 (()=>{
 "use strict";
-const VERSION="0.39.0";
+const VERSION="0.40.0";
 const KEY="molly_release_seen_"+VERSION;
-let latestData={version:VERSION,title:"Novedades de Molly",description:"Hay mejoras nuevas disponibles."};
+let latestData={version:VERSION,title:"Gran actualización",description:"Molly presenta una renovación integral de su experiencia web."};
 function show(data,force=false){
  if(document.getElementById("molly-release-backdrop"))return;
  let seen=false;try{seen=localStorage.getItem(KEY)==="1";}catch{}
