@@ -383,6 +383,7 @@ export function mountWebPortal(app, client) {
         ticker: preferences.ticker !== false,
         visualStyle: ["default","minimal","rgb","programmer","symbolic"].includes(preferences.visualStyle) ? preferences.visualStyle : "default",
         programLanguage: ["javascript","python","cpp"].includes(preferences.programLanguage) ? preferences.programLanguage : "javascript",
+        buttonSounds: preferences.buttonSounds !== false,
         keySounds: preferences.keySounds === true,
         seasonMusic: preferences.seasonMusic === true,
         secretReward: preferences.secretReward === true
@@ -411,6 +412,7 @@ export function mountWebPortal(app, client) {
     const ticker = req.body?.ticker !== false;
     const visualStyle = String(req.body?.visualStyle || "default");
     const programLanguage = String(req.body?.programLanguage || "javascript");
+    const buttonSounds = req.body?.buttonSounds !== false;
     const keySounds = req.body?.keySounds === true;
     const seasonMusic = req.body?.seasonMusic === true;
     const secretReward = req.body?.secretReward === true;
@@ -423,8 +425,8 @@ export function mountWebPortal(app, client) {
     const existingPreferences = await getStoredJson(preferenceKey, {});
     const hasSecretReward = existingPreferences.secretReward === true;
     if ((layout === "secret" || background === "special" || particles === "rgb") && !hasSecretReward) return res.status(403).json({ error: "Esta opción todavía no está desbloqueada." });
-    await setStoredJson(preferenceKey, { accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, visualStyle, programLanguage, keySounds, seasonMusic, secretReward: hasSecretReward, updatedAt: Date.now() });
-    res.json({ ok: true, accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, visualStyle, programLanguage, keySounds, seasonMusic, secretReward: hasSecretReward });
+    await setStoredJson(preferenceKey, { accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, visualStyle, programLanguage, buttonSounds, keySounds, seasonMusic, secretReward: hasSecretReward, updatedAt: Date.now() });
+    res.json({ ok: true, accent, theme, animation, buttonAnimation, optimization, layout, background, particles, ticker, visualStyle, programLanguage, buttonSounds, keySounds, seasonMusic, secretReward: hasSecretReward });
   });
 
   app.post("/api/preferences/claim-secret-reward", requireSession, async (req, res) => {
