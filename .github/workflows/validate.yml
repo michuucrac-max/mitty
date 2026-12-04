@@ -18,10 +18,17 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done
-      - name: Check dashboard inline JavaScript
+      - name: Check public JavaScript files
         run: |
-          node -e 'const fs=require("node:fs");const html=fs.readFileSync("public/dashboard.html","utf8");const scripts=[...html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)];if(!scripts.length)throw new Error("No inline dashboard scripts found");scripts.forEach((match,index)=>fs.writeFileSync("/tmp/molly-dashboard-inline-"+index+".js",match[1]));'
-          for file in /tmp/molly-dashboard-inline-*.js; do
+          for file in public/*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
+      - name: Check inline JavaScript in public HTML
+        run: |
+          node -e 'const fs=require("node:fs");const path=require("node:path");for(const name of fs.readdirSync("public").filter(name=>name.endsWith(".html"))){const html=fs.readFileSync(path.join("public",name),"utf8");const scripts=[...html.matchAll(/<script\\b(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/script>/gi)];scripts.forEach((match,index)=>fs.writeFileSync("/tmp/molly-"+name.replace(/[^a-z0-9]/gi,"-")+"-"+index+".js",match[1]));}}'
+          for file in /tmp/molly-*.js; do
+            [ -f "$file" ] || continue
             echo "Checking $file"
             node --check "$file"
           done
