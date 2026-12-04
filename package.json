@@ -1,12 +1,13 @@
 {
   "name": "molly",
-  "version": "0.38.26",
+  "version": "0.38.27",
   "description": "Molly — comunidad social, personalización avanzada y soporte multiserver",
   "main": "index.js",
   "type": "module",
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js"
+    "dev": "nodemon index.js",
+    "migrate:neon": "node migrate-render-to-neon.js"
   },
   "author": "nachi",
   "license": "MIT",
