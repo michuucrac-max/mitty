@@ -1048,9 +1048,9 @@ export function mountWebPortal(app, client) {
     const reactions = post.reactions && typeof post.reactions === "object" ? post.reactions : {};
     return {
       id: post.id, text: post.text, category: post.category, pinned: post.pinned === true,
-      author: post.author, authorId: post.authorId, createdAt: post.createdAt,
+      author: post.author ? { ...post.author, id: post.authorId, avatarUrl: getSocialProfile(post.authorId).avatarUrl || post.author.avatarUrl } : null, authorId: post.authorId, createdAt: post.createdAt,
       reactionCount: Object.keys(reactions).length, reacted: Boolean(viewerId && reactions[viewerId]),
-      comments: comments.slice(-30).map(comment => ({ id: comment.id, text: comment.text, author: comment.author, authorId: comment.authorId, createdAt: comment.createdAt }))
+      comments: comments.slice(-30).map(comment => ({ id: comment.id, text: comment.text, author: comment.author ? { ...comment.author, id: comment.authorId, avatarUrl: getSocialProfile(comment.authorId).avatarUrl || comment.author.avatarUrl } : null, authorId: comment.authorId, createdAt: comment.createdAt }))
     };
   }
   app.get("/community", (_req, res) => res.redirect(301, "/social"));
