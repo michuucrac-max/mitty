@@ -90,7 +90,7 @@
           const osc=ac.createOscillator(),gain=ac.createGain(),filter=ac.createBiquadFilter();
           osc.type="sine";osc.frequency.value=hz*(index===2?2:1);filter.type="lowpass";filter.frequency.value=900;
           gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.009,now+1.1);gain.gain.setTargetAtTime(.0001,now+5.8,1.2);
-          osc.connect(filter);filter.connect(gain);gain.connect(ac.destination);osc.start(now);osc.stop(now+8);musicNodes.push(osc);
+          osc.connect(filter);filter.connect(gain);gain.connect(ac.destination);osc.start(now);osc.stop(now+8);musicNodes.push(osc);osc.onended=()=>{musicNodes=musicNodes.filter(node=>node!==osc);};
         });
         
       };
@@ -103,7 +103,7 @@
     },true);
     document.addEventListener("keydown",event=>{
       if(!keysOn()||event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.key.length!==1)return;
-      if(event.target.closest("input,textarea,[contenteditable=true]")||!event.target.closest("body"))return;
+      if(event.target.closest("input[type=password]")||!event.target.closest("body"))return;
       keySound();if(musicOn())startMusic();
     },true);
     document.addEventListener("visibilitychange",()=>{if(document.hidden)stopMusic();else if(musicOn())startMusic();});
