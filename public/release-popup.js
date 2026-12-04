@@ -22,7 +22,7 @@ function show(data,force=false){
  card.append(eyebrow,title,version,pinned,description,close);backdrop.append(card);document.body.append(backdrop);
 }
 async function init(){
- let data={version:VERSION,title:"Molly se ha actualizado",description:"• Se amplió la biblioteca musical con grabaciones clásicas de dominio público.\n• Se ajustó la imagen principal y el banner.\n• Se corrigió la ventana de novedades."};
+ let data={version:VERSION,title:"Molly se ha actualizado",description:"• Se agregaron las cuatro insignias oficiales del equipo.\n• Se reforzaron los sonidos de los botones.\n• Se publicaron las políticas de privacidad y cookies.\n• Se actualizó la documentación del proyecto."};
  try{const r=await fetch("/api/public-release?v="+VERSION,{cache:"no-store",headers:{"Cache-Control":"no-cache"}});if(r.ok){const d=await r.json();if(d&&d.version===VERSION)data=d;}}catch{}
  latestData=data;show(data);
 }
