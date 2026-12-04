@@ -79,7 +79,8 @@ if(canvas){
   for(const side of [-1,1])ball(body,wool,[side*.55,.37,.05],[.23,.22,.22]);
   // soft contact shadow
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.95,48),new THREE.MeshBasicMaterial({color:0x9b5279,transparent:true,opacity:.12,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.set(0,.015,0);shadow.scale.set(1.3,.48,1);scene.add(shadow);
-  const pointer=new THREE.Vector2(0,0);let waveAt=-10,music=false,lastBlink=-10,blink=0;\n  try{const musicBus=new BroadcastChannel("molly-music-state");musicBus.addEventListener("message",e=>{if(e.data?.type==="playing")music=!!e.data.playing;});}catch{}
+  const pointer=new THREE.Vector2(0,0);let waveAt=-10,music=false,lastBlink=-10,blink=0;
+  try{const musicBus=new BroadcastChannel("molly-music-state");musicBus.addEventListener("message",e=>{if(e.data?.type==="playing")music=!!e.data.playing;});}catch{}
   host.addEventListener("pointermove",e=>{const r=host.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width-.5)*2;pointer.y=-(((e.clientY-r.top)/r.height-.5)*2);});
   host.addEventListener("pointerleave",()=>pointer.set(0,0));
   host.addEventListener("molly:wave",()=>{waveAt=performance.now()/1000;});
