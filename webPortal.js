@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 import { getProfile } from "./logic.js";
 import { getGlobalEconomyProfile, getGlobalEconomyLeaderboard } from "./economyFeatures.js";
-import { getSocialProfile, getSocialUpdates, getSocialFeed, getSocialSuggestions, getSocialConnections, updateSocialProfile, isFollowing, toggleFollow, publishSocialUpdate, flushSocialStorage } from "./socialFeatures.js";
+import { getSocialProfile, getSocialUpdates, getSocialFeed, getSocialSuggestions, getSocialConnections, getSocialFollowActivity, updateSocialProfile, isFollowing, toggleFollow, publishSocialUpdate, flushSocialStorage } from "./socialFeatures.js";
 import { getEngagementProfile } from "./engagementFeatures.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
@@ -321,6 +321,22 @@ export function mountWebPortal(app, client) {
     const following = toggleFollow(followerId, userId);
     await flushSocialStorage();
     return res.json({ ok: true, following, profile: getSocialProfile(userId) });
+  });
+  app.get("/api/profiles/:userId/follow-activity", async (req, res) => {
+    const userId = String(req.params.userId);
+    if (!snowflake(userId)) return res.status(400).json({ error: "Perfil no válido." });
+    try {
+      const events = getSocialFollowActivity(userId, 30);
+      const ids = [...new Set(events.flatMap(event => [event.followerId, event.targetId]))];
+      const users = {};
+      await Promise.all(ids.map(async id => {
+        try {
+          const user = await client.users.fetch(id);
+          users[id] = { id, username: user.username, globalName: user.globalName || user.username, avatarUrl: getSocialProfile(id).avatarUrl || user.displayAvatarURL({ size: 96, extension: "png" }) };
+        } catch {}
+      }));
+      return res.json({ events: events.filter(event => users[event.followerId] && users[event.targetId]).map(event => ({ ...event, follower: users[event.followerId], target: users[event.targetId] })) });
+    } catch { return res.status(503).json({ error: "No se pudo cargar la actividad de seguimiento." }); }
   });
   app.get("/api/profiles/:userId/connections", async (req, res) => {
     const userId = String(req.params.userId), kind = String(req.query.kind || "");
