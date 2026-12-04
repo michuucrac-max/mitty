@@ -395,7 +395,6 @@
     }
   })();
 
-    initMollyCompanion();
     initAudioAndStyles();
     loadPrefs();
   showRelease();
