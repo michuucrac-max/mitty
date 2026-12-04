@@ -50,6 +50,68 @@
     }
     document.body.append(host);
   }
+
+  function initMollyCompanion(){
+    if(location.pathname!=="/")return;
+    const image=document.querySelector(".bot-art[src*='molly-3d.svg']");
+    if(!image)return;
+    const style=document.createElement("style");
+    style.id="molly-companion-style";
+    style.textContent=`
+      .molly-companion{position:relative;display:grid;place-items:center;isolation:isolate}
+      .molly-companion .bot-art{animation:molly-float 5s ease-in-out infinite,molly-breathe 3.2s ease-in-out infinite;transform-origin:50% 72%;will-change:transform}
+      .molly-companion svg.bot-art{overflow:visible}
+      .molly-companion #molly-pupil-left,.molly-companion #molly-pupil-right{transition:transform .12s ease-out;transform-box:fill-box}
+      .molly-companion #molly-eye-left,.molly-companion #molly-eye-right{transform-box:fill-box;transform-origin:center}
+      .molly-companion #molly-bow{transform-box:fill-box;transform-origin:70% 80%;animation:molly-bow-bob 4.5s ease-in-out infinite}
+      .molly-companion .molly-hello{position:absolute;z-index:5;top:3%;right:-5%;max-width:210px;padding:12px 16px;border:1px solid #ffb5d8a8;border-radius:17px 17px 17px 5px;background:linear-gradient(135deg,#fff8fc,#ffe6f2);color:#8e456b;font:800 13px/1.45 system-ui,sans-serif;box-shadow:0 12px 32px #160b2440;opacity:0;transform:translateY(9px) scale(.96);pointer-events:none;transition:opacity .25s,transform .25s}
+      .molly-companion .molly-hello.show{opacity:1;transform:translateY(0) scale(1)}
+      .molly-companion .molly-hello:after{content:"";position:absolute;left:13px;bottom:-8px;border-width:8px 8px 0 0;border-style:solid;border-color:#ffe6f2 transparent transparent transparent}
+      .molly-companion .bot-art{cursor:pointer}
+      @keyframes molly-float{0%,100%{translate:0 0}50%{translate:0 -10px}}
+      @keyframes molly-breathe{0%,100%{scale:1 1}50%{scale:1 1.012}}
+      @keyframes molly-bow-bob{0%,88%,100%{rotate:0deg}92%{rotate:-4deg}96%{rotate:3deg}}
+      @keyframes molly-wave{0%,100%{rotate:0deg}30%{rotate:2deg}60%{rotate:-2deg}}
+      @media(max-width:700px){.molly-companion .molly-hello{right:0;top:0;max-width:175px;font-size:12px}}
+      @media(prefers-reduced-motion:reduce){.molly-companion .bot-art,.molly-companion #molly-bow{animation:none!important;transition:none!important}}
+    `;
+    document.head.append(style);
+    const wrapper=document.createElement("div");wrapper.className="molly-companion";
+    image.parentNode.insertBefore(wrapper,image);wrapper.append(image);
+    const bubble=document.createElement("div");bubble.className="molly-hello";bubble.setAttribute("aria-live","polite");bubble.textContent="¡Holaaa! Qué alegría verte por aquí ♡";wrapper.append(bubble);
+    let hideTimer=null,lastX=0,lastY=0;
+    const greet=(message)=>{
+      bubble.textContent=message;bubble.classList.add("show");
+      clearTimeout(hideTimer);hideTimer=setTimeout(()=>bubble.classList.remove("show"),3600);
+    };
+    fetch(image.getAttribute("src"),{cache:"force-cache"}).then(r=>{if(!r.ok)throw new Error("Mascota no disponible");return r.text();}).then(markup=>{
+      const doc=new DOMParser().parseFromString(markup,"image/svg+xml"),svg=doc.documentElement;
+      if(svg.querySelector("parsererror"))return;
+      svg.classList.add("bot-art");svg.setAttribute("role","img");svg.setAttribute("aria-label","Molly, mascota interactiva");
+      image.replaceWith(document.importNode(svg,true));
+      const pupils=[wrapper.querySelector("#molly-pupil-left"),wrapper.querySelector("#molly-pupil-right")];
+      const move=(x,y)=>{
+        const rect=wrapper.getBoundingClientRect(),cx=rect.left+rect.width*.5,cy=rect.top+rect.height*.39;
+        const dx=Math.max(-4,Math.min(4,(x-cx)/Math.max(1,rect.width)*12));
+        const dy=Math.max(-3,Math.min(3,(y-cy)/Math.max(1,rect.height)*9));
+        pupils.forEach(p=>p?.setAttribute("transform",`translate(${dx} ${dy})`));
+      };
+      wrapper.addEventListener("pointermove",e=>move(e.clientX,e.clientY),{passive:true});
+      wrapper.addEventListener("pointerleave",()=>pupils.forEach(p=>p?.removeAttribute("transform")),{passive:true});
+      let blinkBusy=false;
+      const blink=()=>{
+        if(blinkBusy||document.hidden)return;blinkBusy=true;
+        const eyes=[wrapper.querySelector("#molly-eye-left"),wrapper.querySelector("#molly-eye-right")];
+        eyes.forEach(el=>{if(el){el.style.transition="transform .11s ease";el.style.transform="scaleY(.08)";}});
+        setTimeout(()=>{eyes.forEach(el=>{if(el)el.style.transform="scaleY(1)";});blinkBusy=false;},145);
+      };
+      const scheduleBlink=()=>setTimeout(()=>{blink();scheduleBlink();},2800+Math.random()*2800);
+      scheduleBlink();
+      wrapper.addEventListener("click",()=>{greet(["¡Hola! ♡","¡Qué gusto verte!","¿Exploramos Molly? ✨","¡Te estaba esperando!"][Math.floor(Math.random()*4)]);const ac=window.AudioContext||window.webkitAudioContext;if(ac){try{const ctx=new ac();if(ctx.state==="suspended")ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(660,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+.12);g.gain.setValueAtTime(.0001,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.035,ctx.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.22);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.23);o.onended=()=>ctx.close().catch(()=>{});}catch{}}});
+      setTimeout(()=>greet("¡Holaaa! Bienvenido a mi mundo ♡"),650);
+    }).catch(()=>{image.style.animation="molly-float 5s ease-in-out infinite,molly-breathe 3.2s ease-in-out infinite";});
+  }
+
   function initAudioAndStyles(){
     const root=document.documentElement;
     const audioKey="molly_audio_preferences_v2";
@@ -338,6 +400,7 @@
     }
   })();
 
+    initMollyCompanion();
     initAudioAndStyles();
     loadPrefs();
   showRelease();
