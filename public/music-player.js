@@ -33,7 +33,8 @@ const arrangements=[
 ];
 const scales=[[0,2,4,7,9,12,14,16,19,21,24,26],[0,2,3,5,7,9,10,12,14,15,17,19],[0,2,4,5,7,9,11,12,14,16,17,19],[0,2,3,5,7,8,10,12,14,15,17,19]];
 const chordSets=[[0,5,3,4],[0,3,5,4],[0,4,5,3],[0,5,4,0]];
-let musicChannel=null;try{musicChannel=new BroadcastChannel("molly-music-state");}catch{}\nfunction announceMusic(playing){try{musicChannel?.postMessage({type:"playing",playing});}catch{}}\nlet season=localStorage.getItem("molly_current_season")||seasonFromDate();
+let musicChannel=null;try{musicChannel=new BroadcastChannel("molly-music-state");}catch{}
+function announceMusic(playing){try{musicChannel?.postMessage({type:"playing",playing});}catch{}}\nlet season=localStorage.getItem("molly_current_season")||seasonFromDate();
 if(!seasons[season])season=seasonFromDate();
 let order=[],orderIndex=0,track=null,step=0,playing=false,timer=null,startedAt=0,elapsedBase=0,context=null,master=null,trackDuration=0,volume=.55;
 const acClass=window.AudioContext||window.webkitAudioContext;
