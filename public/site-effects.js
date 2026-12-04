@@ -10,7 +10,7 @@
     root.dataset.animation=p.animation||"seasonal";
     root.dataset.buttonAnimation=p.buttonAnimation||"glow";
     root.dataset.layout=p.layout||"default";root.dataset.background=p.background||"seasonal";root.dataset.particles=p.particles||"seasonal";root.dataset.ticker=p.ticker===false?"false":"true";root.dataset.rgb=p.particles==="rgb"?"true":"false";
-    root.dataset.optimization=p.optimization?"true":"false";root.dataset.secretReward=p.secretReward?"true":"false";root.dataset.style=p.visualStyle||"default";root.dataset.programLanguage=p.programLanguage||"javascript";try{localStorage.setItem("molly_audio_preferences_v2",JSON.stringify({buttons:localStorage.getItem("molly_button_sounds_v1")!=="off",keys:p.keySounds===true,music:p.seasonMusic===true,style:p.visualStyle||"default",language:p.programLanguage||"javascript"}));}catch{}window.dispatchEvent(new CustomEvent("molly:preferences",{detail:{buttons:true,keys:p.keySounds===true,music:p.seasonMusic===true,style:p.visualStyle||"default",language:p.programLanguage||"javascript"}}));
+    root.dataset.optimization=p.optimization?"true":"false";root.dataset.secretReward=p.secretReward?"true":"false";root.dataset.style=p.visualStyle||"default";root.dataset.programLanguage=p.programLanguage||"javascript";const audioSettings={buttons:p.buttonSounds!==false,keys:p.keySounds===true,music:p.seasonMusic===true,style:p.visualStyle||"default",language:p.programLanguage||"javascript"};try{localStorage.setItem("molly_audio_preferences_v2",JSON.stringify(audioSettings));}catch{}window.dispatchEvent(new CustomEvent("molly:preferences",{detail:audioSettings}));
     const light=p.theme==="light";
     if(root.style.getPropertyValue("--bg")||document.querySelector("meta[name='theme-color']")){
       root.style.colorScheme=light?"light":"dark";
@@ -54,88 +54,179 @@
     const root=document.documentElement;
     const audioKey="molly_audio_preferences_v2";
     const readAudio=()=>{try{return JSON.parse(localStorage.getItem(audioKey)||"{}");}catch{return {};}};
-    let audioPrefs=readAudio();
-    window.addEventListener("molly:preferences",event=>{audioPrefs=event.detail||{};root.dataset.style=audioPrefs.style||"default";root.dataset.programLanguage=audioPrefs.language||"javascript";if(audioPrefs.style==="programmer")document.querySelectorAll("button,.btn").forEach(el=>{el.setAttribute("data-command-prefix",audioPrefs.language==="python"?">>>":audioPrefs.language==="cpp"?"::":">");});if(audioPrefs.style==="symbolic")applySymbolic();});
-    const soundOn=()=>audioPrefs.buttons!==false&&(()=>{try{return localStorage.getItem("molly_button_sounds_v1")!=="off";}catch{return true;}})();
-    const keysOn=()=>audioPrefs.keys===true;
-    const musicOn=()=>audioPrefs.music===true;
-    let ctx=null,musicTimer=null,musicNodes=[];
+    let prefs={buttons:true,keys:false,music:false,style:"default",language:"javascript",...readAudio()};
+    let audio=null,musicTimer=null,musicStarted=false,musicStep=0,musicNodes=[];
     const AudioContext=window.AudioContext||window.webkitAudioContext;
-    function context(){if(!AudioContext)return null;if(!ctx)ctx=new AudioContext();if(ctx.state==="suspended")ctx.resume().catch(()=>{});return ctx;}
-    function tone(freq,duration=.075,volume=.025,wave="sine"){
-      const ac=context();if(!ac)return;
-      const osc=ac.createOscillator(),gain=ac.createGain(),now=ac.currentTime;
-      osc.type=wave;osc.frequency.setValueAtTime(freq,now);
-      gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(volume,now+.008);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
-      osc.connect(gain);gain.connect(ac.destination);osc.start(now);osc.stop(now+duration+.01);
+    function getAudio(){
+      if(!AudioContext)return null;
+      if(!audio)audio=new AudioContext();
+      if(audio.state==="suspended")audio.resume().catch(()=>{});
+      return audio;
     }
-    function clickSound(){tone(620,.065,.025);setTimeout(()=>tone(440,.055,.012),24);}
-    function keySound(){tone(780,.035,.009,"triangle");}
-    const progressions={
+    function playTone(frequency,duration=.07,volume=.018,wave="sine"){
+      const ac=getAudio();if(!ac)return;
+      const oscillator=ac.createOscillator(),gain=ac.createGain(),now=ac.currentTime;
+      oscillator.type=wave;oscillator.frequency.setValueAtTime(frequency,now);
+      gain.gain.setValueAtTime(.0001,now);
+      gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),now+.012);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+      oscillator.connect(gain);gain.connect(ac.destination);
+      oscillator.start(now);oscillator.stop(now+duration+.02);
+    }
+    const melodies={
+      winter:[392,493.88,587.33,493.88,440,392,329.63,392,440,493.88,587.33,659.25],
+      spring:[523.25,587.33,659.25,783.99,659.25,587.33,523.25,440,493.88,587.33,659.25,587.33],
+      summer:[523.25,659.25,783.99,659.25,587.33,698.46,880,698.46,659.25,783.99,987.77,783.99],
+      autumn:[392,440,493.88,587.33,493.88,440,392,329.63,349.23,392,440,493.88]
+    };
+    const pads={
       winter:[[196,246.94,293.66],[174.61,220,261.63],[164.81,207.65,246.94],[146.83,196,220]],
       spring:[[220,277.18,329.63],[196,246.94,293.66],[174.61,220,261.63],[196,246.94,293.66]],
       summer:[[261.63,329.63,392],[220,277.18,329.63],[246.94,311.13,369.99],[196,246.94,293.66]],
       autumn:[[196,246.94,293.66],[164.81,207.65,246.94],[174.61,220,261.63],[146.83,185,220]]
     };
-    function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null;musicNodes.forEach(n=>{try{n.stop();}catch{}});musicNodes=[];}
+    function stopMusic(){
+      if(musicTimer)clearInterval(musicTimer);
+      musicTimer=null;
+      musicNodes.forEach(node=>{try{node.stop();}catch{}});
+      musicNodes=[];
+    }
+    function note(ac,hz,duration,volume,wave="sine"){
+      const osc=ac.createOscillator(),gain=ac.createGain(),now=ac.currentTime;
+      osc.type=wave;osc.frequency.setValueAtTime(hz,now);
+      gain.gain.setValueAtTime(.0001,now);
+      gain.gain.exponentialRampToValueAtTime(volume,now+.045);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+      osc.connect(gain);gain.connect(ac.destination);osc.start(now);osc.stop(now+duration+.04);
+      musicNodes.push(osc);osc.onended=()=>{musicNodes=musicNodes.filter(n=>n!==osc);};
+    }
+    function musicTick(){
+      if(!prefs.music||document.hidden){stopMusic();return;}
+      const ac=getAudio();if(!ac)return;
+      const season=root.dataset.season||"winter";
+      const tune=melodies[season]||melodies.winter;
+      const chords=pads[season]||pads.winter;
+      if(musicStep%12===0){
+        const chord=chords[Math.floor(musicStep/12)%chords.length];
+        chord.forEach((hz,index)=>note(ac,hz*(index===2?2:1),5.4,.0045,"sine"));
+      }
+      note(ac,tune[musicStep%tune.length],.52,.012,"triangle");
+      if(musicStep%3===0)note(ac,tune[(musicStep+4)%tune.length]/2,.9,.004,"sine");
+      musicStep++;
+    }
     function startMusic(){
-      if(!musicOn()||root.dataset.optimization==="true"||document.hidden)return;
-      const ac=context();if(!ac||musicTimer)return;
-      const season=root.dataset.season||"winter",chords=progressions[season]||progressions.winter;
-      let step=0;
-      const play=()=>{
-        if(!musicOn()||document.hidden){stopMusic();return;}
-        const chord=chords[step++%chords.length],now=ac.currentTime;
-        chord.forEach((hz,index)=>{
-          const osc=ac.createOscillator(),gain=ac.createGain(),filter=ac.createBiquadFilter();
-          osc.type="sine";osc.frequency.value=hz*(index===2?2:1);filter.type="lowpass";filter.frequency.value=900;
-          gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.009,now+1.1);gain.gain.setTargetAtTime(.0001,now+5.8,1.2);
-          osc.connect(filter);filter.connect(gain);gain.connect(ac.destination);osc.start(now);osc.stop(now+8);musicNodes.push(osc);osc.onended=()=>{musicNodes=musicNodes.filter(node=>node!==osc);};
-        });
-        
-      };
-      play();musicTimer=setInterval(play,6500);
+      if(!prefs.music||document.hidden||root.dataset.optimization==="true"||musicTimer)return;
+      const ac=getAudio();if(!ac)return;
+      musicStarted=true;musicTick();musicTimer=setInterval(musicTick,620);
     }
-    document.addEventListener("click",event=>{
-      const target=event.target.closest("button,a,[role=button],input[type=button],input[type=submit]");
-      if(target&&!target.disabled&&target.getAttribute("aria-disabled")!=="true"&&!target.closest("[data-no-sound]")&&soundOn())clickSound();
-      if(musicOn())startMusic();
-    },true);
+    function updateAudioPreferences(next){
+      prefs={...prefs,...next};
+      try{localStorage.setItem(audioKey,JSON.stringify(prefs));}catch{}
+      root.dataset.style=prefs.style||"default";
+      root.dataset.programLanguage=prefs.language||"javascript";
+      applyProgrammerControls();
+      if(prefs.style==="symbolic")applySymbolic();else restoreSymbolic();
+      if(!prefs.music)stopMusic();
+      else if(musicStarted)startMusic();
+    }
+    window.addEventListener("molly:preferences",event=>updateAudioPreferences(event.detail||{}));
+    function soundClick(event){
+      const target=event.target instanceof Element?event.target.closest("button,a,[role=button],input[type=button],input[type=submit],summary"):null;
+      if(target&&!target.disabled&&target.getAttribute("aria-disabled")!=="true"&&!target.closest("[data-no-sound]")&&prefs.buttons){
+        playTone(660,.055,.018,"sine");
+        setTimeout(()=>playTone(494,.045,.009,"sine"),35);
+      }
+      if(prefs.music)startMusic();
+    }
+    document.addEventListener("click",soundClick,true);
     document.addEventListener("keydown",event=>{
-      if(!keysOn()||event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.key.length!==1)return;
-      if(event.target.closest("input[type=password]")||!event.target.closest("body"))return;
-      keySound();if(musicOn())startMusic();
+      if(event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.key.length!==1)return;
+      if(!(event.target instanceof Element)||event.target.closest("input[type=password],[data-no-key-sound]"))return;
+      if(prefs.keys)playTone(790,.035,.008,"triangle");
+      if(prefs.music)startMusic();
     },true);
-    document.addEventListener("visibilitychange",()=>{if(document.hidden)stopMusic();else if(musicOn())startMusic();});
-    ["pointerdown","keydown","touchstart"].forEach(name=>document.addEventListener(name,()=>{if(musicOn())startMusic();},{once:false,passive:true}));
-    function applySymbolic(){
-      const glyphs=["⌘","⌬","⟡","⟁","⟢","⟣","⧫","⧬","◈","◇","※","⁂","⦿","⌖","⍟","⧖"];
-      const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.trim()&&!n.parentElement.closest("script,style,textarea,input,option,[aria-label],[data-no-symbol]")?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+    document.addEventListener("visibilitychange",()=>{
+      if(document.hidden)stopMusic();
+      else if(prefs.music&&musicStarted)startMusic();
+    });
+    document.addEventListener("pointerdown",()=>{if(prefs.music)startMusic();},{passive:true});
+    document.addEventListener("keydown",()=>{if(prefs.music)startMusic();},{passive:true});
+    const originals=new WeakMap();
+    const glyphs=["⌘","⌬","⟡","⟁","⟢","⟣","⧫","⧬","◈","◇","※","⁂","⦿","⌖","⍟","⧖","⋆","⊹"];
+    function visitText(rootNode,replace){
+      const walker=document.createTreeWalker(rootNode,NodeFilter.SHOW_TEXT,{
+        acceptNode(node){
+          const parent=node.parentElement;
+          if(!parent||!node.nodeValue.trim()||parent.closest("script,style,textarea,input,select,option,[aria-label],[data-no-symbol]"))return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
       const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
-      nodes.forEach(n=>{if(!n.__mollyOriginal)n.__mollyOriginal=n.nodeValue;const length=Math.max(2,Math.min(18,n.nodeValue.trim().length));n.nodeValue=Array.from({length},(_,i)=>glyphs[(i+Math.floor(Math.random()*glyphs.length))%glyphs.length]).join(" ");});
+      nodes.forEach(node=>{
+        if(replace){
+          if(!originals.has(node))originals.set(node,node.nodeValue);
+          const source=originals.get(node);
+          const length=Math.max(2,Math.min(22,source.trim().length));
+          let result="";
+          for(let i=0;i<length;i++)result+=glyphs[Math.floor(Math.random()*glyphs.length)]+" ";
+          node.nodeValue=result.trim();
+        }else if(originals.has(node)){node.nodeValue=originals.get(node);originals.delete(node);}
+      });
     }
-    const style=document.createElement("style");style.id="molly-global-visual-styles";style.textContent=`
-      html[data-style="minimal"]{--bg:#f5eee8;--panel:#fff8f1;--ink:#282321;--muted:#665b55;--line:#282321;--accent:#d9a9b5;color-scheme:light}
+    function applySymbolic(){visitText(document.body,true);}
+    function restoreSymbolic(){visitText(document.body,false);}
+    function applyProgrammerControls(){
+      const enabled=prefs.style==="programmer";
+      const prefix=prefs.language==="python"?">>>":prefs.language==="cpp"?"::":">";
+      document.querySelectorAll("button,.btn,[role=button]").forEach(el=>{
+        if(enabled)el.setAttribute("data-command-prefix",prefix);
+        else el.removeAttribute("data-command-prefix");
+      });
+    }
+    const dynamicObserver=new MutationObserver(records=>{
+      for(const record of records)for(const node of record.addedNodes){
+        if(node.nodeType===Node.ELEMENT_NODE){
+          if(prefs.style==="programmer"){
+            if(node.matches?.("button,.btn,[role=button]"))node.setAttribute("data-command-prefix",prefs.language==="python"?">>>":prefs.language==="cpp"?"::":">");
+            node.querySelectorAll?.("button,.btn,[role=button]").forEach(el=>el.setAttribute("data-command-prefix",prefs.language==="python"?">>>":prefs.language==="cpp"?"::":">"));
+          }
+          if(prefs.style==="symbolic")visitText(node,true);
+        }else if(node.nodeType===Node.TEXT_NODE&&prefs.style==="symbolic"&&node.parentElement)visitText(node.parentElement,true);
+      }
+    });
+    if(document.body)dynamicObserver.observe(document.body,{childList:true,subtree:true});
+    const visualStyle=document.createElement("style");
+    visualStyle.id="molly-global-visual-styles";
+    visualStyle.textContent=`
+      html[data-style="minimal"]{color-scheme:light!important;--bg:#f5eee8;--panel:#fff8f1;--ink:#282321;--muted:#665b55;--line:#282321;--accent:#d9a9b5}
       html[data-style="minimal"] body,html[data-style="minimal"] body::before{background:#f5eee8!important;background-image:none!important;color:#282321!important}
-      html[data-style="minimal"] button,html[data-style="minimal"] .btn,html[data-style="minimal"] input,html[data-style="minimal"] select,html[data-style="minimal"] textarea{background:#f6dfe5!important;color:#282321!important;border:2px solid #282321!important;box-shadow:none!important}
-      html[data-style="minimal"] .panel,html[data-style="minimal"] .card,html[data-style="minimal"] .tile,html[data-style="minimal"] .server-card{background:#fff8f1!important;border:2px solid #282321!important;box-shadow:none!important}
-      html[data-style="rgb"] body,html[data-style="rgb"] body::before{background:#050505!important;background-image:none!important}
-      html[data-style="rgb"] .panel,html[data-style="rgb"] .card,html[data-style="rgb"] .tile,html[data-style="rgb"] .server-card,html[data-style="rgb"] button,html[data-style="rgb"] .btn,html[data-style="rgb"] input,html[data-style="rgb"] select,html[data-style="rgb"] textarea{background:#090909!important;color:#f5f5f5!important;border:1px solid transparent!important;border-image:linear-gradient(90deg,#ff38d1,#42eaff,#8cff65,#ffb347) 1!important;box-shadow:none!important}
+      html[data-style="minimal"] header,html[data-style="minimal"] nav,html[data-style="minimal"] main,html[data-style="minimal"] footer{color:#282321!important}
+      html[data-style="minimal"] .panel,html[data-style="minimal"] .card,html[data-style="minimal"] .tile,html[data-style="minimal"] .server-card,html[data-style="minimal"] .post,html[data-style="minimal"] .section,html[data-style="minimal"] .preview,html[data-style="minimal"] aside{background:#fff8f1!important;color:#282321!important;border:2px solid #282321!important;box-shadow:none!important}
+      html[data-style="minimal"] button,html[data-style="minimal"] .btn,html[data-style="minimal"] [role=button],html[data-style="minimal"] input,html[data-style="minimal"] select,html[data-style="minimal"] textarea{background:#f6dfe5!important;color:#282321!important;border:2px solid #282321!important;box-shadow:none!important}
+      html[data-style="minimal"] p,html[data-style="minimal"] small,html[data-style="minimal"] .muted,html[data-style="minimal"] .meta{color:#665b55!important}
+      html[data-style="rgb"] body,html[data-style="rgb"] body::before{background:#050505!important;background-image:none!important;color:#f5f5f5!important}
+      html[data-style="rgb"] .panel,html[data-style="rgb"] .card,html[data-style="rgb"] .tile,html[data-style="rgb"] .server-card,html[data-style="rgb"] .post,html[data-style="rgb"] .section,html[data-style="rgb"] .preview,html[data-style="rgb"] aside,html[data-style="rgb"] button,html[data-style="rgb"] .btn,html[data-style="rgb"] [role=button],html[data-style="rgb"] input,html[data-style="rgb"] select,html[data-style="rgb"] textarea{background:linear-gradient(#090909,#090909) padding-box,conic-gradient(from var(--molly-rgb-angle,0deg),#ff38d1,#42eaff,#8cff65,#ffb347,#ff38d1) border-box!important;color:#f5f5f5!important;border:2px solid transparent!important;box-shadow:none!important;animation:molly-rgb-border 7s linear infinite}
       html[data-style="programmer"] body,html[data-style="programmer"] body::before{background:#071426!important;background-image:none!important;color:#d7e8ff!important}
-      html[data-style="programmer"] .panel,html[data-style="programmer"] .card,html[data-style="programmer"] .tile,html[data-style="programmer"] .server-card{background:#0c2038!important;border:1px solid #244b70!important;box-shadow:none!important}
-      html[data-style="programmer"] button,html[data-style="programmer"] .btn{background:#102b49!important;color:#8ee7ff!important;border:1px solid #3979a8!important;border-radius:6px!important;font-family:ui-monospace,monospace!important}
-      html[data-style="programmer"] button::before,html[data-style="programmer"] .btn::before{content:attr(data-command-prefix);color:#62d5a8;margin-right:7px}
+      html[data-style="programmer"] header,html[data-style="programmer"] nav,html[data-style="programmer"] main,html[data-style="programmer"] footer{color:#d7e8ff!important}
+      html[data-style="programmer"] .panel,html[data-style="programmer"] .card,html[data-style="programmer"] .tile,html[data-style="programmer"] .server-card,html[data-style="programmer"] .post,html[data-style="programmer"] .section,html[data-style="programmer"] .preview,html[data-style="programmer"] aside{background:#0c2038!important;border:1px solid #244b70!important;box-shadow:none!important}
+      html[data-style="programmer"] button::before,html[data-style="programmer"] .btn::before,html[data-style="programmer"] [role=button]::before{content:attr(data-command-prefix);color:#62d5a8;margin-right:8px;font-family:ui-monospace,monospace}
+      html[data-style="programmer"] button,html[data-style="programmer"] .btn,html[data-style="programmer"] [role=button]{background:#102b49!important;color:#8ee7ff!important;border:1px solid #3979a8!important;border-radius:6px!important;font-family:ui-monospace,monospace!important;box-shadow:none!important}
       html[data-style="programmer"] input,html[data-style="programmer"] select,html[data-style="programmer"] textarea{background:#06101d!important;color:#b8e8ff!important;border:1px solid #3979a8!important;font-family:ui-monospace,monospace!important}
-      html[data-style="symbolic"] .molly-symbolic{letter-spacing:.16em;font-family:monospace}
-      html[data-layout="small"] .wrap,html[data-layout="small"] main>.wrap{width:min(900px,calc(100% - 28px))!important}
-      html[data-layout="large"] .wrap,html[data-layout="large"] main>.wrap{width:min(1480px,calc(100% - 32px))!important}
+      html[data-style="symbolic"] body{font-family:ui-monospace,monospace!important}
+      html[data-layout="small"] main,html[data-layout="small"] .wrap,html[data-layout="small"] body>main{width:min(900px,calc(100% - 28px))!important;max-width:900px!important;margin-left:auto!important;margin-right:auto!important}
+      html[data-layout="large"] main,html[data-layout="large"] .wrap,html[data-layout="large"] body>main{width:min(1480px,calc(100% - 32px))!important;max-width:1480px!important;margin-left:auto!important;margin-right:auto!important}
+      html[data-layout="wide"] .wrap,html[data-layout="wide"] main{width:min(1320px,calc(100% - 32px))!important;max-width:1320px!important}
       html[data-layout="centered"] main,html[data-layout="centered"] .wrap{text-align:center}
-      html[data-layout="centered"] .panel,html[data-layout="centered"] .card{margin-inline:auto}
-    `;document.head.append(style);
-    const styleName=audioPrefs.style||root.dataset.style||"default";root.dataset.style=styleName;root.dataset.programLanguage=audioPrefs.language||"javascript";
-    if(styleName==="programmer")document.querySelectorAll("button,.btn").forEach(el=>{if(!el.hasAttribute("data-command-prefix"))el.setAttribute("data-command-prefix",audioPrefs.language==="python"?"$":audioPrefs.language==="cpp"?">":"$");});
-    if(styleName==="symbolic")applySymbolic();
-    if(musicOn()){document.addEventListener("pointerdown",startMusic,{once:true});document.addEventListener("keydown",startMusic,{once:true});}
+      html[data-layout="centered"] .panel,html[data-layout="centered"] .card,html[data-layout="centered"] .post{margin-inline:auto}
+      @keyframes molly-rgb-border{to{--molly-rgb-angle:360deg}}
+      @media(prefers-reduced-motion:reduce){html[data-style="rgb"] *{animation:none!important}}
+    `;
+    document.head.append(visualStyle);
+    root.dataset.style=prefs.style||"default";
+    root.dataset.programLanguage=prefs.language||"javascript";
+    applyProgrammerControls();
+    if(prefs.style==="symbolic")applySymbolic();
+    if(prefs.music)document.addEventListener("pointerdown",startMusic,{once:true});
   }
   async function showRelease(){
     try{
