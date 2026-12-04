@@ -95,7 +95,7 @@ function applyInteractionPlaceholders(template, guild, channel, member, target) 
 }
 
 const HELP_PAGES = [
-{title:"Inicio y perfiles",description:"**/help** — Abre esta guía interactiva. Elegí una sección con el menú y avanzá con Anterior/Siguiente.\n**/dashboard** — Panel privado para configurar los sistemas del servidor; requiere Gestionar servidor.\n**/profile [usuario]** — Muestra el perfil por categorías: resumen, interacciones, multimedia, actividad y economía.\n**/profile-customize** — Personaliza tu biografía, estado, color, avatar y banner.\n**/molly-customize** — Permite al equipo autorizado cambiar el apodo, avatar o banner de Molly en este servidor.\n**/ping** — Muestra la latencia. **m;updates** — Muestra las novedades de la versión actual de Molly en un embed.\n**/invite [permisos]** — Genera el enlace de invitación.\n**/imageurl [archivo]** — Guarda una imagen adjunta en el canal privado de almacenamiento de Discord y devuelve su enlace CDN."},
+{title:"Inicio y perfiles",description:"**/help** — Abre esta guía interactiva. Elegí una sección con el menú y avanzá con Anterior/Siguiente.\n**/dashboard** — Panel privado para configurar los sistemas del servidor; requiere Gestionar servidor.\n**/profile [usuario]** — Muestra el perfil por categorías: resumen, interacciones, multimedia, actividad y economía.\n**/profile-customize** — Personaliza tu biografía, estado, color, avatar y banner con imágenes GIF o vídeos MP4, WebM y MOV mediante enlaces HTTPS.\n**/molly-customize** — Permite al equipo autorizado cambiar el apodo, avatar o banner de Molly en este servidor.\n**/ping** — Muestra la latencia. **m;updates** — Muestra las novedades de la versión actual de Molly en un embed.\n**/invite [permisos]** — Genera el enlace de invitación.\n**/imageurl [archivo]** — Guarda una imagen adjunta en el canal privado de almacenamiento de Discord y devuelve su enlace CDN."},
 {title:"Dashboard y configuración",description:"El comando **/dashboard** es el punto principal para configurar Molly. Sus secciones incluyen Comunidad, XP y rangos, Seguridad y moderación, Herramientas, Tickets, Economía y disponibilidad de comandos Slash.\n\nLos selectores sirven para elegir canales, roles, embeds guardados y opciones; los botones abren formularios o aplican acciones. Los cambios se guardan por servidor. AutoMod, contadores, conteo matemático y mensajes automáticos se administran desde sus herramientas del servidor.\n\nLos comandos de administración se usan mediante Slash (/); los comandos con prefijo quedan reservados para funciones de usuario. Los comandos esenciales /dashboard, /help, /ping e /invite no se pueden desactivar."},
 {title:"Comunidad y mensajes",description:"**/community set** — Configura mensajes y canales de bienvenida, despedida, boosts y registros. También podés usar embeds guardados.\n**/community status** — Consulta la configuración de comunidad. **/automessage bienvenida|desactivar** — Mensajes automáticos con embeds.\n**/community thoughts** — Configura los consejos automáticos.\n**Chat Revival** — Envía un aviso tras el periodo de inactividad configurado.\n**/bump** o **m;bump** — Destaca el servidor en Molly Servers con un enfriamiento compartido de una hora.\n**/recordatorio** o **m;recordatorio** — Consulta el próximo aviso automático del bump.\n**/apply setup|publicar|revisar** — Crea cuestionarios y revisa postulaciones.\n**/invites configurar|estado** — Configura mensajes y consulta estadísticas de invitaciones.\n**Logros y mascotas** — Se desbloquean al participar y aparecen en el perfil.\n**/alliance add|remove|list|announce** — Administra alianzas y publica sus invitaciones.\n**/giveaway start|end** — Crea y finaliza sorteos.\n**/interactionrole add|remove|list** — Vincula reacciones de mensajes con roles.\n\nLa mayoría de ajustes de comunidad también se gestionan desde **/dashboard → Comunidad**."},
 {title:"XP y rangos",description:"**/leaderboard** — Clasificación de experiencia del servidor.\n**/rankup set** — Define el canal y el mensaje de subida de nivel.\n**/rankup disable** — Desactiva los anuncios sin borrar las recompensas.\n**/rankup reward-add / reward-remove** — Administra roles por nivel.\n**/rankup multiplier / multiplier-off** — Configura un multiplicador temporal de XP.\n**/rankup recover** — Importa niveles a partir de anuncios del bot anterior.\n**m;rank [@usuario]** — Consulta un nivel. **m;top** — Clasificación de XP.\n\nCanal, mensaje, recompensas y multiplicadores también se pueden administrar desde **/dashboard → XP y rangos**."},
@@ -938,6 +938,11 @@ function getInteractionTotal(data) {
 // 👤 COMANDO PROFILE
 // =========================================================
 
+function isVideoMediaUrl(value) {
+    try { return /\\.(mp4|webm|mov|m4v)$/i.test(new URL(String(value)).pathname); }
+    catch { return false; }
+}
+
 function profilePageEmbed(user, data, guildId, page = 0) {
     const social = getSocialProfile(user.id);
     const economy = getGlobalEconomyProfile(user.id) || { coins: 0, items: 0, jobs: 0, mined: 0, fished: 0, gathered: 0, adventures: 0, dailyClaims: 0, sold: 0 };
@@ -991,7 +996,7 @@ function profilePageEmbed(user, data, guildId, page = 0) {
         .addFields(pages[index].fields)
         .setColor(parseInt(social.color || "E8A8D8", 16))
         .setFooter({ text: "Molly • Categoría " + (index + 1) + " de " + pages.length });
-    if (social.bannerUrl) embed.setImage(social.bannerUrl);
+    if (social.bannerUrl && !isVideoMediaUrl(social.bannerUrl)) embed.setImage(social.bannerUrl);
     return embed;
 }
 function profileRows(ownerId, targetId, page = 0) {
@@ -1023,11 +1028,20 @@ function profileRows(ownerId, targetId, page = 0) {
     );
     return actions.components.length ? [select, nav, actions, connections] : [select, nav, connections];
 }
+function profilePagePayload(user, data, guildId, page, ownerId) {
+    const bannerUrl = getSocialProfile(user.id).bannerUrl;
+    return {
+        content: isVideoMediaUrl(bannerUrl) ? "🎬 Banner del perfil:\\n" + bannerUrl : "",
+        embeds: [profilePageEmbed(user, data, guildId, page)],
+        components: profileRows(ownerId, user.id, page)
+    };
+}
+
 async function profile(message, target) {
     const user = target || message.author;
     const data = ensureProfile(user.id);
     const guildId = message.guild?.id || "";
-    const sent = await message.reply({ embeds: [profilePageEmbed(user, data, guildId, 0)], components: profileRows(message.author.id, user.id, 0) });
+    const sent = await message.reply(profilePagePayload(user, data, guildId, 0, message.author.id));
     deleteAfter(sent, 300000);
     deleteAfter(message, 300000);
 }
@@ -1517,7 +1531,7 @@ export async function handleSlashCommand(interaction) {
     if (command === "profile") {
         const target = interaction.options.getUser("usuario") || user;
         const data = ensureProfile(target.id);
-        await interaction.reply({ embeds: [profilePageEmbed(target, data, interaction.guildId || "", 0)], components: profileRows(user.id, target.id, 0) });
+        await interaction.reply(profilePagePayload(target, data, interaction.guildId || "", 0, user.id));
         return true;
     }
 
@@ -1682,7 +1696,7 @@ export async function handleButton(
         const target = await interaction.client.users.fetch(targetId).catch(() => null);
         if (!target) { await interaction.reply({ content: "No pude recuperar ese usuario.", ephemeral: true }); return; }
         const data = ensureProfile(targetId);
-        await interaction.update({ embeds: [profilePageEmbed(target, data, interaction.guildId || "", safePage)], components: profileRows(ownerId, targetId, safePage) });
+        await interaction.update(profilePagePayload(target, data, interaction.guildId || "", safePage, ownerId));
         return;
     }
 
