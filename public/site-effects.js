@@ -184,6 +184,15 @@
     },true);
     document.addEventListener("toggle",event=>{if(event.target instanceof HTMLDetailsElement)playSound(event.target.open?"open":"close");},true);
     document.addEventListener("molly:sound",event=>playSound(event.detail?.name||"click"));
+    const originalFetch=window.fetch.bind(window);
+    window.fetch=async function(input,init={}){
+      const method=String(init.method||(input instanceof Request?input.method:"GET")).toUpperCase();
+      const response=await originalFetch(input,init);
+      if(["POST","PUT","PATCH","DELETE"].includes(method)){
+        try{const requestUrl=new URL(input instanceof Request?input.url:input,location.href);if(requestUrl.origin===location.origin)playSound(response.ok?"success":"error");}catch{}
+      }
+      return response;
+    };
     document.addEventListener("keydown",event=>{
       if(event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.key.length!==1)return;
       if(!(event.target instanceof Element)||event.target.closest("input[type=password],[data-no-key-sound]"))return;
