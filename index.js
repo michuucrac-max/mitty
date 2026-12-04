@@ -603,10 +603,6 @@ client.once(
         }
 
         if (voiceXpInterval) clearInterval(voiceXpInterval);
-    stopLogicBackgroundTasks();
-    stopEconomyEvents();
-    stopCommunityFeatures();
-    stopServerTools();
         voiceXpInterval = setInterval(async () => {
             for (const guild of readyClient.guilds.cache.values()) {
                 for (const member of guild.members.cache.values()) {
@@ -1004,6 +1000,12 @@ async function gracefulShutdown(signal) {
 
     if (profileSyncInterval) clearInterval(profileSyncInterval);
     if (voiceXpInterval) clearInterval(voiceXpInterval);
+
+    // Detener los servicios periódicos únicamente durante el apagado.
+    stopLogicBackgroundTasks();
+    stopEconomyEvents();
+    stopCommunityFeatures();
+    stopServerTools();
 
     try { client.destroy(); } catch (error) {
         console.error("[MOLLY] Error cerrando Discord:", error);
