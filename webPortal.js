@@ -202,9 +202,9 @@ export function mountWebPortal(app, client) {
   app.get("/api/public-release", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     return res.json({
-      version: "0.38.1",
-      title: "¡Social y Comunidad se unen en Molly!",
-      description: "Social y Comunidad ahora comparten un solo espacio. Molly suma efectos globales de sonido con control de volumen, fondos de temporada y animaciones preparadas para sus tres paquetes de sprites."
+      version: "0.38.2",
+      title: "¡Social ahora tiene un solo espacio!",
+      description: "Social reúne publicaciones, comunidad y perfiles en una sola sección. Los perfiles ahora permiten elegir tema y distribución, y Molly ajusta sus animaciones a los siete fotogramas de cada sprite."
     });
   });
   app.get("/my-profile", async (req, res) => {
