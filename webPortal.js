@@ -202,8 +202,8 @@ export function mountWebPortal(app, client) {
   app.get("/api/public-release", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
     return res.json({
-      version: "0.38.2",
-      title: "¡Social ahora tiene un solo espacio!",
+      version: "0.38.3",
+      title: "¡Social y perfiles mejorados!",
       description: "Social reúne publicaciones, comunidad y perfiles en una sola sección. Los perfiles ahora permiten elegir tema y distribución, y Molly ajusta sus animaciones a los siete fotogramas de cada sprite."
     });
   });
