@@ -23,7 +23,7 @@ import {
 } from "./githubStorage.js";
 import { saveEmbedTemplate } from "./embedStorage.js";
 import { getSocialProfile, isFollowing } from "./socialFeatures.js";
-import { getEconomyProfileSummary } from "./economyFeatures.js";
+import { getGlobalEconomyProfile } from "./economyFeatures.js";
 import { getEngagementProfile } from "./engagementFeatures.js";
 
 // =========================================================
@@ -940,7 +940,7 @@ function getInteractionTotal(data) {
 
 function profilePageEmbed(user, data, guildId, page = 0) {
     const social = getSocialProfile(user.id);
-    const economy = guildId ? getEconomyProfileSummary(guildId, user.id) : { coins: 0, items: 0, jobs: 0, mined: 0, fished: 0, gathered: 0, adventures: 0, dailyClaims: 0, sold: 0 };
+    const economy = getGlobalEconomyProfile(user.id) || { coins: 0, items: 0, jobs: 0, mined: 0, fished: 0, gathered: 0, adventures: 0, dailyClaims: 0, sold: 0 };
     const engagement = guildId ? getEngagementProfile(guildId, user.id) : { messages: 0, commands: 0, achievements: [], pets: [] };
     const guildStats = data.guildStats?.[guildId] || { level: 0, xp: 0 };
     const pages = [
