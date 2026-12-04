@@ -123,5 +123,9 @@
   "0.38.17": {
     "title": "Radio Molly: 100 enlaces oficiales y reproductor renovado",
     "description": "• Se reemplazaron los nombres MP3 aproximados por las rutas exactas publicadas en el catálogo oficial de Audionautix.\\n• La biblioteca contiene 100 pistas: 70 de Soundtrack, 25 de Acoustic y 5 de Meditative.\\n• Se corrigieron rutas con diferencias de mayúsculas, espacios y nombres reales, incluyendo EpicTVTheme, Drifting2, GrandeVista, PennyWhistle y RunningWatersFull.\\n• Se incorporó un control de audio nativo como alternativa al botón personalizado, además de mensajes claros para errores de carga y reproducción.\\n• La ventana emergente abre la URL con versión y autoplay, y la página y el script del reproductor se sirven sin caché para evitar que reaparezca la antigua lista de cinco canciones."
+  },
+  "0.38.18": {
+    "title": "Radio Molly: corrección final de caché y reproducción",
+    "description": "• Se ajustó el encabezado de caché en la propia respuesta de Express Static, para que no vuelva a sobrescribir la política no-store del reproductor.\\n• La ventana emergente abre siempre la página versionada de Radio Molly y no reutiliza la antigua página estacional.\\n• Se mantienen las 100 rutas MP3 exactas del catálogo oficial, el control de audio nativo y el reproductor personalizado."
   }
 }
