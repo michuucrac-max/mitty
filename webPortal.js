@@ -30,7 +30,7 @@ const socialUpdateRate = new Map();
 function isVerifiedDeveloperProfile(userId) {
   try {
     const config = JSON.parse(readFileSync(new URL("./developers.json", import.meta.url), "utf8"));
-    return (config.developers || []).some(item => String(item.id) === String(userId) && item.verified === true);
+    return (config.developers || []).find(item => String(item.id) === String(userId) && item.verified === true) || null;
   } catch { return false; }
 }
 
@@ -303,7 +303,7 @@ export function mountWebPortal(app, client) {
         pets: [...pets]
       };
       return res.json({
-        user: { id: user.id, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 256, extension: "png" }), verified: isVerifiedDeveloperProfile(user.id) },
+        user: { id: user.id, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 256, extension: "png" }), badges: (isVerifiedDeveloperProfile(user.id)?.badges || []) },
         profile, profileStats, engagement, economy: getGlobalEconomyProfile(userId),
         updates: getSocialUpdates(userId), authenticated: Boolean(viewerId), isOwner: viewerId === userId,
         following: Boolean(viewerId && viewerId !== userId && isFollowing(viewerId, userId))
@@ -424,6 +424,7 @@ export function mountWebPortal(app, client) {
   app.get("/help", (_req, res) => res.redirect("/info#administracion"));
   app.get("/info", (_req, res) => res.sendFile("help.html", { root: "public" }));
   app.get("/terms", (_req, res) => res.sendFile("terms.html", { root: "public" }));
+  app.get("/privacy", (_req, res) => res.sendFile("privacy.html", { root: "public" }));
   app.get("/donate", (_req, res) => res.sendFile("donate.html", { root: "public" }));
   app.get("/servers", (_req, res) => res.sendFile("servers.html", { root: "public" }));
   app.get("/fanarts", (_req, res) => res.sendFile("fanarts.html", { root: "public" }));
