@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 import { getProfile } from "./logic.js";
 import { getGlobalEconomyProfile, getGlobalEconomyLeaderboard } from "./economyFeatures.js";
-import { getSocialProfile, getSocialUpdates, isFollowing, toggleFollow, publishSocialUpdate } from "./socialFeatures.js";
+import { getSocialProfile, getSocialUpdates, getSocialFeed, getSocialSuggestions, updateSocialProfile, isFollowing, toggleFollow, publishSocialUpdate } from "./socialFeatures.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders } from "./communityFeatures.js";
@@ -233,6 +233,33 @@ export function mountWebPortal(app, client) {
       console.error("[MOLLY][ECONOMY][LEADERBOARD]", error.message);
       return res.status(503).json({ error: "No se pudo cargar la clasificación global." });
     }
+  });
+  app.get("/social", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.sendFile("social.html", { root: "public" });
+  });
+  app.get("/api/social/feed", requireSession, async (req, res) => {
+    try {
+      const userId = String(req.mollySession.user.id);
+      const entries = getSocialFeed(userId, 50);
+      const suggestions = getSocialSuggestions(userId, 12);
+      const ids = [...new Set([...entries.map(item => item.userId), ...suggestions.map(item => item.userId)])];
+      const users = new Map();
+      await Promise.all(ids.map(async id => { try { const user = await client.users.fetch(id); users.set(id, { id, name: user.globalName || user.username, username: user.username, avatarUrl: user.displayAvatarURL({ size: 128, extension: "png" }) }); } catch {} }));
+      const feed = entries.filter(item => users.has(item.userId)).map(item => ({ ...item, author: users.get(item.userId) }));
+      const discover = suggestions.filter(item => users.has(item.userId)).map(item => ({ ...item, ...users.get(item.userId) }));
+      res.setHeader("Cache-Control", "no-store, private");
+      return res.json({ feed, discover, viewer: { id: userId, name: req.mollySession.user.globalName || req.mollySession.user.username, avatarUrl: req.mollySession.user.avatarUrl || "" } });
+    } catch (error) { console.error("[MOLLY][SOCIAL][FEED]", error.message); return res.status(503).json({ error: "No se pudo cargar Social." }); }
+  });
+  app.post("/api/profiles/:userId/customize", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const userId = String(req.params.userId);
+    if (!snowflake(userId) || userId !== String(req.mollySession.user.id)) return res.status(403).json({ error: "Solo podés editar tu propio perfil." });
+    try {
+      const profile = updateSocialProfile(userId, { bio: safeMultilineText(req.body?.bio, 190), status: safeText(req.body?.status, 60), color: safeText(req.body?.color, 7), avatarUrl: safeText(req.body?.avatarUrl, 500), bannerUrl: safeText(req.body?.bannerUrl, 500) });
+      return res.json({ ok: true, profile });
+    } catch (error) { return res.status(400).json({ error: error.message || "No se pudo guardar el perfil." }); }
   });
   app.get("/profile/:userId", (req, res) => {
     if (!snowflake(String(req.params.userId))) return res.status(404).send("Perfil no encontrado.");
