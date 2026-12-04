@@ -41,6 +41,19 @@ function writeJson(file, data) {
 export async function flushSocialStorage() {
   await Promise.all([...pendingWrites.values()]);
 }
+
+// Recarga el documento compartido antes de leer seguidores/seguidos.
+// Evita servir una copia antigua cuando PostgreSQL ya contiene cambios recientes.
+export async function refreshSocialStorage() {
+  await flushSocialStorage();
+  if (!isDatabaseReady()) return false;
+  const stored = await getStoredJson("social-profiles.json", null);
+  if (!stored || typeof stored !== "object" || !stored.users || typeof stored.users !== "object") return false;
+  social = stored;
+  social.users ||= {};
+  social.followActivity = Array.isArray(social.followActivity) ? social.followActivity.slice(-100) : [];
+  return true;
+}
 let social = await loadStoredJson("social-profiles.json", SOCIAL_PATH, { users: {} });
 let updates = await loadStoredJson("updates-state.json", UPDATES_PATH, { lastNotifiedVersion: null, subscribers: [] });
 social.users ||= {};
