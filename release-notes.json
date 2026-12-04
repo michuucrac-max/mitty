@@ -180,5 +180,9 @@
   "0.39.2": {
     "title": "Perfiles sociales y menú de cuenta mejorados",
     "description": "• Se reforzó la ventana de seguidores y seguidos: muestra hasta 100 perfiles y ahora también se puede cerrar con Escape o pulsando fuera de la ventana.\n• Se mejoró la navegación del menú personal superior: sus opciones cierran el menú correctamente y se puede manejar con teclado.\n• Se mantiene separado el menú de la cuenta personal del dashboard y la configuración del servidor."
+  },
+  "0.39.3": {
+    "title": "Actividad visual de seguidores",
+    "description": "• Los perfiles muestran una tarjeta compacta de actividad cuando alguien sigue a otro perfil.\n• La tarjeta incluye los avatares y nombres de ambas cuentas; al pulsarla abre el perfil de quien realizó el seguimiento.\n• Se registra un historial reciente de hasta 100 nuevos seguimientos y se muestra la actividad relacionada con el perfil visitado.\n• Se actualizaron las novedades de la versión."
   }
 }
