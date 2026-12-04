@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { getProfile } from "./logic.js";
 import { getGlobalEconomyProfile, getGlobalEconomyLeaderboard } from "./economyFeatures.js";
 import { getSocialProfile, getSocialUpdates, getSocialFeed, getSocialSuggestions, updateSocialProfile, isFollowing, toggleFollow, publishSocialUpdate, flushSocialStorage } from "./socialFeatures.js";
+import { getEngagementProfile } from "./engagementFeatures.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders } from "./communityFeatures.js";
@@ -275,7 +276,45 @@ export function mountWebPortal(app, client) {
       let viewerId = "";
       try { viewerId = (await getSession(req))?.user?.id || ""; } catch {}
       const profile = getSocialProfile(userId);
-      return res.json({ user: { id: user.id, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 256, extension: "png" }) }, profile, economy: getGlobalEconomyProfile(userId), updates: getSocialUpdates(userId), authenticated: Boolean(viewerId), isOwner: viewerId === userId, following: Boolean(viewerId && viewerId !== userId && isFollowing(viewerId, userId)) });
+      const legacy = getProfile(userId);
+      const guildStats = Object.values(legacy.guildStats || {});
+      const profileStats = {
+        stars: Number(legacy.stars) || 0,
+        interactions: {
+          given: Object.entries(legacy.interactions?.given || {}).filter(([, count]) => Number(count) > 0).map(([name, count]) => ({ name, count: Number(count) || 0 })),
+          received: Object.entries(legacy.interactions?.received || {}).filter(([, count]) => Number(count) > 0).map(([name, count]) => ({ name, count: Number(count) || 0 }))
+        },
+        gifs: { sent: Number(legacy.gifs?.sent) || 0, received: Number(legacy.gifs?.received) || 0 },
+        activity: {
+          messages: Number(legacy.stats?.messages) || 0,
+          commands: Number(legacy.stats?.commands) || 0,
+          summaries: Number(legacy.stats?.summaries) || 0
+        },
+        ranks: {
+          serversTracked: guildStats.length,
+          highestLevel: guildStats.reduce((max, item) => Math.max(max, Number(item?.level) || 0), 0),
+          totalXp: guildStats.reduce((sum, item) => sum + (Number(item?.xp) || 0), 0)
+        }
+      };
+      const engagementRows = [...client.guilds.cache.keys()].map(guildId => getEngagementProfile(guildId, userId));
+      const achievements = new Map();
+      const pets = new Set();
+      for (const item of engagementRows) {
+        for (const achievement of item.achievements || []) achievements.set(String(achievement.id || achievement.label), { id: achievement.id || achievement.label, label: achievement.label, emoji: achievement.emoji || "🏅" });
+        for (const pet of item.pets || []) pets.add(String(pet));
+      }
+      const engagement = {
+        messages: engagementRows.reduce((sum, item) => sum + (Number(item.messages) || 0), 0),
+        commands: engagementRows.reduce((sum, item) => sum + (Number(item.commands) || 0), 0),
+        achievements: [...achievements.values()],
+        pets: [...pets]
+      };
+      return res.json({
+        user: { id: user.id, username: user.username, globalName: user.globalName || user.username, avatarUrl: user.displayAvatarURL({ size: 256, extension: "png" }) },
+        profile, profileStats, engagement, economy: getGlobalEconomyProfile(userId),
+        updates: getSocialUpdates(userId), authenticated: Boolean(viewerId), isOwner: viewerId === userId,
+        following: Boolean(viewerId && viewerId !== userId && isFollowing(viewerId, userId))
+      });
     } catch { return res.status(404).json({ error: "No se pudo encontrar este perfil de Discord." }); }
   });
   app.post("/api/profiles/:userId/follow", requireSession, async (req, res) => {
