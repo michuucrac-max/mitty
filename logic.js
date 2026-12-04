@@ -1010,6 +1010,10 @@ function profileRows(ownerId, targetId, page = 0) {
     if (ownerId === targetId) actions.addComponents(
         new ButtonBuilder().setCustomId("molly_social_edit").setLabel("Editar mi perfil").setStyle(ButtonStyle.Primary)
     );
+    const publicBaseUrl = String(process.env.PUBLIC_BASE_URL || "").replace(/\/+$/, "");
+    if (publicBaseUrl) actions.addComponents(
+        new ButtonBuilder().setLabel("Abrir perfil web").setEmoji("🌐").setStyle(ButtonStyle.Link).setURL(publicBaseUrl + "/profile/" + targetId)
+    );
     actions.addComponents(
         new ButtonBuilder().setCustomId("molly_profile_exit:"+ownerId).setLabel("Salir").setEmoji("🚪").setStyle(ButtonStyle.Danger)
     );
