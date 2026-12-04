@@ -83,5 +83,9 @@
   "0.38.7": {
     "title": "Portada corregida y música pública CC0",
     "description": "• La portada conserva la ilustración original y deja de activar el personaje chibi animado.\n• Se actualizó la carga de scripts para evitar versiones antiguas en caché.\n• La ventana de novedades vuelve a mostrarse para esta versión.\n• Molly Radio utiliza pistas instrumentales reales de dominio público CC0, con reproducción aleatoria y avance automático sin repetir una pista hasta completar la lista."
+  },
+  "0.38.8": {
+    "title": "Nuevo banner y portada ajustada",
+    "description": "• Se actualizó el banner principal con la nueva ilustración proporcionada.\n• Se recortó la imagen de Molly en la portada para que tenga una proporción compacta y no se vea excesivamente larga.\n• Se reforzó la ventana de novedades: si la API no responde, se muestra un aviso de respaldo de esta versión."
   }
 }
