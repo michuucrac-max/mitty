@@ -14,6 +14,7 @@
 - **Formularios y postulaciones:** creador desde el dashboard con hasta 40 preguntas y dos modalidades: formulario por mensajes privados de Discord o formulario web independiente estilo Google Forms. Las respuestas se guardan por servidor y pueden revisarse desde `/apply`.
 - **Invitaciones:** atribución de invitaciones cuando Discord permite identificar el código usado, estadísticas de entradas/salidas y mensajes con placeholders mediante `/invites`.
 - **Logros y mascotas:** recompensas por participación que aparecen en la categoría «Logros y mascotas» del perfil. Los perfiles públicos admiten banners y fondos animados GIF, además de vídeos MP4, WebM y MOV mediante enlaces HTTPS directos.
+- **Social y moderación web:** reportes de publicaciones, eliminación de contenido y comentarios, publicaciones destacadas y registro de auditoría. Los desarrolladores verificados asignan moderadores por ID desde Social; la insignia **Moderador** concede permisos avanzados sin dar acceso a la administración del equipo.
 
 ## 🧭 Panel de administración
 
@@ -38,7 +39,7 @@ Desde la personalización del perfil se pueden usar imágenes PNG, JPG, WebP y G
 
 ## 🏅 Insignias oficiales del equipo
 
-Los perfiles autorizados del equipo pueden mostrar cuatro insignias: **Verificado**, **Desarrollador**, **Seguridad** y **Trabajador de Molly**. Las insignias se asignan desde `developers.json`; no se pueden autoasignar desde la web.
+Los perfiles autorizados del equipo pueden mostrar las insignias **Verificado**, **Desarrollador**, **Seguridad** y **Trabajador de Molly**, definidas en `developers.json`. La insignia **Moderador** es independiente: solo los desarrolladores verificados pueden asignarla o retirarla desde `Social → Centro de moderación`; se guarda en PostgreSQL y habilita las herramientas avanzadas de moderación social.
 
 ## 🔊 Sonidos y Radio Molly
 
