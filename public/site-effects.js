@@ -67,7 +67,7 @@
       .molly-companion .molly-hello{position:absolute;z-index:5;top:3%;right:-5%;max-width:210px;padding:12px 16px;border:1px solid #ffb5d8a8;border-radius:17px 17px 17px 5px;background:linear-gradient(135deg,#fff8fc,#ffe6f2);color:#8e456b;font:800 13px/1.45 system-ui,sans-serif;box-shadow:0 12px 32px #160b2440;opacity:0;transform:translateY(9px) scale(.96);pointer-events:none;transition:opacity .25s,transform .25s}
       .molly-companion .molly-hello.show{opacity:1;transform:translateY(0) scale(1)}
       .molly-companion .molly-hello:after{content:"";position:absolute;left:13px;bottom:-8px;border-width:8px 8px 0 0;border-style:solid;border-color:#ffe6f2 transparent transparent transparent}
-      .molly-companion .bot-art{cursor:pointer}
+      .molly-companion .bot-art{cursor:pointer}.molly-companion.molly-excited #molly-bow{animation:molly-bow-bob .55s ease-in-out 3}.molly-companion.molly-excited #molly-eye-left,.molly-companion.molly-excited #molly-eye-right{animation:molly-eye-pop .35s ease-in-out 2}@keyframes molly-eye-pop{50%{transform:scaleY(1.13)}}
       @keyframes molly-float{0%,100%{translate:0 0}50%{translate:0 -10px}}
       @keyframes molly-breathe{0%,100%{scale:1 1}50%{scale:1 1.012}}
       @keyframes molly-bow-bob{0%,88%,100%{rotate:0deg}92%{rotate:-4deg}96%{rotate:3deg}}
@@ -107,7 +107,7 @@
       };
       const scheduleBlink=()=>setTimeout(()=>{blink();scheduleBlink();},2800+Math.random()*2800);
       scheduleBlink();
-      wrapper.addEventListener("click",()=>{greet(["¡Hola! ♡","¡Qué gusto verte!","¿Exploramos Molly? ✨","¡Te estaba esperando!"][Math.floor(Math.random()*4)]);const ac=window.AudioContext||window.webkitAudioContext;if(ac){try{const ctx=new ac();if(ctx.state==="suspended")ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(660,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+.12);g.gain.setValueAtTime(.0001,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.035,ctx.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.22);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.23);o.onended=()=>ctx.close().catch(()=>{});}catch{}}});
+      wrapper.addEventListener("click",()=>{wrapper.classList.remove("molly-excited");void wrapper.offsetWidth;wrapper.classList.add("molly-excited");setTimeout(()=>wrapper.classList.remove("molly-excited"),1800);greet(["¡Hola! ♡","¡Qué gusto verte!","¿Exploramos Molly? ✨","¡Te estaba esperando!"][Math.floor(Math.random()*4)]);const ac=window.AudioContext||window.webkitAudioContext;if(ac){try{const ctx=new ac();if(ctx.state==="suspended")ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(660,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(880,ctx.currentTime+.12);g.gain.setValueAtTime(.0001,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.035,ctx.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.22);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.23);o.onended=()=>ctx.close().catch(()=>{});}catch{}}});
       setTimeout(()=>greet("¡Holaaa! Bienvenido a mi mundo ♡"),650);
     }).catch(()=>{image.style.animation="molly-float 5s ease-in-out infinite,molly-breathe 3.2s ease-in-out infinite";});
   }
