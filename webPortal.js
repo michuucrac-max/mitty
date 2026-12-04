@@ -197,6 +197,15 @@ function validHttps(value) {
 
 export function mountWebPortal(app, client) {
   portalClient = client;
+  // Datos de la ventana pública de novedades. Cambiar la versión cuando se publique otra actualización.
+  app.get("/api/public-release", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    return res.json({
+      version: "0.34.2",
+      title: "¡Molly tiene novedades!",
+      description: "Ahora podés personalizar todas las páginas con estilos minimalista, RGB, programador y simbólico; elegir tamaños y distribución; activar sonidos de botones y teclado; y disfrutar música instrumental original que cambia según la estación. También mejoramos la aplicación global de tus preferencias."
+    });
+  });
   app.get("/profile/:userId", (req, res) => {
     if (!snowflake(String(req.params.userId))) return res.status(404).send("Perfil no encontrado.");
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
