@@ -5,7 +5,8 @@ const seasons={
  winter:{label:"Invierno",icon:"❄️",root:48,names:["Copos de cristal","Ventana nevada","Luz de diciembre","Taza de canela","Noche de aurora","Bosque dormido","Estrellas de hielo","Hogar cálido","Vals de escarcha","Primer amanecer","Nieve sobre el jardín","Caminata de invierno","Luces en la ventana","Noche de chocolate","Estrella polar","Pinos silenciosos","Sueño de diciembre","Campanas lejanas","Cielo de invierno","Navidad en casa"],instruments:["Piano","Campanas","Cuerdas","Flauta","Marimba","Piano y cello","Campanas y arpa","Flauta y cuerdas","Marimba y piano","Arpa y cello","Piano y campanas","Flauta y bajo","Cuerdas y piano","Arpa y campanas","Marimba y cello","Piano y flauta","Cuerdas suaves","Campanas y cello","Arpa y piano","Piano y cuerdas"]},
  spring:{label:"Primavera",icon:"🌸",root:55,names:["Jardín despierto","Lluvia de pétalos","Brisa de abril","Flores al sol","Pequeño colibrí","Río de colores","Mañana brillante","Danza de magnolias","Prado secreto","Día de nuevos comienzos","Pétalos al viento","Tarde de cerezo","Lluvia tibia","Mariposas de abril","Jardín de campanas","Despertar del bosque","Rosa de primavera","Camino florido","Sol entre nubes","Fiesta de los jardines"],instruments:["Piano","Marimba","Flauta","Arpa","Campanas","Piano y flauta","Cuerdas y arpa","Marimba y campanas","Flauta y cello","Piano y cuerdas","Arpa y marimba","Flauta y piano","Campanas y cello","Cuerdas y flauta","Piano y marimba","Arpa y cello","Flauta y campanas","Piano y bajo","Cuerdas suaves","Marimba y arpa"]},
  summer:{label:"Verano",icon:"☀️",root:57,names:["Sol de verano","Costa dorada","Días de sandía","Cielo turquesa","Brisa del mar","Isla tranquila","Tarde luminosa","Danza tropical","Nubes de algodón","Atardecer infinito","Olas de cristal","Paseo junto al mar","Fruta bajo el sol","Palmeras al viento","Tarde de vacaciones","Cielo de verano","Arena dorada","Barcos lejanos","Noche estrellada","Verano sin prisa"],instruments:["Marimba","Piano","Flauta","Campanas","Guitarra suave","Marimba y bajo","Flauta y arpa","Piano y percusión","Cuerdas y marimba","Arpa y flauta","Marimba y piano","Guitarra y flauta","Campanas y bajo","Piano y cello","Arpa y marimba","Flauta y cuerdas","Piano y campanas","Marimba y cello","Arpa y piano","Flauta y marimba"]},
- autumn:{label:"Otoño",icon:"🍂",root:50,names:["Hojas que bailan","Café y lluvia","Camino ámbar","Bosque de cobre","Viento tranquilo","Cartas de otoño","Luz entre ramas","Danza de hojas","Tarde dorada","Última hoja","Calabazas al atardecer","Noche de faroles","Bosque encantado","Luna de octubre","Dulce misterio","Lluvia sobre el tejado","Sendero de hojas","Niebla dorada","Hogar de otoño","Pequeño Halloween"],instruments:["Piano","Cello","Marimba","Cuerdas","Flauta","Piano y cello","Arpa y cuerdas","Campanas y piano","Cello y flauta","Piano y marimba","Piano y campanas","Cello y arpa","Flauta y cuerdas","Marimba y cello","Campanas y bajo","Piano y flauta","Arpa y piano","Cuerdas suaves","Cello y campanas","Marimba y flauta"]}
+ autumn:{label:"Otoño",icon:"🍂",root:50,names:["Hojas que bailan","Café y lluvia","Camino ámbar","Bosque de cobre","Viento tranquilo","Cartas de otoño","Luz entre ramas","Danza de hojas","Tarde dorada","Última hoja","Calabazas al atardecer","Noche de faroles","Bosque encantado","Luna de octubre","Dulce misterio","Lluvia sobre el tejado","Sendero de hojas","Niebla dorada","Hogar de otoño","Pequeño Halloween"],instruments:["Piano","Cello","Marimba","Cuerdas","Flauta","Piano y cello","Arpa y cuerdas","Campanas y piano","Cello y flauta","Piano y marimba","Piano y campanas","Cello y arpa","Flauta y cuerdas","Marimba y cello","Campanas y bajo","Piano y flauta","Arpa y piano","Cuerdas suaves","Cello y campanas","Marimba y flauta"]},
+ ambient:{label:"Ambiental y especial",icon:"🌙",root:52,names:["Luz de habitación","Ventana bajo la lluvia","Nubes lentas","Jardín nocturno","Té entre estrellas","Rincón tranquilo","Luna de papel","Sueño despierto","Biblioteca silenciosa","Pequeña constelación"],instruments:["Piano y arpa","Flauta y cuerdas","Campanas suaves","Arpa y cello","Piano y marimba","Flauta y piano","Celesta y cuerdas","Guitarra suave","Piano ambiental","Arpa y campanas"]}
 };
 const motifs=[
 [0,2,4,7,4,2,1,2,0,4,7,9,7,4,2,0],
@@ -41,7 +42,7 @@ let order=[],orderIndex=0,track=null,step=0,playing=false,timer=null,startedAt=0
 const acClass=window.AudioContext||window.webkitAudioContext;
 function seasonFromDate(){const m=new Date().getMonth();return m===11||m<=1?"winter":m<=4?"spring":m<=7?"summer":"autumn";}
 function shuffle(items){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function buildOrder(){order=shuffle(Array.from({length:20},(_,i)=>i));orderIndex=0;}
+function buildOrder(){order=shuffle(Array.from({length:seasons[season].names.length},(_,i)=>i));orderIndex=0;}
 function audio(){if(!acClass)return null;if(!context){context=new acClass();master=context.createGain();master.gain.value=volume;master.connect(context.destination);}return context;}
 function hz(midi){return 440*Math.pow(2,(midi-69)/12);}
 function voice(freq,duration,level,type){
@@ -63,7 +64,7 @@ function voice(freq,duration,level,type){
 }
 function seeded(seed){let x=seed>>>0;return ()=>{x=(x+0x6D2B79F5)>>>0;let t=x;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
 function currentTrack(){
- const meta=seasons[season],index=order[orderIndex],seasonSeed={winter:17,spring:53,summer:89,autumn:131}[season]||17;
+ const meta=seasons[season],index=order[orderIndex],seasonSeed={winter:17,spring:53,summer:89,autumn:131,ambient:173}[season]||17;
  const rand=seeded((seasonSeed+1)*1009+(index+1)*7919),scale=scales[["winter","spring","summer","autumn"].indexOf(season)];
  const motif=[];let degree=Math.floor(rand()*5);
  for(let i=0;i<32;i++){
@@ -78,13 +79,13 @@ function currentTrack(){
  return {index,name:meta.names[index],instrument:meta.instruments[index],arr,motif,rhythm,progression,meta};
 }
 function startTrack(index){
- stopTimer();if(index!==undefined)orderIndex=(index+20)%20;
+ stopTimer();if(index!==undefined)orderIndex=(index+seasons[season].names.length)%seasons[season].names.length;
  if(!order.length)buildOrder();
  track=currentTrack();step=0;elapsedBase=0;trackDuration=64*60/track.arr.bpm;
  $("season").textContent=track.meta.label.toUpperCase()+" · "+String(track.index+1).padStart(2,"0")+" / 20";
  $("track").textContent=track.name;$("subtitle").textContent=track.instrument+" · composición original";
  $("artIcon").textContent=track.meta.icon;$("duration").textContent=time(trackDuration);
- $("count").textContent="20 pistas por estación · 80 composiciones";
+ $("count").textContent=season==="ambient"?"10 pistas ambientales · 90 composiciones totales":"20 pistas por estación · festividades incluidas";
  if(playing){startedAt=performance.now();tick();}
 }
 function stopTimer(){if(timer){clearTimeout(timer);timer=null;}}
@@ -92,7 +93,7 @@ function tick(){
  if(!playing||!track)return;
  const ac=audio();if(!ac)return;
  const beat=60/track.arr.bpm/2,pattern=track.motif,idx=step%pattern.length;
- const scale=scales[["winter","spring","summer","autumn"].indexOf(season)];
+ const scale=scales[Math.max(0,["winter","spring","summer","autumn"].indexOf(season))];
  const chord=track.progression[Math.floor(step/4)%track.progression.length];
  const root=track.meta.root+scale[chord%scale.length];
  const degree=pattern[idx],midi=track.meta.root+scale[degree%scale.length]+12;
@@ -106,14 +107,14 @@ function tick(){
  step++;
  const elapsed=elapsedBase+(performance.now()-startedAt)/1000;
  $("progress").style.width=Math.min(100,elapsed/trackDuration*100)+"%";$("elapsed").textContent=time(Math.min(trackDuration,elapsed));
- if(step>=128){elapsedBase=0;orderIndex=(orderIndex+1)%20;if(orderIndex===0)buildOrder();startTrack(orderIndex);return;}
+ if(step>=128){elapsedBase=0;orderIndex=(orderIndex+1)%seasons[season].names.length;if(orderIndex===0)buildOrder();startTrack(orderIndex);return;}
  timer=setTimeout(tick,beat*1000*(track.rhythm[idx]||1));
 }
 function time(n){const s=Math.max(0,Math.floor(n));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
 async function play(){const ac=audio();if(!ac)return;if(ac.state==="suspended")await ac.resume();if(!track){if(!order.length)buildOrder();startTrack(0);}if(playing)return;playing=true;announceMusic(true);document.querySelector(".mascot-art")?.classList.add("is-playing");startedAt=performance.now();$("toggle").textContent="Ⅱ";$("status").textContent="Reproduciendo";tick();}
 function pause(){if(!playing)return;elapsedBase+=Math.max(0,(performance.now()-startedAt)/1000);playing=false;announceMusic(false);document.querySelector(".mascot-art")?.classList.remove("is-playing");stopTimer();$("toggle").textContent="▶";$("status").textContent="En pausa";}
-function next(){if(!order.length)buildOrder();orderIndex=(orderIndex+1)%20;if(orderIndex===0)buildOrder();startTrack(orderIndex);}
-function previous(){if(!order.length)buildOrder();orderIndex=(orderIndex+19)%20;startTrack(orderIndex);}
+function next(){if(!order.length)buildOrder();orderIndex=(orderIndex+1)%seasons[season].names.length;if(orderIndex===0)buildOrder();startTrack(orderIndex);}
+function previous(){if(!order.length)buildOrder();orderIndex=(orderIndex+seasons[season].names.length-1)%seasons[season].names.length;startTrack(orderIndex);}
 function changeSeason(nextSeason){if(!seasons[nextSeason]||nextSeason===season)return;const wasPlaying=playing;pause();season=nextSeason;localStorage.setItem("molly_current_season",season);buildOrder();startTrack(0);if(wasPlaying)play();}
 $("seasonSelect").value=season;$("seasonSelect").addEventListener("change",e=>changeSeason(e.target.value));
 $("toggle").addEventListener("click",()=>playing?pause():play());
