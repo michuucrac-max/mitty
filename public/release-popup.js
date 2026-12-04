@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-const VERSION="0.38.25";
+const VERSION="0.38.30";
 const KEY="molly_release_seen_"+VERSION;
 let latestData={version:VERSION,title:"Novedades de Molly",description:"Hay mejoras nuevas disponibles."};
 function show(data,force=false){
@@ -27,7 +27,7 @@ function show(data,force=false){
  card.append(eyebrow,title,version,description,close);backdrop.append(card);document.body.append(backdrop);
 }
 async function init(){
- let data={version:VERSION,title:"Molly se ha actualizado",description:"• Se agregaron las cuatro insignias oficiales del equipo.\n• Se reforzaron los sonidos de los botones.\n• Se publicaron las políticas de privacidad y cookies.\n• Se actualizó la documentación del proyecto."};
+ let data={version:VERSION,title:"Insignia de moderador y permisos avanzados",description:"• Los desarrolladores verificados pueden asignar y retirar moderadores desde el centro de moderación de Social usando sus IDs de Discord.\n• La insignia oficial «Moderador» aparece en el perfil público y activa los permisos avanzados de moderación social.\n• Los moderadores pueden revisar reportes, retirar publicaciones y comentarios, y destacar anuncios.\n• Solo los desarrolladores verificados pueden administrar las asignaciones; los moderadores no pueden modificar el equipo ni concederse permisos.\n• Las asignaciones y revocaciones se guardan en PostgreSQL y quedan registradas en la auditoría de moderación."};
  try{const r=await fetch("/api/public-release?v="+VERSION,{cache:"no-store",headers:{"Cache-Control":"no-cache"}});if(r.ok){const d=await r.json();if(d&&d.version===VERSION)data=d;}}catch{}
  latestData=data;show(data);installNewsLauncher();
 }
