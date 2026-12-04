@@ -98,7 +98,8 @@ function pause(){if(!playing)return;elapsedBase+=Math.max(0,(performance.now()-s
 function next(){if(!order.length)buildOrder();orderIndex=(orderIndex+1)%20;if(orderIndex===0)buildOrder();startTrack(orderIndex);}
 function previous(){if(!order.length)buildOrder();orderIndex=(orderIndex+19)%20;startTrack(orderIndex);}
 function changeSeason(nextSeason){if(!seasons[nextSeason]||nextSeason===season)return;const wasPlaying=playing;pause();season=nextSeason;localStorage.setItem("molly_current_season",season);buildOrder();startTrack(0);if(wasPlaying)play();}
-$("seasonSelect").value=season;$("seasonSelect").addEventListener("change",e=>changeSeason(e.target.value));\n$("toggle").addEventListener("click",()=>playing?pause():play());
+$("seasonSelect").value=season;$("seasonSelect").addEventListener("change",e=>changeSeason(e.target.value));
+$("toggle").addEventListener("click",()=>playing?pause():play());
 $("next").addEventListener("click",next);$("previous").addEventListener("click",previous);
 $("volume").addEventListener("input",e=>{volume=Number(e.target.value)/100;$("volumeValue").textContent=e.target.value+"%";if(master)master.gain.setTargetAtTime(volume,context.currentTime,.04);});
 window.addEventListener("storage",event=>{
