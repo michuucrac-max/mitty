@@ -1,4 +1,9 @@
 {
+  "0.38.24": {
+    "title": "Novedades desplazables e índice con barra propia",
+    "description": "• El aviso permanente «Mitty ahora es Molly» ahora está dentro del mismo panel desplazable que las novedades normales, así puedes recorrerlo junto con el resto del mensaje.\n• El índice de la página de ayuda ahora tiene su propia barra vertical para desplazarse por las secciones sin mover toda la página."
+  },
+
   "0.38.23": {
     "title": "Navegación mejorada y novedades accesibles",
     "description": "• Las insignias de los perfiles ahora muestran solo su icono; al pasar el cursor o enfocarlas se revela la función de cada una.\n• Se añadió un acceso flotante y permanente para volver a abrir Novedades.\n• Se recuperó el anuncio de actualización con un nuevo registro de versión.\n• La documentación incorpora un índice de comandos y una rueda para avanzar o retroceder entre secciones."
