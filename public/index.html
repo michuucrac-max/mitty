@@ -206,7 +206,7 @@
     <div class="wrap">
       <div class="section-head reveal"><div class="kicker">Las personas detrás del proyecto</div><h2>Conocé al equipo</h2><p>Un reconocimiento especial a quienes ayudan a construir y mejorar Molly.</p></div>
       <div class="team" id="developers"><div class="dev">Cargando equipo…</div></div>
-      <p class="team-note">🛠️ Desarrollador · ☑️ Verificado — insignias oficiales del equipo de Molly.</p>
+      <p class="team-note">☑️ Verificado · 🛠️ Desarrollador · 🛡️ Seguridad · 🌸 Trabajador de Molly — insignias oficiales del equipo de Molly.</p>
     </div>
   </section>
 
@@ -279,10 +279,10 @@
         const avatar=document.createElement("img");avatar.className="avatar";avatar.alt="";avatar.src=dev.avatar||"https://cdn.discordapp.com/embed/avatars/0.png";
         const info=document.createElement("div");info.style.minWidth="0";
         const name=document.createElement("div");name.className="dev-name";name.textContent=dev.name||"Desarrollador de Molly";
-        const id=document.createElement("div");id.className="dev-id";id.textContent="ID: "+dev.id;
         const badges=document.createElement("div");badges.className="badges";
-        for(const label of ["🛠️ Desarrollador","☑️ Verificado"]){const badge=document.createElement("span");badge.className="badge";badge.textContent=label;badges.append(badge);}
-        info.append(name,id,badges);card.append(avatar,info);root.append(card);
+        const labels={verified:"☑️ Verificado",developer:"🛠️ Desarrollador",security:"🛡️ Seguridad","molly-worker":"🌸 Trabajador de Molly"};
+        for(const key of ["verified","developer","security","molly-worker"]){if(!(dev.badges||[]).includes(key))continue;const badge=document.createElement("span");badge.className="badge";badge.textContent=labels[key];badges.append(badge);}
+        info.append(name,badges);card.append(avatar,info);root.append(card);
       }
       observeReveals();
     }catch{root.textContent="No se pudo cargar el equipo por el momento.";}
