@@ -55,7 +55,7 @@
     const audioKey="molly_audio_preferences_v2";
     const readAudio=()=>{try{return JSON.parse(localStorage.getItem(audioKey)||"{}");}catch{return {};}};
     let prefs={buttons:true,keys:false,music:false,style:"default",language:"javascript",...readAudio()};
-    let audio=null,musicTimer=null,musicStarted=false,musicStep=0,musicNodes=[];
+    let audio=null,musicTimer=null,musicStarted=false,userInteracted=false,musicStep=0,musicNodes=[];
     const AudioContext=window.AudioContext||window.webkitAudioContext;
     function getAudio(){
       if(!AudioContext)return null;
@@ -127,7 +127,7 @@
       applyProgrammerControls();
       if(prefs.style==="symbolic")applySymbolic();else restoreSymbolic();
       if(!prefs.music)stopMusic();
-      else if(musicStarted)startMusic();
+      else if(userInteracted)startMusic();
     }
     window.addEventListener("molly:preferences",event=>updateAudioPreferences(event.detail||{}));
     function soundClick(event){
@@ -149,8 +149,8 @@
       if(document.hidden)stopMusic();
       else if(prefs.music&&musicStarted)startMusic();
     });
-    document.addEventListener("pointerdown",()=>{if(prefs.music)startMusic();},{passive:true});
-    document.addEventListener("keydown",()=>{if(prefs.music)startMusic();},{passive:true});
+    document.addEventListener("pointerdown",()=>{userInteracted=true;if(prefs.music)startMusic();},{passive:true});
+    document.addEventListener("keydown",()=>{userInteracted=true;if(prefs.music)startMusic();},{passive:true});
     const originals=new WeakMap();
     const glyphs=["⌘","⌬","⟡","⟁","⟢","⟣","⧫","⧬","◈","◇","※","⁂","⦿","⌖","⍟","⧖","⋆","⊹"];
     function visitText(rootNode,replace){
