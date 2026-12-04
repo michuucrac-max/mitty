@@ -111,8 +111,8 @@ function tick(){
  timer=setTimeout(tick,beat*1000*(track.rhythm[idx]||1));
 }
 function time(n){const s=Math.max(0,Math.floor(n));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
-async function play(){const ac=audio();if(!ac)return;if(ac.state==="suspended")await ac.resume();if(!track){if(!order.length)buildOrder();startTrack(0);}if(playing)return;playing=true;announceMusic(true);document.querySelector(".mascot-art")?.classList.add("is-playing");startedAt=performance.now();$("toggle").textContent="Ⅱ";$("status").textContent="Reproduciendo";tick();}
-function pause(){if(!playing)return;elapsedBase+=Math.max(0,(performance.now()-startedAt)/1000);playing=false;announceMusic(false);document.querySelector(".mascot-art")?.classList.remove("is-playing");stopTimer();$("toggle").textContent="▶";$("status").textContent="En pausa";}
+async function play(){const ac=audio();if(!ac)return;if(ac.state==="suspended")await ac.resume();if(!track){if(!order.length)buildOrder();startTrack(0);}if(playing)return;playing=true;announceMusic(true);document.getElementById("radioMollySprite")?.classList.add("playing");startedAt=performance.now();$("toggle").textContent="Ⅱ";$("status").textContent="Reproduciendo";tick();}
+function pause(){if(!playing)return;elapsedBase+=Math.max(0,(performance.now()-startedAt)/1000);playing=false;announceMusic(false);document.getElementById("radioMollySprite")?.classList.remove("playing");stopTimer();$("toggle").textContent="▶";$("status").textContent="En pausa";}
 function next(){if(!order.length)buildOrder();orderIndex=(orderIndex+1)%seasons[season].names.length;if(orderIndex===0)buildOrder();startTrack(orderIndex);}
 function previous(){if(!order.length)buildOrder();orderIndex=(orderIndex+seasons[season].names.length-1)%seasons[season].names.length;startTrack(orderIndex);}
 function changeSeason(nextSeason){if(!seasons[nextSeason]||nextSeason===season)return;const wasPlaying=playing;pause();season=nextSeason;localStorage.setItem("molly_current_season",season);buildOrder();startTrack(0);if(wasPlaying)play();}
