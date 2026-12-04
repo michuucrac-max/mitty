@@ -11,7 +11,7 @@ main{max-width:760px;margin:0 auto}.top{display:flex;justify-content:space-betwe
 </style>
 </head>
 <body><main>
-<nav class="top"><a class="brand" href="/">♡ Molly</a><a class="home" href="/community">Comunidad ↗</a></nav>
+<nav class="top"><a class="brand" href="/">♡ Molly</a><a class="home" href="/my-profile">Mi perfil</a> · <a class="home" href="/economy">Economía global ↗</a></nav>
 <div id="loading" class="section">Cargando perfil…</div>
 <div id="error" class="section" hidden></div>
 <article id="profile" class="card" hidden>
@@ -24,6 +24,12 @@ main{max-width:760px;margin:0 auto}.top{display:flex;justify-content:space-betwe
 <div id="follow-area"><button class="btn" id="follow" hidden>♡ Seguir</button><a class="btn secondary" id="login" href="/auth/discord" hidden>Conectar Discord para seguir</a></div>
 <div class="notice" id="notice" role="status"></div>
 </div></article>
+<section class="section" id="economy-card" hidden>
+<h2>🪙 Economía global</h2>
+<div style="font-size:1.8rem;font-weight:850" id="wallet-coins">0 monedas</div>
+<p class="muted" id="wallet-items">0 objetos en la bolsa</p>
+<a class="btn secondary" href="/economy">Ver clasificación global ↗</a>
+</section>
 <section class="section" id="composer-section" hidden><h2>Compartir una novedad</h2><form id="composer"><textarea id="update-text" maxlength="280" placeholder="Contales a tus seguidores qué hay de nuevo…" required></textarea><button class="btn" id="publish" type="submit">Publicar novedad</button><div class="muted">Tus seguidores recibirán un mensaje privado de Molly. Máximo 3 publicaciones por hora.</div></form></section>
 <section class="section" id="updates-section" hidden><h2>♡ Novedades</h2><div id="updates"></div></section>
 </main>
@@ -38,6 +44,7 @@ const [data,me]=await Promise.all([fetch("/api/profiles/"+encodeURIComponent(use
 csrf=me.csrfToken||"";$("loading").hidden=true;$("profile").hidden=false;$("updates-section").hidden=false;
 document.title=(data.user.globalName||data.user.username)+" · Molly";
 $("avatar").src=data.profile.avatarUrl||data.user.avatarUrl;$("name").textContent=data.user.globalName||data.user.username;$("handle").textContent="@"+data.user.username;$("status").textContent=data.profile.status||"Disponible";$("bio").textContent=data.profile.bio||"Este perfil todavía no tiene biografía.";$("followers").textContent=data.profile.followers;$("following").textContent=data.profile.following;
+if(data.economy){$("economy-card").hidden=false;$("wallet-coins").textContent=Number(data.economy.coins||0).toLocaleString("es-CO")+" monedas";$("wallet-items").textContent=Number(data.economy.items||0).toLocaleString("es-CO")+" objetos · "+Number(data.economy.jobs||0).toLocaleString("es-CO")+" trabajos completados";}
 if(data.profile.bannerUrl){const img=document.createElement("img");img.src=data.profile.bannerUrl;img.alt="";$("banner").replaceChildren(img);}
 if(data.isOwner){$("composer-section").hidden=false;}else if(data.authenticated){$("follow").hidden=false;$("follow").textContent=data.following?"Dejar de seguir":"♡ Seguir";}else{$("login").hidden=false;}
 $("follow").addEventListener("click",async()=>{const button=$("follow");button.disabled=true;try{const r=await fetch("/api/profiles/"+userId+"/follow",{method:"POST",headers:{"x-csrf-token":csrf},credentials:"same-origin"});const d=await r.json();if(!r.ok)throw Error(d.error||"No se pudo actualizar el seguimiento.");button.textContent=d.following?"Dejar de seguir":"♡ Seguir";$("followers").textContent=d.profile.followers;$("notice").textContent=d.following?"Ahora seguís este perfil.":"Dejaste de seguir este perfil.";}catch(e){$("notice").textContent=e.message;}finally{button.disabled=false;}});
@@ -46,5 +53,5 @@ renderUpdates(data.updates||[]);
 }catch(e){showError(e.message||"No se pudo cargar el perfil.");}}
 load();
 </script>
-<script src="/site-effects.js?v=0.36.2" defer></script><script src="/seasonal.js?v=0.33.0" defer></script>
+<script src="/site-effects.js?v=0.37.0" defer></script><script src="/seasonal.js?v=0.33.0" defer></script>
 </body></html>
