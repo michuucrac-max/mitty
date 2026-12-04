@@ -414,7 +414,7 @@ export function mountWebPortal(app, client) {
     const keySounds = req.body?.keySounds === true;
     const seasonMusic = req.body?.seasonMusic === true;
     const secretReward = req.body?.secretReward === true;
-    if (!["default","compact","wide","centered","classic","small","large"].includes(layout)) return res.status(400).json({ error: "La organización seleccionada no es válida." });
+    if (!["default","compact","wide","centered","classic","small","large","secret"].includes(layout)) return res.status(400).json({ error: "La organización seleccionada no es válida." });
     if (!["seasonal","special","solid"].includes(background)) return res.status(400).json({ error: "El fondo seleccionado no es válido." });
     if (!["seasonal","soft","rgb","none"].includes(particles)) return res.status(400).json({ error: "El estilo de partículas no es válido." });
     if (!["default","minimal","rgb","programmer","symbolic"].includes(visualStyle)) return res.status(400).json({ error: "El estilo visual seleccionado no es válido." });
