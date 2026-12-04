@@ -10,7 +10,7 @@
     root.dataset.animation=p.animation||"seasonal";
     root.dataset.buttonAnimation=p.buttonAnimation||"glow";
     root.dataset.layout=p.layout||"default";root.dataset.background=p.background||"seasonal";root.dataset.particles=p.particles||"seasonal";root.dataset.ticker=p.ticker===false?"false":"true";root.dataset.rgb=p.particles==="rgb"?"true":"false";
-    root.dataset.optimization=p.optimization?"true":"false";root.dataset.secretReward=p.secretReward?"true":"false";root.dataset.style=p.visualStyle||"default";root.dataset.programLanguage=p.programLanguage||"javascript";const audioSettings={buttons:p.buttonSounds!==false,keys:p.keySounds===true,music:p.seasonMusic===true,style:p.visualStyle||"default",language:p.programLanguage||"javascript"};try{localStorage.setItem("molly_audio_preferences_v2",JSON.stringify(audioSettings));}catch{}window.dispatchEvent(new CustomEvent("molly:preferences",{detail:audioSettings}));
+    root.dataset.optimization=p.optimization?"true":"false";root.dataset.secretReward=p.secretReward?"true":"false";root.dataset.style=p.visualStyle||"default";root.dataset.programLanguage=p.programLanguage||"javascript";const audioSettings={buttons:p.buttonSounds!==false,keys:p.keySounds===true,music:p.seasonMusic===true,volume:Number(p.soundVolume??.55),style:p.visualStyle||"default",language:p.programLanguage||"javascript"};try{localStorage.setItem("molly_audio_preferences_v2",JSON.stringify(audioSettings));}catch{}window.dispatchEvent(new CustomEvent("molly:preferences",{detail:audioSettings}));
     const light=p.theme==="light";
     if(root.style.getPropertyValue("--bg")||document.querySelector("meta[name='theme-color']")){
       root.style.colorScheme=light?"light":"dark";
