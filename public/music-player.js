@@ -33,7 +33,7 @@ const arrangements=[
 ];
 const scales=[[0,2,4,7,9,12,14,16,19,21,24,26],[0,2,3,5,7,9,10,12,14,15,17,19],[0,2,4,5,7,9,11,12,14,16,17,19],[0,2,3,5,7,8,10,12,14,15,17,19]];
 const chordSets=[[0,5,3,4],[0,3,5,4],[0,4,5,3],[0,5,4,0]];
-let season=localStorage.getItem("molly_current_season")||seasonFromDate();
+let musicChannel=null;try{musicChannel=new BroadcastChannel("molly-music-state");}catch{}\nfunction announceMusic(playing){try{musicChannel?.postMessage({type:"playing",playing});}catch{}}\nlet season=localStorage.getItem("molly_current_season")||seasonFromDate();
 if(!seasons[season])season=seasonFromDate();
 let order=[],orderIndex=0,track=null,step=0,playing=false,timer=null,startedAt=0,elapsedBase=0,context=null,master=null,trackDuration=0,volume=.55;
 const acClass=window.AudioContext||window.webkitAudioContext;
@@ -93,8 +93,8 @@ function tick(){
  timer=setTimeout(tick,beat*1000);
 }
 function time(n){const s=Math.max(0,Math.floor(n));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");}
-async function play(){const ac=audio();if(!ac)return;if(ac.state==="suspended")await ac.resume();if(!track){if(!order.length)buildOrder();startTrack(0);}if(playing)return;playing=true;document.querySelector(".mascot-art")?.classList.add("is-playing");startedAt=performance.now();$("toggle").textContent="Ⅱ";$("status").textContent="Reproduciendo";tick();}
-function pause(){if(!playing)return;elapsedBase+=Math.max(0,(performance.now()-startedAt)/1000);playing=false;document.querySelector(".mascot-art")?.classList.remove("is-playing");stopTimer();$("toggle").textContent="▶";$("status").textContent="En pausa";}
+async function play(){const ac=audio();if(!ac)return;if(ac.state==="suspended")await ac.resume();if(!track){if(!order.length)buildOrder();startTrack(0);}if(playing)return;playing=true;announceMusic(true);document.querySelector(".mascot-art")?.classList.add("is-playing");startedAt=performance.now();$("toggle").textContent="Ⅱ";$("status").textContent="Reproduciendo";tick();}
+function pause(){if(!playing)return;elapsedBase+=Math.max(0,(performance.now()-startedAt)/1000);playing=false;announceMusic(false);document.querySelector(".mascot-art")?.classList.remove("is-playing");stopTimer();$("toggle").textContent="▶";$("status").textContent="En pausa";}
 function next(){if(!order.length)buildOrder();orderIndex=(orderIndex+1)%20;if(orderIndex===0)buildOrder();startTrack(orderIndex);}
 function previous(){if(!order.length)buildOrder();orderIndex=(orderIndex+19)%20;startTrack(orderIndex);}
 function changeSeason(nextSeason){if(!seasons[nextSeason]||nextSeason===season)return;const wasPlaying=playing;pause();season=nextSeason;localStorage.setItem("molly_current_season",season);buildOrder();startTrack(0);if(wasPlaying)play();}
