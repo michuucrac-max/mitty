@@ -139,5 +139,9 @@
   "0.38.21": {
     "title": "Radio Molly: música de temporada y clásicos instrumentales",
     "description": "• Invierno incorpora villancicos instrumentales: Oh Holy Night y Silent Night, junto a Away in a Manger.\\n• Se añadieron obras instrumentales de Ludwig van Beethoven, Wolfgang Amadeus Mozart, Johann Sebastian Bach y Frédéric Chopin.\\n• La música clásica se distribuyó entre las estaciones y la lista Ambiental y especial.\\n• Se conservaron 20 pistas por estación y 10 ambientales (90 en total).\\n• Cada pista enlaza su ficha de origen y muestra su licencia individual: CC0, dominio público o CC BY 3.0 cuando corresponde.\\n• Se corrigió el texto general de licencias para no presentar todas las grabaciones como CC BY 3.0."
+  },
+  "0.38.22": {
+    "title": "Molly: insignias, privacidad y una identidad permanente",
+    "description": "• Se agregaron insignias oficiales de Verificado, Desarrollador, Seguridad y Trabajador de Molly a las dos cuentas autorizadas.\\n• Los perfiles y la sección del equipo ya no muestran identificadores de Discord.\\n• Se aumentó la claridad y el volumen relativo de los sonidos de botones frente a la música ambiental.\\n• Se mejoró el aviso de cookies y se publicaron la política de privacidad y cookies, con enlaces a los términos de servicio.\\n• Se actualizó el README y se fijó en la ventana de novedades el anuncio permanente «Mitty ahora es Molly»."
   }
 }
