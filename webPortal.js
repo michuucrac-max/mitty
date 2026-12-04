@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { readFileSync } from "node:fs";
 import { getProfile } from "./logic.js";
 import { getGlobalEconomyProfile, getGlobalEconomyLeaderboard } from "./economyFeatures.js";
-import { getSocialProfile, getSocialUpdates, getSocialFeed, getSocialSuggestions, updateSocialProfile, isFollowing, toggleFollow, publishSocialUpdate } from "./socialFeatures.js";
+import { getSocialProfile, getSocialUpdates, getSocialFeed, getSocialSuggestions, updateSocialProfile, isFollowing, toggleFollow, publishSocialUpdate, flushSocialStorage } from "./socialFeatures.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders } from "./communityFeatures.js";
@@ -258,6 +258,7 @@ export function mountWebPortal(app, client) {
     if (!snowflake(userId) || userId !== String(req.mollySession.user.id)) return res.status(403).json({ error: "Solo podés editar tu propio perfil." });
     try {
       const profile = updateSocialProfile(userId, { bio: safeMultilineText(req.body?.bio, 190), status: safeText(req.body?.status, 60), color: safeText(req.body?.color, 7), avatarUrl: safeText(req.body?.avatarUrl, 500), bannerUrl: safeText(req.body?.bannerUrl, 500), theme: safeText(req.body?.theme, 20), layout: safeText(req.body?.layout, 20) });
+      await flushSocialStorage();
       return res.json({ ok: true, profile });
     } catch (error) { return res.status(400).json({ error: error.message || "No se pudo guardar el perfil." }); }
   });
@@ -283,6 +284,7 @@ export function mountWebPortal(app, client) {
     if (!snowflake(userId) || userId === followerId) return res.status(400).json({ error: "No podés seguir ese perfil." });
     try { await client.users.fetch(userId); } catch { return res.status(404).json({ error: "Ese perfil no está disponible." }); }
     const following = toggleFollow(followerId, userId);
+    await flushSocialStorage();
     return res.json({ ok: true, following, profile: getSocialProfile(userId) });
   });
   app.post("/api/profiles/:userId/updates", requireSession, async (req, res) => {
@@ -293,7 +295,7 @@ export function mountWebPortal(app, client) {
     const recent = previous.filter(time => now - time < 60 * 60 * 1000);
     if (recent.length >= 3) return res.status(429).json({ error: "Podés publicar hasta 3 novedades por hora." });
     let update;
-    try { update = publishSocialUpdate(userId, safeText(req.body?.text, 280)); }
+    try { update = publishSocialUpdate(userId, safeText(req.body?.text, 280)); await flushSocialStorage(); }
     catch (error) { return res.status(400).json({ error: error.message }); }
     recent.push(now); socialUpdateRate.set(userId, recent);
     let sent = 0, failed = 0;
