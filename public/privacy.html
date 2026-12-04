@@ -9,7 +9,7 @@
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:radial-gradient(ellipse at 10% 0,#8d55b72c,transparent 38%),var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.75}a{color:var(--accent);text-decoration:none}.wrap{width:min(920px,calc(100% - 32px));margin:36px auto 70px}header{position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line);padding:16px;background:#170f22dc;backdrop-filter:blur(14px)}.top{max-width:920px;margin:auto;display:flex;justify-content:space-between;align-items:center}.brand{font-weight:950;color:var(--accent)}.top nav{display:flex;gap:9px}.top nav a{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:11px}article{background:#ffffff08;border:1px solid var(--line);border-radius:22px;padding:clamp(20px,5vw,46px)}.date{color:var(--accent);font-size:.82rem;font-weight:850;letter-spacing:.1em}h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.055em;line-height:1.1;margin:12px 0 18px}h2{margin-top:34px;font-size:1.2rem}p,li{color:var(--muted)}.intro{font-size:1.04rem}.callout{padding:16px 18px;border:1px solid #ff9ed244;background:#ff9ed20d;border-radius:14px;color:#ead9ef;margin:22px 0}.toc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:25px 0;padding:17px;border:1px solid var(--line);border-radius:15px;background:#ffffff05}.reveal{opacity:0;transform:translateY(18px);transition:opacity .5s ease,transform .5s ease}.reveal.visible{opacity:1;transform:none}footer{border-top:1px solid var(--line);padding:22px;color:var(--muted);text-align:center;font-size:.9rem}@media(max-width:600px){.toc{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}}
 </style>
 <link rel="stylesheet" href="/seasonal.css?v=0.38.22">
-  <link rel="stylesheet" href="/molly-design.css?v=0.40.1">
+  <link rel="stylesheet" href="/molly-design.css?v=0.40.0">
 </head>
 <body>
 <header><div class="top"><a class="brand" href="/">♡ MOLLY</a><nav aria-label="Navegación"><a href="/" title="Inicio" aria-label="Inicio">🏠</a><a href="/terms" title="Términos de servicio" aria-label="Términos">📄</a><a href="/help" title="Ayuda" aria-label="Ayuda">❔</a></nav></div></header>
@@ -56,6 +56,5 @@
 <footer>♡ Molly · Política de privacidad y cookies · Actualizada el 4 de diciembre de 2026.</footer>
 <script>(function(){const nodes=document.querySelectorAll(".reveal");if(!("IntersectionObserver"in window)){nodes.forEach(n=>n.classList.add("visible"));return;}const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("visible");observer.unobserve(e.target);}}),{threshold:.08});nodes.forEach(n=>observer.observe(n));})();</script>
 <script defer src="/site-effects.js?v=0.38.22"></script><script defer src="/seasonal.js?v=0.38.22"></script>
-  <script defer src="/molly-design.js?v=0.40.1"></script>
-  <script defer src="/release-popup.js?v=0.40.1"></script>
+  <script defer src="/molly-design.js?v=0.40.0"></script>
 </body></html>
