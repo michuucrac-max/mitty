@@ -27,7 +27,7 @@ function save(){
  }catch(e){try{fs.unlinkSync(tmp);}catch{}console.error("[MOLLY] No se pudo guardar community-engagement.json:",e);return false;}
 }
 export async function flushEngagementStorage(){await pendingWrite;}
-function guildData(id){store.guilds||={};store.guilds[id]||={application:{questions:[],submissions:[],channelId:null,title:"Formulario de Molly",description:"Responde con sinceridad.",enabled:false},invites:{enabled:false,channelId:null,joinMessage:"🌷 {member} llegó gracias a {inviter}.",leaveMessage:"🍃 {member} salió del servidor. Invitó: {inviter}.",joins:{},leaves:{},inviterStats:{}}};const d=store.guilds[id];d.application||={questions:[],submissions:[],channelId:null,title:"Formulario de Molly",description:"Responde con sinceridad.",enabled:false};d.application.questions||=[];d.application.submissions||=[];d.application.sessions||={};d.invites||={enabled:false,joins:{},leaves:{},inviterStats:{}};d.invites.joins||={};d.invites.leaves||={};d.invites.inviterStats||={};return d;}
+function guildData(id){store.guilds||={};store.guilds[id]||={application:{questions:[],submissions:[],channelId:null,title:"Formulario de Molly",description:"Responde con sinceridad.",mode:"both",enabled:false},invites:{enabled:false,channelId:null,joinMessage:"🌷 {member} llegó gracias a {inviter}.",leaveMessage:"🍃 {member} salió del servidor. Invitó: {inviter}.",joins:{},leaves:{},inviterStats:{}}};const d=store.guilds[id];d.application||={questions:[],submissions:[],channelId:null,title:"Formulario de Molly",description:"Responde con sinceridad.",enabled:false};d.application.questions||=[];d.application.submissions||=[];d.application.sessions||={};d.application.mode||="both";d.invites||={enabled:false,joins:{},leaves:{},inviterStats:{}};d.invites.joins||={};d.invites.leaves||={};d.invites.inviterStats||={};return d;}
 const admin=i=>Boolean(i.memberPermissions?.has(PermissionFlagsBits.Administrator)||i.memberPermissions?.has(PermissionFlagsBits.ManageGuild));
 const em=(title,description)=>new EmbedBuilder().setColor(0xE8A8D8).setTitle(title).setDescription(description).setFooter({text:"Molly • Comunidad"});
 const safe=(s,n=1000)=>String(s||"").slice(0,n);
@@ -75,7 +75,7 @@ export async function handleEngagementMemberRemove(member){
  save();
  if(cfg.enabled&&cfg.channelId){const ch=await member.guild.channels.fetch(cfg.channelId).catch(()=>null);if(ch?.isTextBased()){const inviter=record.inviterId?await member.client.users.fetch(record.inviterId).catch(()=>null):null;const text=fill(cfg.leaveMessage,member,inviter,{code:record.code},cfg.inviterStats[key]);await ch.send({content:text,allowedMentions:{users:inviter?[inviter.id]:[]}}).catch(()=>{});}}
 }
-function applicationPanel(d,guildId){const base=String(process.env.PUBLIC_BASE_URL||process.env.APP_URL||"https://mitty-stoz.onrender.com").replace(/\/$/,"");const webUrl=base+"/apply/"+guildId;return {embeds:[em("📝 "+d.title,d.description+"\n\n**"+d.questions.length+" preguntas** · Respondé desde la web o por mensaje privado.\n\n[Responder en la web]("+webUrl+")")],components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("molly_apply_start:"+guildId).setLabel(at(guildId,"start")).setStyle(ButtonStyle.Primary),new ButtonBuilder().setLabel("Responder en la web").setStyle(ButtonStyle.Link).setURL(webUrl))]};}
+function applicationPanel(d,guildId){const base=String(process.env.PUBLIC_BASE_URL||process.env.APP_URL||"https://mitty-stoz.onrender.com").replace(/\/$/,"");const webUrl=base+"/apply/"+guildId;const mode=d.mode||"both";const buttons=[];if(mode!=="web")buttons.push(new ButtonBuilder().setCustomId("molly_apply_start:"+guildId).setLabel("📝 Formulario en Discord").setStyle(ButtonStyle.Primary));if(mode!=="discord")buttons.push(new ButtonBuilder().setLabel("🌐 Formulario web").setStyle(ButtonStyle.Link).setURL(webUrl));const description=d.description+"\\n\\n**"+d.questions.length+" preguntas** · "+(mode==="discord"?"Respondé por mensaje privado de Discord.":mode==="web"?"Respondé desde el formulario web.":"Elegí cómo querés responder: por Discord o desde la web.");return {embeds:[em("📝 "+d.title,description)],components:buttons.length?[new ActionRowBuilder().addComponents(buttons)]:[]};}
 async function publishApplication(i,d){
  const channel=d.application.channelId?await i.guild.channels.fetch(d.application.channelId).catch(()=>null):null;
  if(!channel?.isTextBased()){await i.reply({content:"Elegí primero un canal válido en /dashboard → Comunidad → Formularios.",ephemeral:true});return;}
@@ -147,7 +147,7 @@ export async function handleEngagementInteraction(i){
   const guildId=i.customId.split(":")[1]||i.guild?.id;
   if(!guildId){await i.reply({content:"No pude identificar el servidor del formulario."});return true;}
   const d=guildData(guildId),app=d.application;
-  if(!app.enabled||!app.questions.length){await i.reply({content:at(guildId,"notReady"),ephemeral:true});return true;}
+  if(!app.enabled||app.mode==="web"||!app.questions.length){await i.reply({content:at(guildId,"notReady"),ephemeral:true});return true;}
   if(app.submissions.some(x=>x.userId===i.user.id&&x.status==="pending")||app.sessions[i.user.id]){
    await i.reply({content:at(guildId,"already"),ephemeral:true});return true;
   }
@@ -312,14 +312,33 @@ export async function handleEngagementDashboardInteraction(i){
  return false;
 }
 
+export function getWebApplicationSettings(guildId) {
+ const app=guildData(String(guildId)).application;
+ return {title:safe(app.title,180),description:safe(app.description,900),questions:app.questions.map(q=>safe(q,1000)),channelId:app.channelId||"",mode:["discord","web","both"].includes(app.mode)?app.mode:"both",enabled:Boolean(app.enabled)};
+}
+export function updateWebApplicationForm(guildId, patch = {}) {
+ const app=guildData(String(guildId)).application;
+ if(patch.title!==undefined)app.title=safe(patch.title,180)||"Formulario de Molly";
+ if(patch.description!==undefined)app.description=safe(patch.description,900)||"Responde con sinceridad.";
+ if(patch.questions!==undefined){
+  if(!Array.isArray(patch.questions)||patch.questions.length>40||patch.questions.some(q=>typeof q!=="string"||!q.trim()||q.trim().length>1000))throw new Error("Agregá entre 1 y 40 preguntas válidas (máximo 1.000 caracteres cada una).");
+  app.questions=patch.questions.map(q=>safe(q,1000));
+ }
+ if(patch.channelId!==undefined)app.channelId=patch.channelId?String(patch.channelId):null;
+ if(patch.mode!==undefined){if(!["discord","web","both"].includes(patch.mode))throw new Error("Seleccioná un método de respuesta válido.");app.mode=patch.mode;}
+ if(patch.enabled!==undefined)app.enabled=Boolean(patch.enabled);
+ else if(app.questions.length)app.enabled=true;
+ save();
+ return getWebApplicationSettings(guildId);
+}
 export function getWebApplicationForm(guildId) {
  const app=guildData(String(guildId)).application;
- if(!app.enabled||!Array.isArray(app.questions)||!app.questions.length) return null;
+ if(!app.enabled||app.mode==="discord"||!Array.isArray(app.questions)||!app.questions.length) return null;
  return {guildId:String(guildId),title:safe(app.title,180),description:safe(app.description,900),questions:app.questions.map(q=>safe(q,1000)),questionCount:app.questions.length};
 }
 export async function submitWebApplication(guildId, respondentId, respondentName, answers) {
  const app=guildData(String(guildId)).application;
- if(!app.enabled||!Array.isArray(app.questions)||!app.questions.length) return {ok:false,status:404,error:"Este cuestionario no está disponible."};
+ if(!app.enabled||app.mode==="discord"||!Array.isArray(app.questions)||!app.questions.length) return {ok:false,status:404,error:"Este cuestionario web no está disponible."};
  if(typeof respondentId!=="string"||! /^[a-zA-Z0-9_-]{12,80}$/.test(respondentId)) return {ok:false,status:400,error:"No se pudo validar esta respuesta. Recargá el formulario."};
  if(app.submissions.some(item=>item.webRespondentId===respondentId)) return {ok:false,status:409,error:"Ya enviaste una respuesta desde este navegador."};
  if(!Array.isArray(answers)||answers.length!==app.questions.length||answers.some(value=>typeof value!=="string"||!value.trim()||value.length>4000)) return {ok:false,status:400,error:"Completá todas las preguntas. Cada respuesta admite hasta 4.000 caracteres."};
