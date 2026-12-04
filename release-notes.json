@@ -175,15 +175,5 @@
   "0.39.0": {
     "title": "Gran actualización",
     "description": "Molly recibió una gran actualización."
-  },
-  "0.40.0": {
-    "title": "Gran actualización",
-    "description": "Molly presenta una renovación integral de su experiencia web."
-  },
-  "0.40.1": {
-    "title": "Reorganización de la experiencia web",
-    "description": "• Se reorganizó el orden y la distribución de los contenidos en las páginas principales.\n• Se eliminaron las barras flotantes inferiores y los botones de novedades flotantes.\n• Social ahora separa el panel de descubrimiento del espacio principal de publicaciones.\n• El dashboard presenta el selector de servidores antes de las herramientas.\n• Los documentos legales incluyen un índice para navegar por sus secciones.",
-    "staffTitle": "Novedades automáticas para el staff",
-    "staffDescription": "• Al detectar una nueva versión, el personal recibe automáticamente un cuadro de novedades en Social.\n• No hace falta que los desarrolladores publiquen manualmente un segundo anuncio.\n• El cuadro utiliza el mismo número de versión y registro de cambios que el anuncio público; puede incluir una nota interna adicional en release-notes.json.\n• Se corrigieron las rutas de caché del rediseño y se eliminaron los elementos flotantes inferiores."
   }
 }
