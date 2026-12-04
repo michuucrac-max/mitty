@@ -1,6 +1,6 @@
 {
   "name": "molly",
-  "version": "0.35.5",
+  "version": "0.36.0",
   "description": "Molly — comunidad social, personalización avanzada y soporte multiserver",
   "main": "index.js",
   "type": "module",
