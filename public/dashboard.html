@@ -210,6 +210,6 @@ $("bump-register-button").addEventListener("click",async()=>{try{await api("/api
 $("register-server").addEventListener("click",async()=>{try{await api("/api/servers/register",{method:"POST",body:JSON.stringify({guildId:selected})});await loadProfile();msg("profile-message","✓ Servidor registrado.");}catch(e){msg("profile-message",friendly,true);}});
 $("save-profile").addEventListener("click",async()=>{try{await api("/api/servers/"+selected,{method:"PUT",body:JSON.stringify({description:$("server-description").value,invite:$("server-invite").value,website:$("server-website").value,banner:$("server-banner").value,tags:$("server-tags").value.split(",").map(x=>x.trim()).filter(Boolean),category:$("server-category").value,language:$("server-language").value.trim().toLowerCase()})});msg("profile-message","✓ Perfil actualizado.");}catch(e){msg("profile-message",friendly,true);}});
 boot();setInterval(()=>{if(document.visibilityState==="visible"&&!$("app").classList.contains("hidden"))loadGuilds({silent:true});},300000);
-</script><script defer src="/site-effects.js?v=0.36.0"></script>
+</script><script defer src="/site-effects.js?v=0.36.1"></script>
   <script src="/seasonal.js?v=0.31.1" defer></script>
 </body></html>
