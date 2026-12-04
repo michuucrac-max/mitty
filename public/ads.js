@@ -9,6 +9,7 @@
   const containers=[...document.querySelectorAll("[data-molly-ad]")];
   const valid=containers.map(el=>({el,id:String(slots[el.dataset.mollyAd]||"")})).filter(x=>/^\\d{8,20}$/.test(x.id));
   if(!valid.length)return;
+  valid.forEach(({el})=>{el.hidden=false;});
   const label=document.createElement("script");
   label.async=true;
   label.src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+encodeURIComponent(config.publisherId);
