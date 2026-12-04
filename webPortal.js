@@ -356,6 +356,20 @@ export function mountWebPortal(app, client) {
     try {
       await refreshSocialStorage();
       const ids = getSocialConnections(userId, kind).slice().reverse().slice(0, 100);
+      // Si el visitante actual forma parte de la lista, aprovechar su sesión OAuth
+      // para completar la identidad guardada incluso para seguimientos antiguos.
+      try {
+        const session = await getSession(req);
+        const viewer = session?.user;
+        if (viewer?.id && ids.includes(String(viewer.id))) {
+          updateSocialIdentity(String(viewer.id), {
+            username: viewer.username,
+            globalName: viewer.globalName || viewer.username,
+            avatarUrl: viewer.avatarUrl || ""
+          });
+          await flushSocialStorage();
+        }
+      } catch {}
       const users = await Promise.all(ids.map(async id => {
         const saved = getSocialIdentity(id);
         try {
