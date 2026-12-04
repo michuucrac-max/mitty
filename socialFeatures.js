@@ -146,7 +146,7 @@ function socialEditModal(userId) {
     ["status", "Estado (máx. 60 caracteres)", TextInputStyle.Short, p.status, false, 60],
     ["color", "Color hexadecimal (ej. E8A8D8)", TextInputStyle.Short, p.color, false, 6],
     ["avatar", "URL HTTPS de imagen de perfil", TextInputStyle.Short, p.avatarUrl || "", false, 500],
-    ["banner", "URL HTTPS de banner (GIF/MP4/WebM)", TextInputStyle.Short, p.bannerUrl || "", false, 500]
+    ["banner", "URL HTTPS de banner (GIF/MP4/WebM/MOV)", TextInputStyle.Short, p.bannerUrl || "", false, 500]
   ];
   for (const [id, label, style, value, required, max] of fields) {
     const input = new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setRequired(required).setMaxLength(max);
