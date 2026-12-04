@@ -172,6 +172,14 @@ async function downloadGuildImage(url) {
 }
 
 export async function notifySubscribersOnNewRelease(client) {
+  // La base puede inicializarse después de cargar este módulo; refrescar suscriptores al iniciar.
+  if (isDatabaseReady()) {
+    const storedUpdates = await getStoredJson("updates-state.json", null);
+    if (storedUpdates && typeof storedUpdates === "object") {
+      updates = { ...updates, ...storedUpdates };
+      updates.subscribers = Array.isArray(updates.subscribers) ? updates.subscribers : [];
+    }
+  }
   const pkg = readJson(PACKAGE_PATH, { version: "0.0.0" });
   const version = String(pkg.version || "0.0.0");
   if (updates.lastNotifiedVersion === version) return false;
