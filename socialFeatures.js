@@ -84,7 +84,7 @@ function ensureSocial(userId) {
   return p;
 }
 export function updateSocialIdentity(userId, identity = {}) {
-  if (!/^\\d{17,20}$/.test(String(userId || ""))) return false;
+  if (!/^\d{17,20}$/.test(String(userId || ""))) return false;
   const p = ensureSocial(String(userId));
   p.identity = {
     username: String(identity.username || p.identity.username || "").slice(0, 80),
