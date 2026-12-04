@@ -236,7 +236,7 @@ export function mountWebPortal(app, client) {
   });
   app.get("/social", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
-    res.sendFile("social.html", { root: "public" });
+    res.sendFile("community.html", { root: "public" });
   });
   app.get("/api/social/feed", requireSession, async (req, res) => {
     try {
@@ -979,10 +979,7 @@ export function mountWebPortal(app, client) {
       comments: comments.slice(-30).map(comment => ({ id: comment.id, text: comment.text, author: comment.author, authorId: comment.authorId, createdAt: comment.createdAt }))
     };
   }
-  app.get("/community", (_req, res) => {
-    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
-    res.sendFile("community.html", { root: "public" });
-  });
+  app.get("/community", (_req, res) => res.redirect(301, "/social"));
   app.get("/api/community/posts", async (req, res) => {
     try {
       const data = await loadCommunity();
