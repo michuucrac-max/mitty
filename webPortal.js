@@ -236,7 +236,7 @@ export function mountWebPortal(app, client) {
   });
   app.get("/social", (_req, res) => {
     res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
-    res.sendFile("community.html", { root: "public" });
+    res.sendFile("social.html", { root: "public" });
   });
   app.get("/api/social/feed", requireSession, async (req, res) => {
     try {
