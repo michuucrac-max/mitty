@@ -8,8 +8,8 @@ function shuffle(a){const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.fl
 function setStatus(t){$("status").textContent=t;}
 function fmt(v){if(!Number.isFinite(v))return"0:00";return Math.floor(v/60)+":"+String(Math.floor(v%60)).padStart(2,"0");}
 function update(){const d=Number.isFinite(audio.duration)?audio.duration:0,c=audio.currentTime||0;$("elapsed").textContent=fmt(c);$("duration").textContent=fmt(d);$("progress").style.width=(d?c/d*100:0)+"%";}
-function build(){playlist=tracks.filter((_,i)=>!failed.has(i));order=shuffle(playlist.map((_,i)=>i));index=0;}
-function load(i,autoplay=false){if(!playlist.length){setStatus("No hay pistas disponibles para reproducir.");return;}index=(i+playlist.length)%playlist.length;const t=playlist[order[index]];$("season").textContent="RADIO MOLLY · "+String(index+1).padStart(3,"0")+" / "+playlist.length;$("track").textContent=t.title;$("subtitle").textContent=t.artist+" · "+t.style+" · "+t.license;$("artIcon").textContent=t.icon;$("count").textContent=playlist.length+" pistas instrumentales · lista única";audio.src=t.url;audio.load();update();if(autoplay)play();else setStatus("Biblioteca lista · 100 pistas");}
+function build(){playlist=tracks.filter(t=>!failed.has(t.url));order=shuffle(playlist.map((_,i)=>i));index=0;}
+function load(i,autoplay=false){if(!playlist.length){setStatus("No hay pistas disponibles para reproducir.");return;}index=(i+playlist.length)%playlist.length;const t=playlist[order[index]];$("season").textContent="RADIO MOLLY · "+String(index+1).padStart(3,"0")+" / "+playlist.length;$("track").textContent=t.title;$("subtitle").textContent=t.artist+" · "+t.style+" · "+t.license;$("sourceLink").href=t.source;$("sourceLink").textContent="Ver fuente y licencia CC BY 3.0";$("artIcon").textContent=t.icon;$("count").textContent=playlist.length+" pistas instrumentales · lista única";audio.src=t.url;audio.load();update();if(autoplay)play();else setStatus("Biblioteca lista · 100 pistas");}
 async function play(){try{await audio.play();playing=true;$("toggle").textContent="Ⅱ";setStatus("Reproduciendo · Radio Molly");}catch{playing=false;$("toggle").textContent="▶";setStatus("Pulsa reproducir para activar el audio");}}
 function pause(){audio.pause();playing=false;$("toggle").textContent="▶";setStatus("En pausa");}
 function next(){if(!playlist.length)return;if(index===playlist.length-1){build();load(0,true);return;}load(index+1,true);}
@@ -17,6 +17,6 @@ function previous(){if(audio.currentTime>4){audio.currentTime=0;return;}load(ind
 $("toggle").addEventListener("click",()=>playing?pause():play());$("next").addEventListener("click",next);$("previous").addEventListener("click",previous);
 $("volume").addEventListener("input",e=>{audio.volume=Number(e.target.value)/100;$("volumeValue").textContent=e.target.value+"%";});
 audio.addEventListener("timeupdate",update);audio.addEventListener("loadedmetadata",update);audio.addEventListener("ended",next);
-audio.addEventListener("error",()=>{const failedIndex=order[index];failed.add(failedIndex);setStatus("Esta pista no respondió; pasando a la siguiente.");build();if(playlist.length)load(0,true);else setStatus("No se pudieron cargar las pistas. Comprueba tu conexión.");});
+audio.addEventListener("error",()=>{const failedTrack=playlist[order[index]];if(failedTrack)failed.add(failedTrack.url);setStatus("Esta pista no respondió; pasando a la siguiente.");build();if(playlist.length)load(0,true);else setStatus("No se pudieron cargar las pistas. Comprueba tu conexión.");});
 window.addEventListener("beforeunload",pause);build();load(0,false);
 })();
