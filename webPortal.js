@@ -1024,8 +1024,10 @@ export function mountWebPortal(app, client) {
   const communityRate = new Map();
   async function loadCommunity() {
     if (communityCache) return communityCache;
-    const stored = await getStoredJson(COMMUNITY_KEY, { posts: {} });
-    communityCache = stored && typeof stored === "object" && stored.posts && typeof stored.posts === "object" ? stored : { posts: {} };
+    const stored = await getStoredJson(COMMUNITY_KEY, { posts: {}, reports: [], moderationLog: [] });
+    communityCache = stored && typeof stored === "object" && stored.posts && typeof stored.posts === "object" ? stored : { posts: {}, reports: [], moderationLog: [] };
+    communityCache.reports = Array.isArray(communityCache.reports) ? communityCache.reports : [];
+    communityCache.moderationLog = Array.isArray(communityCache.moderationLog) ? communityCache.moderationLog : [];
     return communityCache;
   }
   async function saveCommunity() {
@@ -1033,6 +1035,14 @@ export function mountWebPortal(app, client) {
     const snapshot = structuredClone(communityCache || { posts: {} });
     communityWrite = communityWrite.catch(() => {}).then(() => setStoredJson(COMMUNITY_KEY, snapshot));
     await communityWrite;
+  }
+  function isCommunityModerator(userId) {
+    return Boolean(userId && (isMollyDeveloper(userId) || String(userId) === String(process.env.OWNER_ID || "")));
+  }
+  function recordCommunityModeration(data, moderatorId, action, targetId, details = {}) {
+    data.moderationLog ||= [];
+    data.moderationLog.push({ id: crypto.randomUUID(), moderatorId: String(moderatorId), action, targetId: String(targetId), details, createdAt: Date.now() });
+    if (data.moderationLog.length > 500) data.moderationLog.splice(0, data.moderationLog.length - 500);
   }
   function communityLimit(userId, action, max, windowMs) {
     const key = String(userId) + ":" + action;
@@ -1050,7 +1060,7 @@ export function mountWebPortal(app, client) {
       id: post.id, text: post.text, category: post.category, pinned: post.pinned === true,
       author: post.author ? { ...post.author, id: post.authorId, avatarUrl: getSocialProfile(post.authorId).avatarUrl || post.author.avatarUrl } : null, authorId: post.authorId, createdAt: post.createdAt,
       reactionCount: Object.keys(reactions).length, reacted: Boolean(viewerId && reactions[viewerId]),
-      comments: comments.slice(-30).map(comment => ({ id: comment.id, text: comment.text, author: comment.author ? { ...comment.author, id: comment.authorId, avatarUrl: getSocialProfile(comment.authorId).avatarUrl || comment.author.avatarUrl } : null, authorId: comment.authorId, createdAt: comment.createdAt }))
+      comments: comments.filter(comment => !comment.deletedAt).slice(-30).map(comment => ({ id: comment.id, text: comment.text, author: comment.author ? { ...comment.author, id: comment.authorId, avatarUrl: getSocialProfile(comment.authorId).avatarUrl || comment.author.avatarUrl } : null, authorId: comment.authorId, createdAt: comment.createdAt }))
     };
   }
   app.get("/community", (_req, res) => res.redirect(301, "/social"));
@@ -1063,7 +1073,7 @@ export function mountWebPortal(app, client) {
         .sort((a,b) => Number(b.pinned)-Number(a.pinned) || Number(b.createdAt)-Number(a.createdAt))
         .slice(0, 80).map(post => publicCommunityPost(post, viewerId));
       res.setHeader("Cache-Control", "no-store");
-      return res.json({ posts, authenticated: Boolean(viewerId), canModerate: Boolean(viewerId && isMollyDeveloper(viewerId)) });
+      return res.json({ posts, authenticated: Boolean(viewerId), canModerate: isCommunityModerator(viewerId) });
     } catch (error) {
       console.error("[MOLLY][COMMUNITY][READ]", error.message);
       return res.status(503).json({ error: "No se pudo cargar Comunidad. Intentá nuevamente." });
@@ -1114,6 +1124,86 @@ export function mountWebPortal(app, client) {
       return res.status(503).json({ error: "No se pudo guardar el comentario." });
     }
   });
+  app.post("/api/community/posts/:id/report", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const userId = String(req.mollySession.user.id);
+    const reason = safeText(req.body?.reason, 240);
+    if (reason.length < 3) return res.status(400).json({ error: "Contanos brevemente qué debería revisar el equipo." });
+    if (!communityLimit(userId, "report", 5, 60 * 60 * 1000)) return res.status(429).json({ error: "Alcanzaste el límite temporal de reportes." });
+    try {
+      const data = await loadCommunity();
+      const post = data.posts[String(req.params.id)];
+      if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación ya no está disponible." });
+      if (String(post.authorId) === userId) return res.status(400).json({ error: "No podés reportar tu propia publicación." });
+      data.reports ||= [];
+      if (data.reports.some(item => item.postId === post.id && item.reporterId === userId && !item.resolvedAt)) return res.status(409).json({ error: "Ya enviaste un reporte sobre esta publicación." });
+      const report = { id: crypto.randomUUID(), postId: post.id, reporterId: userId, reason, status: "open", createdAt: Date.now() };
+      data.reports.push(report);
+      await saveCommunity();
+      return res.status(201).json({ ok: true, message: "Reporte enviado al equipo de moderación." });
+    } catch (error) {
+      console.error("[MOLLY][COMMUNITY][REPORT]", error.message);
+      return res.status(503).json({ error: "No se pudo enviar el reporte." });
+    }
+  });
+  app.get("/api/community/moderation/reports", requireSession, async (req, res) => {
+    if (!isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "No tenés permisos de moderación." });
+    try {
+      const data = await loadCommunity();
+      const reports = (data.reports || []).filter(item => !item.resolvedAt).sort((a,b) => Number(b.createdAt)-Number(a.createdAt)).slice(0,100).map(item => {
+        const post = data.posts[item.postId];
+        return { ...item, postText: post?.text || "Publicación eliminada", postAuthorId: post?.authorId || "", postDeleted: Boolean(post?.deletedAt) };
+      });
+      return res.json({ reports, moderationLog: (data.moderationLog || []).slice(-50).reverse() });
+    } catch (error) {
+      console.error("[MOLLY][COMMUNITY][MODERATION][READ]", error.message);
+      return res.status(503).json({ error: "No se pudieron cargar los reportes." });
+    }
+  });
+  app.post("/api/community/moderation/reports/:id/resolve", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const moderatorId = String(req.mollySession.user.id);
+    if (!isCommunityModerator(moderatorId)) return res.status(403).json({ error: "No tenés permisos de moderación." });
+    try {
+      const data = await loadCommunity();
+      const report = (data.reports || []).find(item => item.id === String(req.params.id) && !item.resolvedAt);
+      if (!report) return res.status(404).json({ error: "El reporte ya no está disponible." });
+      const action = req.body?.action === "remove_post" ? "remove_post" : "dismiss";
+      if (action === "remove_post") {
+        const post = data.posts[report.postId];
+        if (post && !post.deletedAt) { post.deletedAt = Date.now(); post.deletedBy = moderatorId; }
+      }
+      report.resolvedAt = Date.now();
+      report.resolvedBy = moderatorId;
+      report.resolution = action;
+      recordCommunityModeration(data, moderatorId, action, report.postId, { reportId: report.id });
+      await saveCommunity();
+      return res.json({ ok: true, resolution: action });
+    } catch (error) {
+      console.error("[MOLLY][COMMUNITY][MODERATION][RESOLVE]", error.message);
+      return res.status(503).json({ error: "No se pudo completar la acción de moderación." });
+    }
+  });
+  app.delete("/api/community/posts/:id/comments/:commentId", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const moderatorId = String(req.mollySession.user.id);
+    try {
+      const data = await loadCommunity();
+      const post = data.posts[String(req.params.id)];
+      if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación no está disponible." });
+      const comment = (post.comments || []).find(item => item.id === String(req.params.commentId));
+      if (!comment) return res.status(404).json({ error: "El comentario no existe." });
+      if (String(comment.authorId) !== moderatorId && !isCommunityModerator(moderatorId)) return res.status(403).json({ error: "Solo quien escribió el comentario o el equipo de moderación puede eliminarlo." });
+      comment.deletedAt = Date.now();
+      comment.deletedBy = moderatorId;
+      recordCommunityModeration(data, moderatorId, "delete_comment", comment.id, { postId: post.id });
+      await saveCommunity();
+      return res.json({ ok: true });
+    } catch (error) {
+      console.error("[MOLLY][COMMUNITY][COMMENT][DELETE]", error.message);
+      return res.status(503).json({ error: "No se pudo eliminar el comentario." });
+    }
+  });
   app.post("/api/community/posts/:id/react", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
     try {
@@ -1135,7 +1225,7 @@ export function mountWebPortal(app, client) {
     const data = await loadCommunity();
     const post = data.posts[String(req.params.id)];
     if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación no existe." });
-    const moderator = isMollyDeveloper(req.mollySession.user.id);
+    const moderator = isCommunityModerator(req.mollySession.user.id);
     if (post.authorId !== req.mollySession.user.id && !moderator) return res.status(403).json({ error: "Solo quien publicó o el equipo de Molly puede eliminar esto." });
     post.deletedAt = Date.now();
     post.deletedBy = req.mollySession.user.id;
@@ -1144,7 +1234,7 @@ export function mountWebPortal(app, client) {
   });
   app.post("/api/community/posts/:id/pin", requireSession, async (req, res) => {
     if (!requireCsrf(req, res, req.mollySession)) return;
-    if (!isMollyDeveloper(req.mollySession.user.id)) return res.status(403).json({ error: "Solo el equipo de Molly puede destacar anuncios." });
+    if (!isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "Solo el equipo de moderación puede destacar anuncios." });
     const data = await loadCommunity();
     const post = data.posts[String(req.params.id)];
     if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación no existe." });
