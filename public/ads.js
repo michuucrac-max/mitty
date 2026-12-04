@@ -1,13 +1,13 @@
 (()=> {
   "use strict";
   const config=window.MOLLY_ADS_CONFIG||{};
-  if(config.enabled!==true||!/^ca-pub-\\d{16}$/.test(String(config.publisherId||"")))return;
+  if(config.enabled!==true||!/^ca-pub-[0-9]{16}$/.test(String(config.publisherId||"")))return;
   const page=location.pathname;
   const allowed=new Set(["/","/help","/help.html","/fanarts","/fanarts.html"]);
   if(!allowed.has(page))return;
   const slots=config.slots||{};
   const containers=[...document.querySelectorAll("[data-molly-ad]")];
-  const valid=containers.map(el=>({el,id:String(slots[el.dataset.mollyAd]||"")})).filter(x=>/^\\d{8,20}$/.test(x.id));
+  const valid=containers.map(el=>({el,id:String(slots[el.dataset.mollyAd]||"")})).filter(x=>/^[0-9]{8,20}$/.test(x.id));
   if(!valid.length)return;
   valid.forEach(({el})=>{el.hidden=false;});
   const label=document.createElement("script");
