@@ -2,10 +2,11 @@
 "use strict";
 const VERSION="0.38.22";
 const KEY="molly_release_seen_"+VERSION;
-function show(data){
+let latestData={version:VERSION,title:"Novedades de Molly",description:"Hay mejoras nuevas disponibles."};
+function show(data,force=false){
  if(document.getElementById("molly-release-backdrop"))return;
  let seen=false;try{seen=localStorage.getItem(KEY)==="1";}catch{}
- if(seen)return;
+ if(seen&&!force)return;
  const backdrop=document.createElement("div");backdrop.id="molly-release-backdrop";
  backdrop.setAttribute("role","dialog");backdrop.setAttribute("aria-modal","true");
  backdrop.style.cssText="position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;padding:16px;background:#08040bdc;backdrop-filter:blur(9px)";
@@ -23,7 +24,9 @@ function show(data){
 async function init(){
  let data={version:VERSION,title:"Molly se ha actualizado",description:"• Se amplió la biblioteca musical con grabaciones clásicas de dominio público.\n• Se ajustó la imagen principal y el banner.\n• Se corrigió la ventana de novedades."};
  try{const r=await fetch("/api/public-release?v="+VERSION,{cache:"no-store",headers:{"Cache-Control":"no-cache"}});if(r.ok){const d=await r.json();if(d&&d.version===VERSION)data=d;}}catch{}
- show(data);
+ latestData=data;show(data);
 }
+window.MollyReleaseNews={open(){show(latestData,true);}};
+document.addEventListener("click",event=>{const trigger=event.target instanceof Element?event.target.closest("#molly-open-news"):null;if(trigger){event.preventDefault();window.MollyReleaseNews.open();}});
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>setTimeout(init,350),{once:true});else setTimeout(init,350);
 })();
