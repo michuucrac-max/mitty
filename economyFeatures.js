@@ -7,7 +7,7 @@ const STATE_PATH=path.resolve("./economy-state.json");
 const ITEMS_PATH=path.resolve("./economy-items.json");
 const CONFIG_PATH=path.resolve("./economy-config.json");
 const sessions=new Map();
-const defaults={guilds:{}};
+const defaults={guilds:{},globalUsers:{},globalMigrationVersion:1};
 const defaultConfig={market:{enabled:true,chancePerCheck:0.002,durationMs:300000},cooldowns:{work:900000,mine:600000,fish:600000,gather:600000,crime:1800000},attempts:3,eventChance:0.18};
 const defaultItems={
  rusty_pickaxe:{name:"Pico gastado",emoji:"⛏️",price:180,sell:45,rarity:"Común",description:"Necesario para minar."},
@@ -43,6 +43,34 @@ let state=await loadDocument("economy-state.json",STATE_PATH,defaults);
 let config=await loadDocument("economy-config.json",CONFIG_PATH,defaultConfig);
 let items=await loadDocument("economy-items.json",ITEMS_PATH,defaultItems);
 state.guilds ||= {};
+state.globalUsers ||= {};
+function mergeLegacyWallet(target, source) {
+ target.coins=Math.max(Number(target.coins)||0,Number(source.coins)||0);
+ target.inventory ||= {};
+ for(const [id,stacks] of Object.entries(source.inventory||{})){
+  target.inventory[id] ||= [];
+  for(const stack of stacks||[]){
+   const condition=stack.condition||"normal";
+   const existing=target.inventory[id].find(x=>(x.condition||"normal")===condition);
+   if(existing) existing.amount=Math.max(Number(existing.amount)||0,Number(stack.amount)||0);
+   else target.inventory[id].push({...stack,condition,amount:Number(stack.amount)||0});
+  }
+ }
+ target.cooldowns ||= {};
+ for(const [key,value] of Object.entries(source.cooldowns||{}))target.cooldowns[key]=Math.max(Number(target.cooldowns[key])||0,Number(value)||0);
+ target.dailyAt=Math.max(Number(target.dailyAt)||0,Number(source.dailyAt)||0);
+ target.stats ||= {};
+ for(const [key,value] of Object.entries(source.stats||{}))target.stats[key]=Math.max(Number(target.stats[key])||0,Number(value)||0);
+}
+if(Number(state.globalMigrationVersion||0)<1){
+ for(const data of Object.values(state.guilds||{})){
+  for(const [uid,wallet] of Object.entries(data.users||{})){
+   state.globalUsers[uid] ||= {coins:350,inventory:{},cooldowns:{},dailyAt:0,stats:{}};
+   mergeLegacyWallet(state.globalUsers[uid],wallet);
+  }
+ }
+ state.globalMigrationVersion=1;
+}
 config.market={...defaultConfig.market,...(config.market||{})};
 config.cooldowns={...defaultConfig.cooldowns,...(config.cooldowns||{})};
 async function persistDocument(key,file,value){
@@ -55,7 +83,7 @@ async function persistDocument(key,file,value){
 async function save(){await persistDocument("economy-state.json",STATE_PATH,state);}
 async function saveConfig(){await persistDocument("economy-config.json",CONFIG_PATH,config);}
 function guild(g){state.guilds[g]||={users:{},marketChannelId:null,market:null,lastMarketCheck:0};return state.guilds[g];}
-function user(g,u){const d=guild(g);d.users[u]||={coins:350,inventory:{},cooldowns:{},dailyAt:0,stats:{jobs:0,mined:0,fished:0,gathered:0,crimes:0,sold:0,dailyClaims:0}};const x=d.users[u];x.coins=Number.isFinite(Number(x.coins))?Number(x.coins):350;x.inventory||={};x.cooldowns||={};x.dailyAt=Number(x.dailyAt)||0;x.stats||={};x.stats.jobs??=0;x.stats.mined??=0;x.stats.fished??=0;x.stats.gathered??=0;x.stats.crimes??=0;x.stats.sold??=0;x.stats.dailyClaims??=0;return x;}
+function user(g,u){state.globalUsers ||= {};state.globalUsers[u]||={coins:350,inventory:{},cooldowns:{},dailyAt:0,stats:{jobs:0,mined:0,fished:0,gathered:0,crimes:0,sold:0,dailyClaims:0}};const x=state.globalUsers[u];x.coins=Number.isFinite(Number(x.coins))?Number(x.coins):350;x.inventory||={};x.cooldowns||={};x.dailyAt=Number(x.dailyAt)||0;x.stats||={};x.stats.jobs??=0;x.stats.mined??=0;x.stats.fished??=0;x.stats.gathered??=0;x.stats.crimes??=0;x.stats.sold??=0;x.stats.dailyClaims??=0;return x;}
 const fmt=n=>Number(n).toLocaleString("es-CO");
 const conditionName=c=>c==="blessed"?" ✨ Bendito":c==="cursed"?" ☠️ Maldito":"";
 const price=(n,c)=>Math.round(n*(c==="blessed"?1.35:c==="cursed"?0.65:1));
@@ -126,7 +154,7 @@ export async function handleEconomySlash(i){
  }
  else if(n==="sell"){const a=stacks(u).filter(s=>items[s.id]?.sell>0);if(!a.length)await i.reply({content:"No tienes objetos para vender.",ephemeral:true});else{const opts=a.slice(0,25).map(s=>({label:items[s.id].name+" ×"+s.amount,value:s.id+":"+s.condition,description:conditionName(s.condition)+" · "+fmt(price(items[s.id].sell,s.condition))+" monedas"}));await i.reply({embeds:[embed("💰 Vendedor ambulante","Selecciona un objeto. El vendedor tiene sus propios gustos y puede rechazar objetos malditos.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":sell:select").setPlaceholder("Ofrecer un objeto").addOptions(opts))]});}}
  else if(n==="daily"){const left=86400000-(Date.now()-u.dailyAt);if(left>0)await i.reply({content:"🎁 Ya reclamaste tu recompensa. Vuelve <t:"+Math.ceil((Date.now()+left)/1000)+":R>.",ephemeral:true});else{const coins=180+Math.floor(Math.random()*171);u.coins+=coins;u.dailyAt=Date.now();u.stats.dailyClaims++;let extra="";if(Math.random()<.04){extra="\n✨ "+reward(u,"starlight_relic");}await i.reply({embeds:[embed("🎁 Recompensa diaria","Recibiste **"+fmt(coins)+" monedas**."+extra)]});}}
- else if(n==="economy-top"){const a=Object.entries(guild(g).users).sort((x,y)=>y[1].coins-x[1].coins).slice(0,10);await i.reply({embeds:[embed("🏆 Clasificación económica",a.map(([id,v],k)=>"**"+(k+1)+".** <@"+id+"> — "+fmt(v.coins)).join("\n")||"Aún no hay datos.")]});}
+ else if(n==="economy-top"){const a=Object.entries(state.globalUsers||{}).sort((x,y)=>y[1].coins-x[1].coins).slice(0,10);await i.reply({embeds:[embed("🏆 Clasificación económica",a.map(([id,v],k)=>"**"+(k+1)+".** <@"+id+"> — "+fmt(v.coins)).join("\n")||"Aún no hay datos.")]});}
  else if(n==="market"){if(i.options.getSubcommand()==="channel"){if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))await i.reply({content:"Necesitas Administrar servidor.",ephemeral:true});else{const ch=i.options.getChannel("canal");guild(g).marketChannelId=ch.id;await i.reply({content:"✅ Canal del mercado configurado: "+ch,ephemeral:true});}}else{const m=guild(g).market;if(!m||m.endsAt<Date.now())await i.reply({content:"🌙 El mercado negro está cerrado. Puede aparecer durante la noche.",ephemeral:true});else{const opts=m.stock.map(id=>({label:items[id].name,value:id,description:fmt(({mystery_crate:850,moonstone:720,lucky_charm:900,starlight_relic:2500,cracked_crown:3600})[id]||items[id].price*1.4)+" monedas"}));await i.reply({embeds:[embed("🌑 Mercado negro","El vendedor se irá <t:"+Math.ceil(m.endsAt/1000)+":R>.")],components:[new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("econ:"+uid+":blackmarket:select").setPlaceholder("Comprar un objeto raro").addOptions(opts))],ephemeral:true});}}}
  await save();return true;
 }
@@ -222,6 +250,14 @@ export async function handleEconomyComponent(i){
  return true;
 }
 
+export function getGlobalEconomyProfile(userId) {
+ const u=state.globalUsers?.[String(userId)];
+ if(!u)return null;
+ return {coins:Number(u.coins)||0,items:stacks(u).reduce((sum,item)=>sum+item.amount,0),jobs:Number(u.stats?.jobs)||0,mined:Number(u.stats?.mined)||0,fished:Number(u.stats?.fished)||0,gathered:Number(u.stats?.gathered)||0,adventures:Number(u.stats?.crimes)||0,dailyClaims:Number(u.stats?.dailyClaims)||0,sold:Number(u.stats?.sold)||0};
+}
+export function getGlobalEconomyLeaderboard(limit=10) {
+ return Object.entries(state.globalUsers||{}).map(([userId,wallet])=>({userId,coins:Number(wallet.coins)||0})).sort((a,b)=>b.coins-a.coins).slice(0,Math.max(1,Math.min(50,Number(limit)||10)));
+}
 export function getEconomyProfileSummary(guildId, userId) {
  const u=user(guildId,userId);
  return {
