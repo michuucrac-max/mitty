@@ -312,6 +312,17 @@ export async function handleEngagementDashboardInteraction(i){
  return false;
 }
 
+export async function publishWebApplicationPanel(client, guildId) {
+ const guild=client.guilds.cache.get(String(guildId));
+ if(!guild)throw new Error("Molly no está disponible en ese servidor.");
+ const app=guildData(String(guildId)).application;
+ if(!app.enabled||!app.questions.length)throw new Error("Guardá al menos una pregunta antes de publicar.");
+ const channel=app.channelId?await guild.channels.fetch(app.channelId).catch(()=>null):null;
+ if(!channel?.isTextBased())throw new Error("Seleccioná un canal de texto válido en el creador de formularios.");
+ const message=await channel.send(applicationPanel(app,String(guildId)));
+ app.panelMessageId=message.id;save();await flushEngagementStorage();
+ return {channelId:channel.id,messageId:message.id};
+}
 export function getWebApplicationSettings(guildId) {
  const app=guildData(String(guildId)).application;
  return {title:safe(app.title,180),description:safe(app.description,900),questions:app.questions.map(q=>safe(q,1000)),channelId:app.channelId||"",mode:["discord","web","both"].includes(app.mode)?app.mode:"both",enabled:Boolean(app.enabled)};
