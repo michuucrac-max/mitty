@@ -9,7 +9,7 @@ import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders } from "./communityFeatures.js";
 import { getSavedEmbeds, saveEmbedTemplate } from "./embedStorage.js";
 import { getTicketDashboardSettings, updateTicketDashboardSettings, publishTicketDashboardPanel } from "./ticketFeatures.js";
-import { getWebApplicationForm, getWebApplicationSettings, updateWebApplicationForm, publishWebApplicationPanel, submitWebApplication } from "./engagementFeatures.js";
+import { getWebApplicationForm, getWebApplicationSettings, updateWebApplicationForm, publishWebApplicationPanel, flushEngagementStorage, submitWebApplication } from "./engagementFeatures.js";
 
 const SESSION_KEY = "molly-web-sessions.json";
 const DIRECTORY_KEY = "molly-server-directory.json";
@@ -371,6 +371,7 @@ export function mountWebPortal(app, client) {
         mode: req.body?.mode,
         enabled: Array.isArray(req.body?.questions) ? req.body.questions.length > 0 : undefined
       });
+      await flushEngagementStorage();
       return res.json({ ok: true, form });
     } catch (error) { return res.status(400).json({ error: error.message || "No se pudo guardar el formulario." }); }
   });
