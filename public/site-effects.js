@@ -89,7 +89,7 @@
       const oscillator=ac.createOscillator(),gain=ac.createGain(),now=ac.currentTime;
       oscillator.type=wave;oscillator.frequency.setValueAtTime(frequency,now);
       gain.gain.setValueAtTime(.0001,now);
-      gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume*prefs.volume),now+.012);
+      gain.gain.exponentialRampToValueAtTime(Math.max(.0002,Math.min(.06,volume*prefs.volume*3.2)),now+.009);
       gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
       oscillator.connect(gain);gain.connect(ac.destination);
       oscillator.start(now);oscillator.stop(now+duration+.02);
@@ -152,13 +152,13 @@
     function playSound(name="click"){
       if(!prefs.buttons||prefs.volume<=0)return;
       const sounds={
-        click:[[660,.045,.014,"sine"],[494,.04,.008,"sine"]],
-        hover:[[880,.035,.005,"sine"]],
-        open:[[523.25,.07,.012,"sine"],[659.25,.09,.009,"sine"]],
-        close:[[659.25,.06,.01,"sine"],[440,.08,.008,"sine"]],
-        success:[[523.25,.07,.012,"sine"],[659.25,.07,.012,"sine"],[783.99,.12,.012,"sine"]],
-        error:[[220,.11,.014,"triangle"],[164.81,.14,.01,"triangle"]],
-        toggle:[[587.33,.045,.01,"sine"],[783.99,.055,.008,"sine"]]
+        click:[[740,.065,.018,"sine"],[554.37,.075,.014,"triangle"]],
+        hover:[[988,.045,.009,"sine"]],
+        open:[[523.25,.09,.022,"sine"],[659.25,.12,.018,"triangle"]],
+        close:[[659.25,.085,.019,"sine"],[440,.11,.015,"triangle"]],
+        success:[[523.25,.09,.02,"sine"],[659.25,.1,.02,"triangle"],[783.99,.16,.019,"sine"]],
+        error:[[220,.14,.022,"triangle"],[164.81,.18,.018,"sawtooth"]],
+        toggle:[[587.33,.065,.017,"sine"],[783.99,.085,.015,"triangle"]]
       };
       (sounds[name]||sounds.click).forEach((tone,index)=>setTimeout(()=>playTone(...tone),index*42));
     }
