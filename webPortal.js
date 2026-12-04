@@ -369,7 +369,7 @@ export function mountWebPortal(app, client) {
       try {
         const session = await getSession(req);
         const viewer = session?.user;
-        if (viewer?.id && ids.includes(String(viewer.id))) {
+        if (viewer?.id) {
           updateSocialIdentity(String(viewer.id), {
             username: viewer.username,
             globalName: viewer.globalName || viewer.username,
