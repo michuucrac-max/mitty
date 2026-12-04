@@ -297,8 +297,8 @@
     `;
     document.head.append(style);
     const button=document.createElement("button");
-    button.id="molly-music-launcher";button.type="button";button.setAttribute("aria-label","Abrir reproductor musical de Molly");
-    button.innerHTML='<span class="music-dot"></span><span>♫ Música de Molly</span>';
+    button.id="molly-music-launcher";button.type="button";button.setAttribute("aria-label","Abrir Radio Molly");
+    button.innerHTML='<span class="music-dot"></span><span>♫ Radio Molly</span>';
     button.addEventListener("click",()=>{
       try{
         const key="molly_audio_preferences_v2";
