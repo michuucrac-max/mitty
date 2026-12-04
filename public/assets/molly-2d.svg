@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 760" role="img" aria-labelledby="title desc">
+<title id="title">Molly, mascota chibi 2D</title><desc id="desc">Corderita chibi de lana blanca, lazo rosa y vestido rosa con cerezas.</desc>
+<defs>
+ <linearGradient id="wool" x2="0" y2="1"><stop stop-color="#fffdfd"/><stop offset="1" stop-color="#ffeaf1"/></linearGradient>
+ <linearGradient id="dress" x2=".15" y2="1"><stop stop-color="#ff91c2"/><stop offset="1" stop-color="#f45b9e"/></linearGradient>
+ <linearGradient id="ear" x2="0" y2="1"><stop stop-color="#ffb2d0"/><stop offset="1" stop-color="#f36a9e"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="10"/></filter>
+</defs>
+<ellipse cx="278" cy="720" rx="170" ry="17" fill="#f5a9c9" opacity=".22" filter="url(#shadow)"/>
+<!-- ears -->
+<path d="M124 284C64 267 18 301 31 356c9 39 62 52 116 15l54-61z" fill="#f27ca9" stroke="#e78bad" stroke-width="5"/>
+<path d="M435 286c62-18 105 17 91 70-11 39-62 50-116 13l-50-61z" fill="#f27ca9" stroke="#e78bad" stroke-width="5"/>
+<path d="M49 332c29-26 58-26 83-12-26 37-54 49-83 12M511 330c-28-25-57-25-82-10 24 36 53 48 82 10" fill="url(#ear)" opacity=".8"/>
+<!-- legs -->
+<path d="M205 575l-6 104q-1 22 27 24l35 0q22-2 22-24l-4-109zM315 575l-3 109q0 21 25 22h37q25-3 22-26l-14-108z" fill="#fff4f5" stroke="#e9a9bd" stroke-width="5"/>
+<path d="M190 676q-3 44 25 49h47q23-5 22-35l-4-17zM312 679l-2 15q-2 27 25 32h42q25-5 23-31l-5-18z" fill="#f47eaa" stroke="#d95d91" stroke-width="5"/>
+<path d="M210 701q24-15 48-1M330 701q22-15 46-1" fill="none" stroke="#ffd9e8" stroke-width="8" stroke-linecap="round"/>
+<!-- body wool -->
+<g fill="url(#wool)" stroke="#efb7ca" stroke-width="5">
+ <circle cx="177" cy="484" r="49"/><circle cx="142" cy="522" r="43"/><circle cx="188" cy="555" r="48"/>
+ <circle cx="371" cy="492" r="48"/><circle cx="402" cy="530" r="40"/>
+</g>
+<!-- dress -->
+<path d="M222 395q55-35 112 0l22 54q33 50 65 132-3 24-34 29H170q-31-8-26-33 30-79 60-127z" fill="url(#dress)" stroke="#df6b9d" stroke-width="6" stroke-linejoin="round"/>
+<path d="M183 584q96 23 204 0" fill="none" stroke="#ffb8d4" stroke-width="5" opacity=".65"/>
+<!-- arms -->
+<path d="M205 421q-35 11-49 50-8 24 13 34 23 9 36-15l30-42M354 420q34 11 48 49 8 24-13 35-22 9-36-15l-30-42" fill="url(#wool)" stroke="#efb7ca" stroke-width="5" stroke-linecap="round"/>
+<!-- head wool silhouette -->
+<path d="M91 252q-27-43 9-75 8-62 77-58 22-76 97-61 62-51 114 4 63-8 77 58 58 24 39 82 40 49-4 85 12 67-37 83-15 52-76 51-38 48-84 21-48 41-94 0-57 30-83-19-65 10-79-49-56-28-29-82-47-45 0-80z" fill="url(#wool)" stroke="#efb7ca" stroke-width="6" stroke-linejoin="round"/>
+<!-- wool scallops -->
+<g fill="url(#wool)" stroke="#efb7ca" stroke-width="4">
+ <circle cx="113" cy="245" r="49"/><circle cx="142" cy="177" r="48"/><circle cx="214" cy="130" r="53"/>
+ <circle cx="293" cy="105" r="56"/><circle cx="375" cy="139" r="54"/><circle cx="434" cy="207" r="49"/>
+ <circle cx="450" cy="278" r="47"/><circle cx="397" cy="330" r="49"/><circle cx="318" cy="347" r="50"/>
+ <circle cx="232" cy="340" r="53"/><circle cx="153" cy="306" r="49"/>
+</g>
+<!-- face -->
+<ellipse cx="280" cy="282" rx="147" ry="108" fill="#fff0f3" opacity=".9"/>
+<!-- eyes -->
+<g id="molly-eye-left"><path d="M181 271q32-19 60 0l-3 30q-26 18-51-1z" fill="#a84978"/><ellipse cx="208" cy="279" rx="8" ry="13" fill="#fff7fb"/></g>
+<g id="molly-eye-right"><path d="M319 267q31-20 60-1l-3 30q-25 18-51 0z" fill="#a84978"/><ellipse cx="345" cy="275" rx="8" ry="13" fill="#fff7fb"/></g>
+<g id="molly-pupil-left"><ellipse cx="227" cy="285" rx="7" ry="12" fill="#642b50"/></g>
+<g id="molly-pupil-right"><ellipse cx="363" cy="281" rx="7" ry="12" fill="#642b50"/></g>
+<path d="M264 325q13 12 27 0" fill="none" stroke="#b45b83" stroke-width="5" stroke-linecap="round"/>
+<path d="M158 318q21-14 37 0M368 313q21-14 38 0" fill="none" stroke="#f28caf" stroke-width="10" stroke-linecap="round" opacity=".65"/>
+<!-- bow -->
+<g id="molly-bow" stroke="#d95e91" stroke-width="5" stroke-linejoin="round">
+ <path d="M143 121q-37-46-69-20-18 18 5 47l43 39q19-18 21-66z" fill="#ff83b5"/>
+ <path d="M151 121q22-61 61-48 30 14 18 51l-22 51q-36 2-57-54z" fill="#ff83b5"/>
+ <ellipse cx="146" cy="131" rx="19" ry="22" fill="#f46c9f"/>
+</g>
+<!-- cherries -->
+<g fill="none" stroke="#fff0f7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M280 468q-1-31 24-40M304 428q22 5 28 27M280 468q-27-8-32 13"/>
+ <path d="M271 444q-12-12-23-1 1 14 14 17zM321 449q-9-13-21-5-3 14 10 18z" fill="#ffb4d2"/>
+</g>
+</svg>
