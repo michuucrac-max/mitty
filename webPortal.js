@@ -9,7 +9,7 @@ import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
 import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders } from "./communityFeatures.js";
 import { getSavedEmbeds, saveEmbedTemplate } from "./embedStorage.js";
 import { getTicketDashboardSettings, updateTicketDashboardSettings, publishTicketDashboardPanel } from "./ticketFeatures.js";
-import { getWebApplicationForm, submitWebApplication } from "./engagementFeatures.js";
+import { getWebApplicationForm, getWebApplicationSettings, updateWebApplicationForm, publishWebApplicationPanel, submitWebApplication } from "./engagementFeatures.js";
 
 const SESSION_KEY = "molly-web-sessions.json";
 const DIRECTORY_KEY = "molly-server-directory.json";
@@ -346,6 +346,42 @@ export function mountWebPortal(app, client) {
       sent += results.filter(Boolean).length; failed += results.length - results.filter(Boolean).length;
     }
     return res.status(201).json({ ok: true, update: { id: update.id, text: update.text, createdAt: update.createdAt }, notifications: { sent, failed } });
+  });
+  app.get("/api/dashboard/:guildId/forms", requireSession, async (req, res) => {
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor." });
+    return res.json({ form: getWebApplicationSettings(guild.id) });
+  });
+  app.put("/api/dashboard/:guildId/forms", requireSession, async (req, res) => {
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor." });
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const channelId = safeText(req.body?.channelId, 20);
+    if (channelId) {
+      if (!snowflake(channelId)) return res.status(400).json({ error: "El ID del canal no es válido." });
+      const channel = await guild.channels.fetch(channelId).catch(() => null);
+      if (!channel?.isTextBased() || channel.guildId !== guild.id) return res.status(400).json({ error: "Elegí un canal de texto de este servidor." });
+    }
+    try {
+      const form = updateWebApplicationForm(guild.id, {
+        title: req.body?.title,
+        description: req.body?.description,
+        questions: req.body?.questions,
+        channelId,
+        mode: req.body?.mode,
+        enabled: Array.isArray(req.body?.questions) ? req.body.questions.length > 0 : undefined
+      });
+      return res.json({ ok: true, form });
+    } catch (error) { return res.status(400).json({ error: error.message || "No se pudo guardar el formulario." }); }
+  });
+  app.post("/api/dashboard/:guildId/forms/publish", requireSession, async (req, res) => {
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor." });
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    try {
+      const published = await publishWebApplicationPanel(client, guild.id);
+      return res.json({ ok: true, ...published });
+    } catch (error) { return res.status(400).json({ error: error.message || "No se pudo publicar el formulario." }); }
   });
   app.get("/apply/:guildId", (req, res) => {
     if (!snowflake(String(req.params.guildId))) return res.status(404).send("Cuestionario no encontrado.");
