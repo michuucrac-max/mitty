@@ -1,4 +1,9 @@
 {
+  "0.39.1": {
+    "title": "Novedades automáticas y administración simplificada",
+    "summary": "Molly notifica automáticamente a quienes se suscribieron cuando se publica una nueva versión.",
+    "description": "• Se eliminaron las funciones administrativas de previsualización y publicación manual de novedades.\n• /updates conserva únicamente las opciones para suscribirse y cancelar la suscripción.\n• Las novedades oficiales se envían automáticamente por mensaje privado a las personas suscritas al detectar una nueva versión.\n• Se mantiene el anuncio público de novedades en la web y mediante el comando de prefijo."
+  },
   "0.38.30": {
     "title": "Insignia de moderador y permisos avanzados",
     "description": "• Los desarrolladores verificados pueden asignar y retirar moderadores desde el centro de moderación de Social usando sus IDs de Discord.\n• La insignia oficial «Moderador» aparece en el perfil público y activa los permisos avanzados de moderación social.\n• Los moderadores pueden revisar reportes, retirar publicaciones y comentarios, y destacar anuncios.\n• Solo los IDs registrados en developers.json pueden administrar las asignaciones; los moderadores no pueden modificar el equipo ni concederse permisos.\n• Las asignaciones y revocaciones quedan guardadas en PostgreSQL y registradas en la auditoría de moderación."
