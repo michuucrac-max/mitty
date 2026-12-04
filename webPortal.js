@@ -1059,6 +1059,33 @@ export function mountWebPortal(app, client) {
     const data = await loadCommunity();
     return data.moderatorIds.includes(id);
   }
+  function purgeExpiredCommunity(data) {
+    const now = Date.now();
+    let changed = false;
+    for (const [id, post] of Object.entries(data.posts || {})) {
+      if (post.deletedAt || now >= (Number(post.expiresAt) || Number(post.createdAt) + 86400000)) { delete data.posts[id]; changed = true; continue; }
+      const before = (post.comments || []).length;
+      post.comments = (post.comments || []).filter(comment => !comment.deletedAt && now < (Number(comment.expiresAt) || Number(comment.createdAt) + 86400000));
+      if (post.comments.length !== before) changed = true;
+    }
+    return changed;
+  }
+  function socialAttachments(raw) {
+    if (!Array.isArray(raw)) return [];
+    if (raw.length > 5) throw new Error("Podés adjuntar hasta 5 archivos por publicación.");
+    let total = 0;
+    return raw.map(item => {
+      const name = safeText(item?.name || "archivo", 100);
+      const type = String(item?.type || "").toLowerCase();
+      const data = String(item?.data || "");
+      if (!/^(image\/(png|jpeg|webp|gif)|audio\/(mpeg|mp4|ogg|wav|webm)|video\/(mp4|webm)|application\/pdf|text\/plain)$/.test(type)) throw new Error("Tipo de archivo no compatible.");
+      const match = data.match(/^data:([a-z0-9.+/-]+);base64,([a-z0-9+/=]+)$/i);
+      if (!match || match[1].toLowerCase() !== type) throw new Error("Uno de los archivos adjuntos no es válido.");
+      total += match[2].length;
+      if (total > 7 * 1024 * 1024) throw new Error("El total de archivos no puede superar 5 MB.");
+      return { name, type, data, size: Math.floor(match[2].length * 0.75) };
+    });
+  }
   function recordCommunityModeration(data, moderatorId, action, targetId, details = {}) {
     data.moderationLog ||= [];
     data.moderationLog.push({ id: crypto.randomUUID(), moderatorId: String(moderatorId), action, targetId: String(targetId), details, createdAt: Date.now() });
@@ -1088,6 +1115,7 @@ export function mountWebPortal(app, client) {
   app.get("/api/community/posts", async (req, res) => {
     try {
       const data = await loadCommunity();
+      if (purgeExpiredCommunity(data)) await saveCommunity();
       let viewerId = "";
       try { viewerId = (await getSession(req))?.user?.id || ""; } catch {}
       const posts = Object.values(data.posts).filter(post => !post.deletedAt && Date.now() < (Number(post.expiresAt) || (Number(post.createdAt) + 86400000)))
@@ -1106,7 +1134,9 @@ export function mountWebPortal(app, client) {
     if (!isDatabaseReady()) return res.status(503).json({ error: "La base de datos no está disponible." });
     const text = safeText(req.body?.text, 1200);
     const category = String(req.body?.category || "general");
-    if (text.length < 2) return res.status(400).json({ error: "Escribí un mensaje un poco más largo." });
+    let attachments = [];
+    try { attachments = socialAttachments(req.body?.attachments); } catch (error) { return res.status(400).json({ error: error.message }); }
+    if (text.length < 2 && !attachments.length) return res.status(400).json({ error: "Escribí un mensaje o adjuntá un archivo." });
     if (!["general","updates","help","ideas"].includes(category)) return res.status(400).json({ error: "Elegí una categoría válida." });
     const userId = req.mollySession.user.id;
     const communityState = await loadCommunity();
@@ -1119,7 +1149,7 @@ export function mountWebPortal(app, client) {
       data.posts[id] = {
         id, text, category, authorId: userId,
         author: { ...publicUser(req.mollySession.user), avatarUrl: avatarUrl(req.mollySession.user) },
-        createdAt: Date.now(), pinned: false, comments: [], reactions: {}
+        createdAt: Date.now(), expiresAt: Date.now() + 86400000, attachments, pinned: false, comments: [], reactions: {}
       };
       await saveCommunity();
       return res.status(201).json({ ok: true, post: publicCommunityPost(data.posts[id], userId) });
@@ -1140,10 +1170,10 @@ export function mountWebPortal(app, client) {
     try {
       const data = await loadCommunity();
       const post = data.posts[String(req.params.id)];
-      if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación ya no está disponible." });
+      if (!post || post.deletedAt || Date.now() >= (Number(post.expiresAt) || Number(post.createdAt) + 86400000)) return res.status(404).json({ error: "La publicación ya no está disponible." });
       post.comments ||= [];
       if (post.comments.length >= 300) return res.status(400).json({ error: "Esta publicación alcanzó el límite de comentarios." });
-      const comment = { id: crypto.randomUUID(), text, authorId: userId, author: { ...publicUser(req.mollySession.user), avatarUrl: avatarUrl(req.mollySession.user) }, createdAt: Date.now() };
+      const comment = { id: crypto.randomUUID(), text, expiresAt: Date.now() + 86400000, authorId: userId, author: { ...publicUser(req.mollySession.user), avatarUrl: avatarUrl(req.mollySession.user) }, createdAt: Date.now() };
       post.comments.push(comment);
       await saveCommunity();
       return res.status(201).json({ ok: true, comment: { ...comment } });
@@ -1161,7 +1191,7 @@ export function mountWebPortal(app, client) {
     try {
       const data = await loadCommunity();
       const post = data.posts[String(req.params.id)];
-      if (!post || post.deletedAt) return res.status(404).json({ error: "La publicación ya no está disponible." });
+      if (!post || post.deletedAt || Date.now() >= (Number(post.expiresAt) || Number(post.createdAt) + 86400000)) return res.status(404).json({ error: "La publicación ya no está disponible." });
       if (String(post.authorId) === userId) return res.status(400).json({ error: "No podés reportar tu propia publicación." });
       data.reports ||= [];
       if (data.reports.some(item => item.postId === post.id && item.reporterId === userId && !item.resolvedAt)) return res.status(409).json({ error: "Ya enviaste un reporte sobre esta publicación." });
@@ -1237,6 +1267,24 @@ export function mountWebPortal(app, client) {
       console.error("[MOLLY][COMMUNITY][MODERATORS][WRITE]", error.message);
       return res.status(503).json({ error: "No se pudo actualizar el equipo de moderación." });
     }
+  });
+  app.get("/api/community/moderation/announcements", requireSession, async (req, res) => {
+    if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "No tenés permisos de administración." });
+    const data = await loadCommunity();
+    return res.json({ announcements: (data.socialAnnouncements || []).slice().sort((a,b) => Number(b.createdAt)-Number(a.createdAt)).slice(0,50) });
+  });
+  app.post("/api/community/moderation/announcements", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const authorId = String(req.mollySession.user.id);
+    if (!await isCommunityModerator(authorId)) return res.status(403).json({ error: "Solo administradores pueden publicar novedades internas." });
+    const title = safeText(req.body?.title, 100), text = safeMultilineText(req.body?.text, 1200);
+    if (!title || !text) return res.status(400).json({ error: "Completá el título y el contenido de la novedad." });
+    const data = await loadCommunity(); data.socialAnnouncements ||= [];
+    data.socialAnnouncements.push({ id: crypto.randomUUID(), title, text, authorId, author: safeText(req.mollySession.user.globalName || req.mollySession.user.username, 80), createdAt: Date.now() });
+    data.socialAnnouncements = data.socialAnnouncements.slice(-100);
+    recordCommunityModeration(data, authorId, "publish_social_announcement", data.socialAnnouncements.at(-1).id);
+    await saveCommunity();
+    return res.status(201).json({ ok: true });
   });
   app.get("/api/community/moderation/users", requireSession, async (req, res) => {
     if (!await isCommunityModerator(req.mollySession.user.id)) return res.status(403).json({ error: "No tenés permisos de moderación." });
