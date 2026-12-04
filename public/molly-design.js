@@ -1,18 +1,35 @@
-/* Molly layout system v0.40.1 — reorganized page content, no bottom navigation */
+/* Molly Design System — shared navigation and motion */
 (()=>{"use strict";
-if(window.__mollyLayoutLoaded)return;window.__mollyLayoutLoaded=true;
+if(window.__mollyDesignLoaded)return;window.__mollyDesignLoaded=true;
+const $=(tag,attrs={},text)=>{const el=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k==="class")el.className=v;else if(k==="dataset")Object.assign(el.dataset,v);else el.setAttribute(k,v);}if(text!==undefined)el.textContent=text;return el;};
 const path=location.pathname.replace(/\/$/,"")||"/";
-const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-const progress=document.createElement("div");progress.className="molly-progress";progress.setAttribute("aria-hidden","true");progress.innerHTML="<span></span>";document.body.prepend(progress);
-function updateProgress(){const max=document.documentElement.scrollHeight-innerHeight;progress.firstElementChild.style.width=(max>0?scrollY/max*100:0)+"%";}
-addEventListener("scroll",updateProgress,{passive:true});updateProgress();
-function moveHomeSections(){const main=document.querySelector("main");if(!main)return;const hero=main.querySelector("#inicio");if(!hero)return;["#estado","#funciones","#sobre","#fanart-feature","#equipo",".closing"].forEach(selector=>{const el=main.querySelector(selector);if(el)main.append(el);});}
-function moveSocialLayout(){const layout=document.querySelector("main .layout");if(!layout)return;const content=layout.querySelector(":scope > section"),aside=layout.querySelector(":scope > aside");if(!content||!aside)return;layout.insertBefore(aside,content);layout.classList.add("molly-social-workspace");content.classList.add("molly-social-stream");aside.classList.add("molly-social-rail");}
-function moveDashboardLayout(){const layout=document.querySelector("#app .layout");if(!layout)return;const chooser=layout.querySelector(":scope > aside"),content=layout.querySelector(":scope > .content");if(!chooser||!content)return;layout.insertBefore(chooser,content);layout.classList.add("molly-dashboard-workspace");chooser.classList.add("molly-server-picker");content.classList.add("molly-dashboard-tools");}
-function improveProfile(){const profile=document.getElementById("profile");if(!profile)return;const identity=profile.querySelector(".identity"),stats=identity?.querySelector(".stats");if(stats){profile.insertBefore(stats,profile.querySelector(".section")||null);stats.classList.add("molly-profile-stats");}}
-if(path==="/")moveHomeSections();if(path==="/social")moveSocialLayout();if(path==="/dashboard")moveDashboardLayout();if(path.startsWith("/profile/"))improveProfile();
-const targets=[...document.querySelectorAll("main>section,main>article,.panel,.card,.feature,.post,.composer,.status-panel,.status-extra-card,.section,.server-card,.guild-card,.tool-card")].filter(el=>!el.closest("[hidden],dialog"));
-if(!reduced&&"IntersectionObserver"in window){const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("molly-visible");observer.unobserve(entry.target);}}),{threshold:.06,rootMargin:"0px 0px -25px 0px"});targets.forEach((el,i)=>{el.classList.add("molly-reveal");el.style.setProperty("--molly-delay",Math.min(i%4,3)*55+"ms");observer.observe(el);});}else targets.forEach(el=>el.classList.add("molly-visible"));
-if(path==="/terms"||path==="/privacy"){const main=document.querySelector("main");if(main){const headings=[...main.querySelectorAll("h2")];if(headings.length){const toc=document.createElement("details");toc.className="molly-doc-toc";toc.open=true;const summary=document.createElement("summary");summary.textContent="Índice del documento";toc.append(summary);const list=document.createElement("ol");headings.forEach((h,i)=>{if(!h.id)h.id="molly-section-"+(i+1);const li=document.createElement("li"),a=document.createElement("a");a.href="#"+h.id;a.textContent=h.textContent.trim();li.append(a);list.append(li);});toc.append(list);main.prepend(toc);}}}
-document.documentElement.classList.add("molly-layout-ready");
+const links=[
+ {href:"/",icon:"⌂",label:"Inicio",match:["/"]},
+ {href:"/social",icon:"♡",label:"Social",match:["/social","/social/admin/updates"]},
+ {href:"/dashboard",icon:"▦",label:"Dashboard",match:["/dashboard"]},
+ {href:"/servers",icon:"◎",label:"Servidores",match:["/servers"]},
+ {href:"/help",icon:"?",label:"Ayuda",match:["/help"]}
+];
+const progress=$("div",{class:"molly-progress","aria-hidden":"true"});progress.append($("span"));document.body.prepend(progress);
+const dock=$("nav",{class:"molly-dock","aria-label":"Navegación principal"});
+for(const item of links){const a=$("a",{href:item.href});a.append($("span",{class:"dock-icon","aria-hidden":"true"},item.icon),$("span",{},item.label));if(item.match.includes(path))a.setAttribute("aria-current","page");dock.append(a);}
+document.body.append(dock);document.body.classList.add("molly-has-dock");
+const top=$("button",{class:"molly-to-top",type:"button","aria-label":"Volver arriba"},"↑");top.addEventListener("click",()=>window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}));document.body.append(top);
+const footer=$("footer",{class:"molly-footer"});
+footer.append($("div",{class:"molly-footer-brand"},"♡ Molly"));
+const footerLinks=$("div",{class:"molly-footer-links"});
+for(const [href,label] of [["/help","Centro de ayuda"],["/servers","Comunidades"],["/donate","Apoyar el proyecto"],["/terms","Términos y condiciones"],["/privacy","Privacidad"]])footerLinks.append($("a",{href},label));
+footer.append(footerLinks,$("small",{},"Hecho con cariño para comunidades que crecen juntas · © "+new Date().getFullYear()+" Molly"));
+if(!path.startsWith("/music-player"))document.body.append(footer);
+function scroll(){const max=document.documentElement.scrollHeight-innerHeight;progress.firstElementChild.style.width=(max>0?scrollY/max*100:0)+"%";top.classList.toggle("visible",scrollY>420);}
+addEventListener("scroll",scroll,{passive:true});scroll();
+const revealTargets=[...document.querySelectorAll("main>section,main>article>section,main>article>h2,.panel,.card,.feature,.question,.post,.composer,.section,.server-card,.guild-card,.tool-card")].filter(el=>!el.closest(".molly-footer,.molly-dock,[hidden],dialog"));
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+if(!reduce&&"IntersectionObserver"in window){const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("molly-visible");observer.unobserve(entry.target);}}),{threshold:.08,rootMargin:"0px 0px -35px 0px"});revealTargets.forEach((el,i)=>{el.classList.add("molly-reveal");el.style.setProperty("--molly-delay",Math.min(i%5,4)*65+"ms");observer.observe(el);});}
+else revealTargets.forEach(el=>el.classList.add("molly-visible"));
+if(path==="/terms"||path==="/privacy"){
+ const article=document.querySelector("main article")||document.querySelector("main");
+ if(article){const headings=[...article.querySelectorAll("h2")];if(headings.length){const toc=$("details",{class:"molly-doc-toc"});toc.append($("summary",{},"☷ En esta página"));const list=$("ul");headings.forEach((heading,i)=>{if(!heading.id)heading.id="molly-section-"+(i+1);const li=$("li");li.append($("a",{href:"#"+heading.id},heading.textContent.trim()));list.append(li);});toc.append(list);article.prepend(toc);}}
+}
+document.documentElement.classList.add("molly-design-ready");
 })();
