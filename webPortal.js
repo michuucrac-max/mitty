@@ -6,7 +6,7 @@ import { getSocialProfile, getSocialUpdates, getSocialFeed, getSocialSuggestions
 import { getEngagementProfile } from "./engagementFeatures.js";
 import { PermissionFlagsBits, ChannelType, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { getStoredJson, setStoredJson, isDatabaseReady } from "./database.js";
-import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders } from "./communityFeatures.js";
+import { updateWebCommunitySettings, getWebGuildEventSettings, updateWebGuildEventSettings, applyCommunityPlaceholders, sendCommunityEventTest } from "./communityFeatures.js";
 import { getSavedEmbeds, saveEmbedTemplate } from "./embedStorage.js";
 import { getTicketDashboardSettings, updateTicketDashboardSettings, publishTicketDashboardPanel } from "./ticketFeatures.js";
 import { getWebApplicationForm, getWebApplicationSettings, updateWebApplicationForm, publishWebApplicationPanel, flushEngagementStorage, submitWebApplication } from "./engagementFeatures.js";
@@ -1097,6 +1097,21 @@ export function mountWebPortal(app, client) {
     }
   });
 
+
+
+  app.post("/api/dashboard/:guildId/community/test", requireSession, async (req, res) => {
+    if (!requireCsrf(req, res, req.mollySession)) return;
+    const guild = await authorizeGuild(client, req.mollySession, req.params.guildId);
+    if (!guild) return res.status(403).json({ error: "No podés administrar este servidor ahora." });
+    const event = String(req.body?.event || "");
+    if (!["welcome", "welcomeDm", "goodbye", "boost", "logs"].includes(event)) return res.status(400).json({ error: "Seleccioná un evento válido." });
+    try {
+      const message = await sendCommunityEventTest(client, guild.id, event, req.mollySession.user.id);
+      return res.json({ ok: true, message });
+    } catch (error) {
+      return res.status(400).json({ error: safeText(error.message || "No se pudo enviar la prueba.", 500) });
+    }
+  });
 
   // Comunidad pública de Molly: publicaciones, comentarios, reacciones y moderación.
   const COMMUNITY_KEY = "molly-community-feed-v1";
