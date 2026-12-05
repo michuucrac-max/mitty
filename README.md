@@ -162,7 +162,7 @@ No borres estos archivos mientras el bot esté funcionando. Si vas a modificar d
 
 Desde `/dashboard → Comunidad` podés elegir por separado los canales de bienvenida, despedida, boosts y registros. También podés seleccionar un rol para cada evento y editar el mensaje como texto o como embed.
 
-En el texto, título y descripción del embed podés usar estas variables:
+En el texto, título, descripción y pie de los embeds podés usar estas variables (las que requieren un miembro solo se rellenan cuando el evento incluye a esa persona):
 
 | Placeholder | Qué muestra |
 | --- | --- |
@@ -172,6 +172,15 @@ En el texto, título y descripción del embed podés usar estas variables:
 | `{userId}` | ID del miembro. |
 | `{role}` o `@(rol)` | Mención del rol elegido en el dashboard. |
 | `{memberCount}` | Cantidad de miembros. |
+| `{serverName}` / `{serverId}` | Nombre e ID del servidor. |
+| `{serverIcon}` | URL del icono del servidor. |
+| `{displayName}` / `{globalName}` | Nombre visible y nombre global de Discord. |
+| `{avatar}` | URL del avatar del miembro. |
+| `{channelId}` | ID del canal del evento. |
+| `{accountCreated}` / `{accountAgeDays}` | Fecha de creación y antigüedad de la cuenta en días. |
+| `{joinedAt}` / `{serverJoinAgeDays}` | Fecha y antigüedad de entrada al servidor. |
+| `{serverCreatedAt}` / `{serverAgeDays}` | Fecha de creación y antigüedad del servidor. |
+| `{year}` / `{month}` / `{timestamp}` | Año, mes y marca de tiempo Unix actual. |
 | `{channel}` | Canal donde se publica el mensaje. |
 | `{date}` y `{time}` | Fecha y hora actuales. |
 | `{alliance}` y `{allianceLink}` | Nombre e invitación de una alianza. |
@@ -351,3 +360,12 @@ Molly ya no limita las funciones de comunidad a una lista fija de servidores. Lo
 ### Permisos y privacidad
 
 La configuración requiere el permiso **Gestionar servidor**. Los datos se separan por servidor. Molly necesita **Gestionar roles** y una posición de rol superior a los roles que deba asignar. Para el museo necesita acceso de lectura al canal observado y permisos para publicar y administrar sus mensajes en el canal de exposición.
+
+
+## Pruebas de eventos y AutoMod
+
+La configuración de bienvenida, despedida y boosts se comparte entre el dashboard de Discord y el dashboard web. Las pruebas deben ejecutarse desde el panel del servidor seleccionado y enviar una vista previa controlada del evento, sin modificar roles ni simular una entrada o salida real. El permiso **Gestionar servidor** es necesario para administrar estas opciones.
+
+AutoMod combina las reglas nativas de Discord (que se configuran en Ajustes del servidor → AutoMod y pueden registrarse en un canal desde Molly) con los controles propios de Molly: Honeypot, límite de frecuencia, menciones, enlaces y mensajes repetidos. Ajustá los límites gradualmente y probá en un canal privado antes de habilitar medidas automáticas más estrictas.
+
+El creador de formularios permite definir hasta 40 preguntas, título, descripción y modalidad Discord/web/ambas. Las respuestas quedan separadas por servidor y conservan una copia de las preguntas utilizadas al momento del envío.
