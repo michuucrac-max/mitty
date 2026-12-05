@@ -391,10 +391,10 @@ export function mountWebPortal(app, client) {
             globalName: user.globalName || user.username,
             avatarUrl: resolvedAvatar
           });
-          return { id, username: user.username, globalName: user.globalName || user.username, avatarUrl: resolvedAvatar };
+          return { id, username: user.username, globalName: user.globalName || user.username, avatarUrl: resolvedAvatar, nameplate: getSocialProfile(id).nameplate };
         } catch {
-          if (saved.username || saved.globalName) return { id, username: saved.username || "Usuario", globalName: saved.globalName || saved.username || "Usuario", avatarUrl: saved.avatarUrl || getSocialProfile(id).avatarUrl || "" };
-          return { id, username: "Usuario de Discord", globalName: "Usuario de Discord", avatarUrl: getSocialProfile(id).avatarUrl || "" };
+          if (saved.username || saved.globalName) return { id, username: saved.username || "Usuario", globalName: saved.globalName || saved.username || "Usuario", avatarUrl: saved.avatarUrl || getSocialProfile(id).avatarUrl || "", nameplate: getSocialProfile(id).nameplate };
+          return { id, username: "Usuario de Discord", globalName: "Usuario de Discord", avatarUrl: getSocialProfile(id).avatarUrl || "", nameplate: getSocialProfile(id).nameplate };
         }
       }));
       return res.json({ kind, users: users.filter(Boolean), total: getSocialConnections(userId, kind).length });
