@@ -209,5 +209,10 @@
     "title": "Transparencia universal, placeholders y seguridad reforzada",
     "summary": "Mejoras de perfiles, variables de comunidad y protección contra spam.",
     "description": "• La transparencia de paneles ahora tiene prioridad sobre los fondos de los temas visuales del perfil.\\n• Se amplían los placeholders de comunidad con identidad, avatar, fechas y antigüedad de miembros y servidores.\\n• AutoMod de Molly refuerza la detección de menciones excesivas, enlaces masivos, mensajes repetidos y ráfagas de mensajes.\\n• Se actualiza la documentación del proyecto y la información pública."
+  },
+  "0.39.36": {
+    "title": "Pruebas de comunidad y encuestas mejoradas",
+    "summary": "Vistas previas de eventos conectadas a Discord y al dashboard web, con un constructor de encuestas más cómodo.",
+    "description": "• Nuevo comando /community-test para probar bienvenida, bienvenida privada, despedida, boosts y registros.\n• Botón Probar evento en el dashboard web, conectado a la configuración del servidor seleccionado.\n• Las pruebas no modifican roles ni simulan entradas o salidas reales.\n• El constructor de formularios incorpora vista previa en vivo, contador de caracteres, duplicación y reordenamiento de preguntas."
   }
 }
