@@ -200,5 +200,9 @@
   "0.39.33": {
     "title": "Fondos multimedia y placas de perfil",
     "description": "• Cada perfil puede reemplazar el fondo de temporada de su página completa por una imagen, un GIF animado o un vídeo mediante un enlace HTTPS directo.\\n• Al quitar el fondo personalizado, vuelve a mostrarse el fondo de temporada.\\n• Las listas de seguidores y seguidos ahora muestran tarjetas de perfil con avatar, nombre, usuario y la placa personalizada de cada cuenta.\\n• La placa conserva su color y sus partículas y cada tarjeta abre el perfil correspondiente.\\n• La etiqueta de nombre que aparece dentro del perfil se mantiene como personalización independiente."
+  },
+  "0.39.34": {
+    "title": "Paneles transparentes y fondos personalizados",
+    "description": "• Se añadió una opción para hacer transparente el fondo de los paneles que contienen la información del perfil.\n• Al activarla, el fondo de página —imagen, GIF, vídeo o fondo de temporada— se ve a través de los paneles.\n• La preferencia se guarda por perfil y puede desactivarse para restaurar el color habitual de los paneles."
   }
 }
