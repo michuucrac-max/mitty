@@ -6,7 +6,7 @@
 
 ## ✨ Funciones principales
 
-- **Comunidad:** mensajes de bienvenida, despedida y boosts, registros, recordatorios de bump y reactivación del chat.
+- **Comunidad:** mensajes de bienvenida, despedida y boosts, registros, pruebas de eventos desde /community-test y ambos dashboards, placeholders ampliados, recordatorios de bump y reactivación del chat.
 - **Experiencia y niveles:** XP independiente por servidor, rangos, recompensas por nivel, multiplicadores temporales y clasificación dentro de cada comunidad.
 - **Herramientas de administración:** panel de configuración, embeds, autorreacciones, verificación CAPTCHA, anti-spam, canal trampa, moderación, sorteos y roles por reacción.
 - **Economía:** trabajos interactivos, minería, pesca, recolección, tienda, inventario, venta de objetos, recompensas especiales y mercado nocturno.
@@ -18,7 +18,7 @@
 
 ## 🧭 Panel de administración
 
-Abrí `/dashboard` en tu servidor para acceder al panel privado de Molly. Es la interfaz principal para administrar las funciones del servidor: comunidad, XP y rangos, seguridad, herramientas, tickets, economía y disponibilidad de comandos Slash. Los selectores permiten elegir canales, roles y embeds; los botones abren formularios o aplican cambios. El sistema de tickets se administra desde `/dashboard → Tickets` o con `/tickets`, que abre el editor privado. Incluye configuración de canales, roles, tipos, embeds, asignación de responsables y valoración de la atención.
+Abrí `/dashboard` en tu servidor para acceder al panel privado de Molly. Es la interfaz principal para administrar las funciones del servidor: comunidad, XP y rangos, seguridad, herramientas, tickets, economía y disponibilidad de comandos Slash. Los selectores permiten elegir canales, roles y embeds; los botones abren formularios o aplican cambios. Las vistas previas de bienvenida, bienvenida privada, despedida, boost y registros se envían con /community-test evento:<tipo> o con Probar evento en el dashboard web; solo utilizan la cuenta del administrador como miembro de ejemplo y no alteran roles ni membresías. El sistema de tickets se administra desde `/dashboard → Tickets` o con `/tickets`, que abre el editor privado. Incluye configuración de canales, roles, tipos, embeds, asignación de responsables y valoración de la atención.
 
 La configuración de comandos se aplica por servidor. Los comandos esenciales del panel y de ayuda permanecen disponibles para que no pierdas el acceso a la administración.
 
@@ -172,6 +172,15 @@ En el texto, título, descripción y pie de los embeds podés usar estas variabl
 | `{userId}` | ID del miembro. |
 | `{role}` o `@(rol)` | Mención del rol elegido en el dashboard. |
 | `{memberCount}` | Cantidad de miembros. |
+| `{serverName}` / `{serverId}` | Nombre e ID del servidor. |
+| `{serverIcon}` | URL del icono del servidor. |
+| `{displayName}` / `{globalName}` | Nombre visible y nombre global de Discord. |
+| `{avatar}` | URL del avatar del miembro. |
+| `{channelId}` | ID del canal del evento. |
+| `{accountCreated}` / `{accountAgeDays}` | Fecha de creación y antigüedad de la cuenta en días. |
+| `{joinedAt}` / `{serverJoinAgeDays}` | Fecha y antigüedad de entrada al servidor. |
+| `{serverCreatedAt}` / `{serverAgeDays}` | Fecha de creación y antigüedad del servidor. |
+| `{year}` / `{month}` / `{timestamp}` | Año, mes y marca de tiempo Unix actual. |
 | `{serverName}` / `{serverId}` | Nombre e ID del servidor. |
 | `{serverIcon}` | URL del icono del servidor. |
 | `{displayName}` / `{globalName}` | Nombre visible y nombre global de Discord. |
@@ -369,3 +378,9 @@ La configuración de bienvenida, despedida y boosts se comparte entre el dashboa
 AutoMod combina las reglas nativas de Discord (que se configuran en Ajustes del servidor → AutoMod y pueden registrarse en un canal desde Molly) con los controles propios de Molly: Honeypot, límite de frecuencia, menciones, enlaces y mensajes repetidos. Ajustá los límites gradualmente y probá en un canal privado antes de habilitar medidas automáticas más estrictas.
 
 El creador de formularios permite definir hasta 40 preguntas, título, descripción y modalidad Discord/web/ambas. Las respuestas quedan separadas por servidor y conservan una copia de las preguntas utilizadas al momento del envío.
+
+
+### Pruebas y constructor de encuestas
+
+- /community-test evento:<tipo> envía una vista previa de bienvenida pública, bienvenida privada, despedida, boost o registros. También existe el botón Probar evento en el dashboard web. Ambas vías utilizan el servidor seleccionado y la configuración guardada. La vista previa no simula entradas/salidas reales ni modifica roles.
+- El constructor de formularios incluye vista previa en vivo, contador de caracteres, duplicación y reordenamiento de preguntas. Admite hasta 40 preguntas y conserva la modalidad Discord/web/ambas.
