@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-const VERSION="0.39.32";
+const VERSION="0.39.34";
 const KEY="molly_release_seen_"+VERSION;
 let latestData={version:VERSION,title:"Novedades de Molly",description:"Hay mejoras nuevas disponibles."};
 function show(data,force=false){
@@ -27,7 +27,7 @@ function show(data,force=false){
  card.append(eyebrow,title,version,description,close);backdrop.append(card);document.body.append(backdrop);
 }
 async function init(){
- let data={version:VERSION,title:"Identidad de seguidores y novedades actualizadas",description:"• Se corrigió la validación que impedía guardar la identidad de usuarios de Discord al seguir perfiles.\n• Las listas de seguidores y seguidos muestran el nombre global o nombre de usuario registrado en Discord y su avatar cuando está disponible.\n• Las sesiones de Discord ahora incluyen la URL del avatar para completar la ficha del seguidor.\n• Se actualizó el popup público de novedades para consultar la versión 0.39.32 y dejar de mostrar la versión antigua."};
+ let data={version:VERSION,title:"Paneles transparentes y fondos personalizados",description:"• Ahora puedes hacer transparentes los paneles donde aparece la información de tu perfil para dejar visible el fondo de página.\n• La opción se guarda en tu perfil y puedes desactivarla cuando quieras para recuperar el fondo habitual.\n• Se conserva la personalización de fondo con imagen, GIF o vídeo y el fondo de temporada cuando no hay uno personalizado."}
  try{const r=await fetch("/api/public-release?v="+VERSION,{cache:"no-store",headers:{"Cache-Control":"no-cache"}});if(r.ok){const d=await r.json();if(d&&d.version===VERSION)data=d;}}catch{}
  latestData=data;show(data);installNewsLauncher();
 }
