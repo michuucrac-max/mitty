@@ -70,7 +70,7 @@ a{color:inherit;text-decoration:none}button,input,textarea,select{font:inherit}b
 <div class="field"><label for="form-description">Descripción</label><textarea id="form-description" maxlength="900" placeholder="Contá brevemente para qué sirve este formulario."></textarea></div>
 <div class="form-grid"><div class="field"><label for="form-mode">Cómo podrán responder</label><select id="form-mode"><option value="both">Ambas opciones · Discord y web</option><option value="discord">Solo formulario en Discord · DM</option><option value="web">Solo formulario web · estilo Google Forms</option></select></div><div class="field"><label for="form-channel">Canal para avisos de respuestas (ID)</label><input id="form-channel" maxlength="20" placeholder="ID del canal de texto"></div></div>
 <h3>Preguntas</h3><p class="muted">Cada pregunta admite respuestas largas. Podés agregar hasta 40.</p>
-<div id="form-questions"></div>
+<div id="form-questions"></div><div class="notice" id="form-preview" aria-live="polite"><strong>Vista previa</strong><p class="muted">Tus preguntas aparecerán aquí.</p></div>
 <div class="actions"><button class="btn secondary" id="form-add-question" type="button">＋ Agregar pregunta</button></div>
 <div class="notice">En Discord, Molly enviará cada pregunta por mensaje privado. En la web, las personas completarán una página independiente con progreso y confirmación de envío.</div>
 <div class="actions"><button class="btn" id="form-save" type="button">Guardar formulario</button><button class="btn secondary" id="form-publish" type="button">Publicar en Discord</button><a class="btn secondary" id="form-preview-link" href="#" target="_blank" rel="noopener">Abrir formulario web</a></div>
@@ -205,13 +205,29 @@ function renderFormQuestions(){
  const host=$("form-questions");host.replaceChildren();
  formQuestions.forEach((question,index)=>{
   const card=document.createElement("div");card.className="field";
-  const label=document.createElement("label");label.textContent="Pregunta "+(index+1);
+  const label=document.createElement("label");label.textContent="Pregunta "+(index+1)+" · "+question.length+"/1000";
   const row=document.createElement("div");row.style.display="flex";row.style.gap="8px";row.style.alignItems="flex-start";
   const area=document.createElement("textarea");area.maxLength=1000;area.required=true;area.value=question;area.placeholder="Escribí la pregunta…";area.style.flex="1";
-  area.addEventListener("input",()=>{formQuestions[index]=area.value;});
-  const remove=document.createElement("button");remove.type="button";remove.className="btn secondary";remove.textContent="Quitar";remove.addEventListener("click",()=>{formQuestions.splice(index,1);renderFormQuestions();});
-  row.append(area,remove);card.append(label,row);host.append(card);
+  area.addEventListener("input",()=>{formQuestions[index]=area.value;label.textContent="Pregunta "+(index+1)+" · "+area.value.length+"/1000";renderFormPreview();});
+  const actions=document.createElement("div");actions.style.display="grid";actions.style.gap="5px";
+  const makeButton=(text,action,disabled=false)=>{const b=document.createElement("button");b.type="button";b.className="btn secondary";b.textContent=text;b.disabled=disabled;b.addEventListener("click",action);return b;};
+  actions.append(makeButton("↑",()=>{[formQuestions[index-1],formQuestions[index]]=[formQuestions[index],formQuestions[index-1]];renderFormQuestions();},index===0));
+  actions.append(makeButton("↓",()=>{[formQuestions[index+1],formQuestions[index]]=[formQuestions[index],formQuestions[index+1]];renderFormQuestions();},index===formQuestions.length-1));
+  actions.append(makeButton("Duplicar",()=>{if(formQuestions.length>=40){msg("form-message","Cada formulario admite hasta 40 preguntas.",true);return;}formQuestions.splice(index+1,0,formQuestions[index]);renderFormQuestions();}));
+  actions.append(makeButton("Quitar",()=>{formQuestions.splice(index,1);renderFormQuestions();}));
+  row.append(area,actions);card.append(label,row);host.append(card);
  });
+ renderFormPreview();
+}
+function renderFormPreview(){
+ const root=$("form-preview");if(!root)return;root.replaceChildren();
+ const title=document.createElement("strong");title.textContent=$("form-title").value.trim()||"Vista previa del formulario";
+ const description=document.createElement("p");description.textContent=$("form-description").value.trim()||"Descripción del cuestionario";
+ root.append(title,description);
+ if(!formQuestions.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="Agregá preguntas para ver la vista previa.";root.append(empty);return;}
+ const list=document.createElement("ol");
+ for(const question of formQuestions){const item=document.createElement("li");item.textContent=question||"Pregunta sin completar";item.style.margin="8px 0";list.append(item);}
+ root.append(list);
 }
 async function loadForms(){
  const d=await api("/api/dashboard/"+selected+"/forms");const form=d.form||{};
@@ -240,7 +256,7 @@ async function go(view){if(!selected){return;}show(view);try{if(view==="embeds")
 async function boot(){try{const me=await api("/api/auth/me");if(!me.authenticated){$("login").classList.remove("hidden");$("app").classList.add("hidden");$("account").classList.add("hidden");$("login-button").hidden=false;$("login-note").textContent="Iniciá sesión con Discord para ver tus servidores y herramientas.";return;}csrf=me.csrfToken;$("login-button").hidden=true;$("login").classList.add("hidden");$("app").classList.remove("hidden");$("account").classList.remove("hidden");$("avatar").src=me.user.avatar?"https://cdn.discordapp.com/avatars/"+me.user.id+"/"+me.user.avatar+".png?size=64":"https://cdn.discordapp.com/embed/avatars/0.png";$("username").textContent=me.user.globalName||me.user.username;await loadGuilds();}catch(e){$("login-note").textContent="Oops, parece que hubo algunos fallos al iniciar. Intentá de nuevo.";msg("login-message","Si continúa, volvé a conectar Discord.",true);}}
 $("refresh-guilds")?.addEventListener("click",()=>{location.href="/auth/discord?refresh=1";});$("login-button")?.addEventListener("click",()=>{location.href="/auth/discord";});$("logout")?.addEventListener("click",async()=>{const button=$("logout");if(button)button.disabled=true;try{await api("/api/auth/logout",{method:"POST",body:"{}"});csrf="";location.replace("/dashboard?logout=success");}catch(e){msg("guild-message",e.message||friendly,true);if(button)button.disabled=false;}});
 document.querySelectorAll("[data-category]").forEach(x=>x.addEventListener("click",()=>show("category-"+x.dataset.category)));document.querySelectorAll("[data-view]").forEach(x=>x.addEventListener("click",()=>go(x.dataset.view)));document.querySelectorAll("[data-back]").forEach(x=>x.addEventListener("click",()=>back(x.dataset.back||"home")));document.querySelectorAll("[data-event]").forEach(x=>x.addEventListener("click",()=>openEvent(x.dataset.event)));
-$("form-add-question").addEventListener("click",()=>{if(formQuestions.length>=40){msg("form-message","Cada formulario admite hasta 40 preguntas.",true);return;}formQuestions.push("");renderFormQuestions();});$("form-save").addEventListener("click",()=>saveForms(false));$("form-publish").addEventListener("click",()=>saveForms(true));
+$("form-title").addEventListener("input",renderFormPreview);$("form-description").addEventListener("input",renderFormPreview);$("form-add-question").addEventListener("click",()=>{if(formQuestions.length>=40){msg("form-message","Cada formulario admite hasta 40 preguntas.",true);return;}formQuestions.push("");renderFormQuestions();});$("form-save").addEventListener("click",()=>saveForms(false));$("form-publish").addEventListener("click",()=>saveForms(true));
 $("save-embed").addEventListener("click",async()=>{try{const d=await api("/api/dashboard/"+selected+"/embeds",{method:"POST",body:JSON.stringify({name:$("embed-name").value,title:$("embed-title").value,description:$("embed-description").value,color:$("embed-color").value,image:$("embed-image").value.trim(),thumbnail:$("embed-thumbnail").value.trim(),footer:$("embed-footer").value,buttons:embedButtons})});await loadEmbeds();$("embed-list").value=d.embed.id;msg("embed-message","✓ Plantilla guardada.");}catch(e){msg("embed-message",friendly,true);}});
 $("embed-list").addEventListener("change",()=>{const item=embeds.find(x=>x.id===$("embed-list").value);if(!item)return;$("embed-name").value=item.name||"";$("embed-title").value=item.title||"";$("embed-description").value=item.description||"";$("embed-color").value="#"+String(item.color||"E8A8D8").replace(/^#/,"");$("embed-image").value=item.image||"";$("embed-thumbnail").value=item.thumbnail||"";$("embed-footer").value=item.footer||"";embedButtons=Array.isArray(item.buttons)?structuredClone(item.buttons):[];renderPreview();renderEmbedButtons();});
 $("send-embed").addEventListener("click",async()=>{try{if(!$("embed-list").value)throw new Error();await api("/api/dashboard/"+selected+"/embeds/"+$("embed-list").value+"/send",{method:"POST",body:JSON.stringify({channelId:$("embed-channel").value.trim()})});msg("embed-message","✓ Embed publicado.");}catch(e){msg("embed-message",friendly,true);}});
