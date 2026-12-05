@@ -196,5 +196,9 @@
   "0.39.32": {
     "title": "Identidad de seguidores y novedades actualizadas",
     "description": "• Se corrigió la validación que impedía guardar la identidad de usuarios de Discord al seguir perfiles.\\n• Las listas de seguidores y seguidos muestran el nombre global o nombre de usuario registrado en Discord y su avatar cuando está disponible.\\n• Las sesiones de Discord ahora incluyen la URL del avatar para completar la ficha del seguidor.\\n• Se actualizó el popup público de novedades para consultar la versión 0.39.32 y dejar de mostrar la versión antigua 0.38.30."
+  },
+  "0.39.33": {
+    "title": "Fondos multimedia y placas de perfil",
+    "description": "• Cada perfil puede reemplazar el fondo de temporada de su página completa por una imagen, un GIF animado o un vídeo mediante un enlace HTTPS directo.\\n• Al quitar el fondo personalizado, vuelve a mostrarse el fondo de temporada.\\n• Las listas de seguidores y seguidos ahora muestran tarjetas de perfil con avatar, nombre, usuario y la placa personalizada de cada cuenta.\\n• La placa conserva su color y sus partículas y cada tarjeta abre el perfil correspondiente.\\n• La etiqueta de nombre que aparece dentro del perfil se mantiene como personalización independiente."
   }
 }
