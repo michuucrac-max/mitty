@@ -584,6 +584,7 @@ function fillEventText(template, guild, channel, member, roleId = null) {
     author: member?.user?.username || member?.username || "",
     username: member?.user?.username || member?.username || "",
     userId: member?.id || "",
+    memberObject: member || null,
     role: roleId ? "<@&" + roleId + ">" : ""
   });
 }
@@ -761,8 +762,11 @@ async function handleSecurityMessage(message) {
   recent.push(now);
   spamWindows.set(key, recent);
   if (spamWindows.size > 5000) {
-    for (const [windowKey, times] of spamWindows) {
-      const fresh = times.filter(time => now - time < 6000);
+    for (const [windowKey, entries] of spamWindows) {
+      const isDuplicateWindow = windowKey.endsWith(":duplicate");
+      const fresh = isDuplicateWindow
+        ? entries.filter(entry => entry && now - Number(entry.time) < 12000)
+        : entries.filter(time => now - Number(time) < 6000);
       if (fresh.length) spamWindows.set(windowKey, fresh); else spamWindows.delete(windowKey);
     }
   }
