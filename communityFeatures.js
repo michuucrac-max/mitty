@@ -191,17 +191,31 @@ function getGuildState(guildId) {
 }
 export function applyCommunityPlaceholders(template, guild, channel, extra = {}) {
   const now = new Date();
+  const member = extra.memberObject || extra.memberRef || null;
+  const user = member?.user || member;
+  const createdAt = user?.createdAt || (user?.createdTimestamp ? new Date(user.createdTimestamp) : null);
+  const joinedAt = member?.joinedAt || (member?.joinedTimestamp ? new Date(member.joinedTimestamp) : null);
+  const formatDate = value => value instanceof Date && !Number.isNaN(value.getTime()) ? value.toLocaleDateString("es-CO") : "";
+  const daysSince = value => value instanceof Date && !Number.isNaN(value.getTime()) ? String(Math.max(0, Math.floor((now-value)/86400000))) : "";
   const values = {
-    server: guild?.name || "este servidor",
-    memberCount: String(guild?.memberCount ?? 0),
-    channel: channel?.name ? "#" + channel.name : "este canal",
-    date: now.toLocaleDateString("es-CO"),
+    server: guild?.name || "este servidor", serverName: guild?.name || "este servidor",
+    serverId: guild?.id || "", serverIcon: guild?.iconURL?.({size:256}) || "",
+    memberCount: String(guild?.memberCount ?? 0), channel: channel?.name ? "#" + channel.name : "este canal",
+    channelId: channel?.id || "", date: now.toLocaleDateString("es-CO"),
     time: now.toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" }),
+    year: String(now.getFullYear()), month: String(now.getMonth()+1), timestamp: String(Math.floor(now.getTime()/1000)),
+    accountCreated: formatDate(createdAt), accountAgeDays: daysSince(createdAt),
+    joinedAt: formatDate(joinedAt), serverJoinAgeDays: daysSince(joinedAt),
+    serverCreatedAt: formatDate(guild?.createdAt), serverAgeDays: daysSince(guild?.createdAt),
     role: "", member: "", user: "", author: "", target: "", targetName: "",
+    username: user?.username || "", globalName: user?.globalName || "",
+    displayName: member?.displayName || user?.globalName || user?.username || "",
+    userId: user?.id || member?.id || "", avatar: user?.displayAvatarURL?.({size:256}) || "",
     alliance: "", allianceLink: "", level: "", xp: "", nextLevel: "",
-    username: "", userId: "", ticketNumber: "", ticketType: "", ticketDescription: "",
+    ticketNumber: "", ticketType: "", ticketDescription: "",
     ...extra
   };
+  delete values.memberObject; delete values.memberRef;
   const lookup = Object.fromEntries(Object.entries(values).map(([key, value]) => [key.toLowerCase(), value]));
   return String(template ?? "")
     .replace(/\{([a-z][a-z0-9_]*)\}/gi, (match, key) => {
@@ -702,12 +716,28 @@ async function handleSecurityMessage(message) {
   const recent = (spamWindows.get(key) || []).filter(time => now - time < 6000);
   recent.push(now);
   spamWindows.set(key, recent);
-  const mentionSpam = message.mentions.users.size + message.mentions.roles.size >= (Number(settings.maxMentions) || 5);
-  if (mentionSpam || recent.length >= (Number(settings.maxMessages) || 6)) {
+  if (spamWindows.size > 5000) {
+    for (const [windowKey, times] of spamWindows) {
+      const fresh = times.filter(time => now - time < 6000);
+      if (fresh.length) spamWindows.set(windowKey, fresh); else spamWindows.delete(windowKey);
+    }
+  }
+  const mentionSpam = message.mentions.users.size + message.mentions.roles.size >= Math.max(2, Number(settings.maxMentions) || 5);
+  const linkCount = (message.content.match(/https?:\/\//gi) || []).length;
+  const excessiveLinks = linkCount >= Math.max(2, Number(settings.maxLinks) || 5);
+  const normalized = message.content.toLowerCase().replace(/\s+/g, " ").trim();
+  const duplicateKey = key + ":duplicate";
+  const previous = spamWindows.get(duplicateKey) || [];
+  const duplicateTimes = previous.filter(entry => now - entry.time < 12000);
+  duplicateTimes.push({ time: now, content: normalized.slice(0, 500) });
+  spamWindows.set(duplicateKey, duplicateTimes);
+  const duplicateSpam = normalized.length >= 8 && duplicateTimes.filter(entry => entry.content === normalized.slice(0, 500)).length >= Math.max(2, Number(settings.maxDuplicates) || 4);
+  if (mentionSpam || excessiveLinks || duplicateSpam || recent.length >= Math.max(3, Number(settings.maxMessages) || 6)) {
     await message.delete().catch(() => {});
     const member = await message.guild.members.fetch(message.author.id).catch(() => null);
-    if (member?.moderatable) await member.timeout((Number(settings.timeoutMinutes) || 2) * 60_000, "Anti-spam").catch(() => {});
-    await sendConfiguredLog(message.guild, "🛡️ Anti-spam: medida aplicada a " + message.author.tag + ".");
+    if (member?.moderatable) await member.timeout(Math.max(1, Number(settings.timeoutMinutes) || 2) * 60_000, "AutoMod de Molly: comportamiento repetitivo o spam").catch(() => {});
+    const reason = mentionSpam ? "menciones excesivas" : excessiveLinks ? "envío masivo de enlaces" : duplicateSpam ? "mensajes duplicados" : "frecuencia de mensajes";
+    await sendConfiguredLog(message.guild, "🛡️ AutoMod de Molly: medida aplicada a " + message.author.tag + " por " + reason + ".");
     return true;
   }
   return false;
