@@ -204,5 +204,10 @@
   "0.39.34": {
     "title": "Paneles transparentes y fondos personalizados",
     "description": "• Se añadió una opción para hacer transparente el fondo de los paneles que contienen la información del perfil.\n• Al activarla, el fondo de página —imagen, GIF, vídeo o fondo de temporada— se ve a través de los paneles.\n• La preferencia se guarda por perfil y puede desactivarse para restaurar el color habitual de los paneles."
+  },
+  "0.39.35": {
+    "title": "Transparencia universal, placeholders y seguridad reforzada",
+    "summary": "Mejoras de perfiles, variables de comunidad y protección contra spam.",
+    "description": "• La transparencia de paneles ahora tiene prioridad sobre los fondos de los temas visuales del perfil.\\n• Se amplían los placeholders de comunidad con identidad, avatar, fechas y antigüedad de miembros y servidores.\\n• AutoMod de Molly refuerza la detección de menciones excesivas, enlaces masivos, mensajes repetidos y ráfagas de mensajes.\\n• Se actualiza la documentación del proyecto y la información pública."
   }
 }
