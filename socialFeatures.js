@@ -100,7 +100,7 @@ export function getSocialIdentity(userId) {
 }
 export function getSocialProfile(userId) {
   const p = ensureSocial(userId);
-  return { bio: p.bio, status: p.status, color: p.color, backgroundColor: p.backgroundColor, backgroundUrl: p.backgroundUrl, avatarUrl: p.avatarUrl, bannerUrl: p.bannerUrl, theme: p.theme || "rose", layout: p.layout || "classic",
+  return { bio: p.bio, status: p.status, color: p.color, backgroundColor: p.backgroundColor, backgroundTransparent: Boolean(p.backgroundTransparent), backgroundUrl: p.backgroundUrl, avatarUrl: p.avatarUrl, bannerUrl: p.bannerUrl, theme: p.theme || "rose", layout: p.layout || "classic",
     followers: p.followers.length, following: p.following.length, nameplate: { ...p.nameplate } };
 }
 export function updateSocialProfile(userId, fields = {}) {
@@ -121,7 +121,7 @@ export function updateSocialProfile(userId, fields = {}) {
   const layout = ["classic","centered","compact"].includes(String(fields.layout ?? p.layout ?? "classic")) ? String(fields.layout ?? p.layout ?? "classic") : "classic";
   if (!/^[0-9a-f]{6}$/i.test(color) || !/^[0-9a-f]{6}$/i.test(backgroundColor) || !/^[0-9a-f]{6}$/i.test(nameplateColor)) throw new Error("Los colores deben ser códigos hexadecimales de seis caracteres.");
   for (const url of [avatarUrl, bannerUrl, backgroundUrl]) { if (url) { let parsed; try { parsed = new URL(url); } catch { throw new Error("Las imágenes deben usar enlaces HTTPS válidos."); } if (parsed.protocol !== "https:") throw new Error("Las imágenes deben usar enlaces HTTPS válidos."); } }
-  Object.assign(p, { bio, status, color: color.toUpperCase(), backgroundColor: backgroundColor.toUpperCase(), backgroundUrl, avatarUrl, bannerUrl, theme, layout, nameplate: { text: nameplateText, color: nameplateColor.toUpperCase(), particle: nameplateParticle, enabled: nameplateEnabled } });
+  Object.assign(p, { bio, status, color: color.toUpperCase(), backgroundColor: backgroundColor.toUpperCase(), backgroundTransparent: fields.backgroundTransparent === undefined ? Boolean(p.backgroundTransparent) : Boolean(fields.backgroundTransparent), backgroundUrl, avatarUrl, bannerUrl, theme, layout, nameplate: { text: nameplateText, color: nameplateColor.toUpperCase(), particle: nameplateParticle, enabled: nameplateEnabled } });
   writeJson(SOCIAL_PATH, social);
   return getSocialProfile(userId);
 }
